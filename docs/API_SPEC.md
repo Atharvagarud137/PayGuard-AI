@@ -1445,9 +1445,9 @@ The report endpoint returns 404 for an unknown run and 409 when terminal evidenc
 
 Day 9 verification: CI run [#101](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46103670172) passed all three jobs: 192 Python/unit/API tests (1 warning), 6 browser E2E tests (2 warnings) and dependency audits. No local execution was performed.
 
-## Scenario replay API (Day 10; CI pending)
+## Scenario replay API (Day 10; CI verified run #105)
 
 - `POST /api/v1/scenario-runs/{run_id}/replays` creates a new pending replay run from a source run that has terminal persisted evidence.
 - The replay run contains `replay_of_run_id` and is bound to the source run's exact frozen scenario snapshot and digest. Replay lineage is stored on the run record and surfaced in run evidence/report metadata.
 - Unknown source runs return 404. Sources without terminal persisted evidence return 409.
-- This endpoint creates metadata only. It does not invoke payment handlers. The caller executes the pending replay record with injected handlers using the deterministic replay helper, then submits terminal evidence through the existing evidence endpoint.
+- This endpoint creates metadata only. It does not invoke payment handlers. The caller executes the pending replay record with injected handlers using the deterministic replay helper, then submits terminal evidence through the existing evidence endpoint. CI #105 passed all three jobs (196 Python/unit/API tests, 6 E2E tests, dependency audits). No local tests were run.

@@ -54,11 +54,11 @@ Assertions are evaluated after step execution. The run is finalized as `PASSED` 
 
 **Limits:** observations come from caller-injected handlers, not live payment/database/audit queries. No default action handlers, persisted evidence, report export or replay are added here. No local suite was executed because this environment lacks an executable checkout/terminal.
 
-## Day 10 replay metadata and deterministic replay (29 November 2026; CI pending)
+## Day 10 replay metadata and deterministic replay (29 November 2026; CI verified run #105)
 
 - A replay request creates a pending run from a previously terminal run with persisted evidence. The new run references its source through `replay_of_run_id` and retains the exact frozen scenario snapshot and digest.
 - `POST /api/v1/scenario-runs/{run_id}/replays` creates replay metadata; it does not execute handlers.
 - The caller-injected `replay_scenario` helper executes a pending replay record using handlers supplied by the caller. The runner preserves replay lineage and the replay record's creation timestamp.
 - Reproducibility tests compare the scenario digest, status, step outputs/errors, assertion observations and ordered event payloads using fixed deterministic handlers and a fixed clock. Run IDs and timestamps are excluded from the observable-result comparison.
 - No seed is persisted because the current handler boundary has no seeded-randomness contract. This test does not claim reproducibility for nondeterministic handlers or real payment operations.
-- Local tests were not executed in this scheduled environment. CI verification is pending.
+- CI run #105 passed all three jobs: 196 Python/unit/API tests (1 warning), 6 E2E tests (2 warnings), and dependency audits. Local tests were not executed.
