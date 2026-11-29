@@ -242,6 +242,7 @@ class ScenarioDefinition(ScenarioModel):
 
 class ScenarioRun(ScenarioModel):
     run_id: UUID = Field(default_factory=uuid4)
+    replay_of_run_id: UUID | None = None
     scenario_id: str = Field(pattern=_ID_PATTERN)
     scenario_version: int = Field(ge=1)
     status: ScenarioRunStatus = ScenarioRunStatus.PENDING
@@ -270,6 +271,8 @@ class ScenarioRun(ScenarioModel):
                 raise ValueError("finished_at must not precede started_at")
         if self.status == ScenarioRunStatus.PASSED and self.failure_reason is not None:
             raise ValueError("passed runs must not have a failure_reason")
+        if self.replay_of_run_id == self.run_id:
+            raise ValueError("a run must not replay itself")
         return self
 
 

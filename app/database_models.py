@@ -483,6 +483,7 @@ class ScenarioRunDB(Base):
     started_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     finished_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     failure_reason: Mapped[Optional[str]] = mapped_column(String(1000), nullable=True)
+    replay_of_run_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
     snapshot_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
     snapshot_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
 
@@ -492,6 +493,10 @@ class ScenarioRunDB(Base):
             ["scenario_definitions.scenario_id", "scenario_definitions.version"],
             name="fk_scenario_runs_definition_version", ondelete="RESTRICT",
         ),
+        ForeignKeyConstraint(["replay_of_run_id"], ["scenario_runs.run_id"],
+            name="fk_scenario_runs_replay_of_run", ondelete="RESTRICT"),
+        CheckConstraint("replay_of_run_id IS NULL OR replay_of_run_id <> run_id",
+            name="ck_scenario_runs_not_self_replay"),
         CheckConstraint("scenario_version >= 1", name="ck_scenario_runs_scenario_version_positive"),
         CheckConstraint("schema_version >= 1", name="ck_scenario_runs_schema_version_positive"),
         CheckConstraint("status IN ('pending', 'running', 'passed', 'failed', 'cancelled')",
@@ -510,6 +515,7 @@ class ScenarioRunDB(Base):
         Index("ix_scenario_runs_scenario_version_created",
               "scenario_id", "scenario_version", "created_at"),
         Index("ix_scenario_runs_status_created", "status", "created_at"),
+        Index("ix_scenario_runs_replay_of_run_id", "replay_of_run_id"),
     )
 
 

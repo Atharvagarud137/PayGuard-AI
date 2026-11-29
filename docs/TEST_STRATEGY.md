@@ -1,6 +1,6 @@
 # PayGuard-AI test strategy
 
-**Status date: 28 November 2026.**
+**Status date: 29 November 2026.**
 
 ## Testing objective
 
@@ -178,3 +178,12 @@ Day 8 adds CI coverage for run creation from a frozen version, result submission
 ## Day 9 JSON report tests (28 November 2026; verified)
 
 The report service builds a versioned schema-v1 artifact from persisted run metadata and terminal evidence without re-execution. Unit tests cover passing and failed summary counts and ensure handler exception details are not exposed. API tests cover report retrieval, missing/pending runs, schema version 1 and rejection of unsupported schema versions. CI run [#101](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46103670172) passed all three jobs: 192 Python/unit/API tests (1 warning), 6 E2E tests (2 warnings), and dependency audits. No local execution was performed in the scheduled environment.
+
+## Day 10 replay metadata and deterministic replay (29 November 2026; CI pending)
+
+- A replay request creates a pending run from a previously terminal run with persisted evidence. The new run references its source through `replay_of_run_id` and retains the exact frozen scenario snapshot and digest.
+- `POST /api/v1/scenario-runs/{run_id}/replays` creates replay metadata; it does not execute handlers.
+- The caller-injected `replay_scenario` helper executes a pending replay record using handlers supplied by the caller. The runner preserves replay lineage and the replay record's creation timestamp.
+- Reproducibility tests compare the scenario digest, status, step outputs/errors, assertion observations and ordered event payloads using fixed deterministic handlers and a fixed clock. Run IDs and timestamps are excluded from the observable-result comparison.
+- No seed is persisted because the current handler boundary has no seeded-randomness contract. This test does not claim reproducibility for nondeterministic handlers or real payment operations.
+- Local tests were not executed in this scheduled environment. CI verification is pending.

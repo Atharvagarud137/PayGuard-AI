@@ -152,6 +152,39 @@ class PostgresScenarioRepository:
         self.db.flush()
         return record
 
+    def create_replay_run(self, source_run_id: str) -> ScenarioRunRecord:
+        """Create a pending run bound to a terminal source run's frozen snapshot."""
+        source = self.get_run(source_run_id)
+        if source is None:
+            raise ValueError("scenario run does not exist")
+        if source.run.status not in {ScenarioRunStatus.PASSED, ScenarioRunStatus.FAILED}:
+            raise RuntimeError("source run must be terminal before replay")
+        if self.get_evidence(source_run_id) is None:
+            raise RuntimeError("source run must have persisted terminal evidence")
+        payload = scenario_payload(source.scenario)
+        _ensure_payload_size(payload)
+        digest = payload_sha256(payload)
+        if digest != source.snapshot_sha256:
+            raise ScenarioStorageIntegrityError("source run snapshot digest mismatch")
+        run = ScenarioRun(
+            scenario_id=source.run.scenario_id,
+            scenario_version=source.run.scenario_version,
+            replay_of_run_id=source.run.run_id,
+        )
+        self.db.add(ScenarioRunDB(
+            run_id=str(run.run_id), scenario_id=run.scenario_id,
+            scenario_version=run.scenario_version, schema_version=source.schema_version,
+            status=run.status.value, created_at=run.created_at, started_at=run.started_at,
+            finished_at=run.finished_at, failure_reason=run.failure_reason,
+            replay_of_run_id=str(source.run.run_id), snapshot_json=payload,
+            snapshot_sha256=digest,
+        ))
+        self.db.flush()
+        return ScenarioRunRecord(
+            scenario=source.scenario, run=run, schema_version=source.schema_version,
+            snapshot_sha256=digest,
+        )
+
     def get_run(self, run_id: str) -> Optional[ScenarioRunRecord]:
         row = self.db.execute(select(ScenarioRunDB).where(
             ScenarioRunDB.run_id == run_id,
@@ -225,6 +258,7 @@ class PostgresScenarioRepository:
                 scenario_version=row.scenario_version, status=ScenarioRunStatus(row.status),
                 created_at=row.created_at, started_at=row.started_at,
                 finished_at=row.finished_at, failure_reason=row.failure_reason,
+                replay_of_run_id=row.replay_of_run_id,
             )
             return ScenarioRunRecord(
                 scenario=scenario, run=run, schema_version=row.schema_version,
@@ -264,6 +298,9 @@ class PostgresScenarioRepository:
             raise RuntimeError("scenario run is not pending; evidence is immutable")
         if str(result.run.run_id) != row.run_id:
             raise ValueError("evidence run_id does not match the requested run")
+        expected_replay_of = None if row.replay_of_run_id is None else UUID(row.replay_of_run_id)
+        if result.run.replay_of_run_id != expected_replay_of:
+            raise ValueError("evidence replay metadata does not match the stored run")
         if result.scenario != record.scenario:
             raise ValueError("evidence scenario does not match the frozen run snapshot")
         if result.run.scenario_id != row.scenario_id or result.run.scenario_version != row.scenario_version:

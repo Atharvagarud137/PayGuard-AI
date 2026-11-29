@@ -14,6 +14,7 @@ def test_runtime_scenario_storage_privileges_are_restricted(db_session):
             has_table_privilege(current_user, 'public.scenario_runs', 'DELETE') AS runs_delete,
             has_column_privilege(current_user, 'public.scenario_runs', 'status', 'UPDATE') AS runs_status_update,
             has_column_privilege(current_user, 'public.scenario_runs', 'snapshot_json', 'UPDATE') AS runs_snapshot_update,
+            has_column_privilege(current_user, 'public.scenario_runs', 'replay_of_run_id', 'UPDATE') AS runs_replay_metadata_update,
             has_table_privilege(current_user, 'public.scenario_step_evidence', 'SELECT') AS step_read,
             has_table_privilege(current_user, 'public.scenario_step_evidence', 'INSERT') AS step_insert,
             has_table_privilege(current_user, 'public.scenario_step_evidence', 'UPDATE') AS step_update,
@@ -34,6 +35,7 @@ def test_runtime_scenario_storage_privileges_are_restricted(db_session):
     assert privileges["runs_delete"] is False
     assert privileges["runs_status_update"] is True
     assert privileges["runs_snapshot_update"] is False
+    assert privileges["runs_replay_metadata_update"] is False
     assert privileges["step_read"] is True
     assert privileges["step_insert"] is True
     assert privileges["step_update"] is False

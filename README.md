@@ -184,7 +184,7 @@ The report is generated from persisted evidence and does not execute payment ope
 
 1. Day 8: structured event timeline, durable step/assertion evidence and ordered query APIs, verified by CI runs #99 and #100.
 2. Day 9: schema-version-1 JSON report artifact and schema API, verified by CI run #101.
-3. Day 10: deterministic replay.
+3. Day 10: replay lineage and deterministic re-execution for fixed injected handlers.
 4. Days 11–16: stage-aware failure injection, ambiguous outcomes, retry/idempotency and crash/recovery tests.
 5. Days 17–22: webhook model, outbox, delivery worker, retries, faults, ordering and synthetic signatures.
 6. Days 23–26: controlled concurrency/race scenarios and evidence-grounded reports.
@@ -249,3 +249,13 @@ The Day 5 persistence increment is implemented on `main`. CI runs [#87](https://
 
 The implementation adds PostgreSQL tables and an Alembic migration, a repository for definition/version and run-snapshot CRUD, integration tests, and restricted runtime privileges. No runner, step/assertion evidence tables, failure injection, report export or API endpoints were added in this increment. Local execution is unavailable in this scheduled environment; CI is the verification gate.
 \n\n## Day 6 runner skeleton (25 November 2026)\n\nThe runner is implemented in `app/services/scenario_runner.py` with caller-injected handlers. It executes steps in declared order, passes previous outputs to handlers, rejects invalid/nested outputs through schema validation, sanitizes handler failures, skips dependent steps after failures and continues independent steps. Six runner tests are included in CI run [#91](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/45359793956), which passed all three jobs.\n\nThe returned result is in-memory only. Assertions and finalization are Day 7 scope; run status deliberately remains `RUNNING` and assertion results remain empty. Step-level execution evidence is not persisted to PostgreSQL yet. No local execution was performed in this scheduled environment.\n\n## Deployment plan\n\nThe roadmap targets Vercel dashboard staging on Day 29 and final deployment/readiness validation on Day 30. Vercel hosts the dashboard; the Python API requires separately configured and verified backend hosting. Deployment depends on secure configuration, API reachability, CORS and synthetic-only validation.
+
+## Replay metadata and deterministic replay (Day 10; CI pending)
+
+A replay request creates a new pending run tied to a source run's exact frozen snapshot and SHA-256 digest. The source must have terminal persisted evidence. Replay lineage is carried in `replay_of_run_id` and is visible in run records/reports.
+
+- `POST /api/v1/scenario-runs/{run_id}/replays` creates replay metadata; it does not execute handlers.
+- The caller-injected `replay_scenario` helper executes a pending replay record using the supplied handlers.
+- Reproducibility tests compare normalized observable results under fixed handlers and clock. They exclude run IDs and timestamps and do not claim seeded or real-payment reproducibility.
+
+Local test execution was unavailable in the scheduled environment. CI verification is pending.

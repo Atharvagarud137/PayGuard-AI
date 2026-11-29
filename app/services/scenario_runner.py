@@ -106,11 +106,14 @@ class ScenarioRunner:
         self.clock = clock
         self.assertion_registry = assertion_registry or AssertionRegistry()
 
-    def run(self, scenario: ScenarioDefinition, *, run_id: UUID | str | None = None) -> ScenarioRunResult:
+    def run(self, scenario: ScenarioDefinition, *, run_id: UUID | str | None = None,
+            replay_of_run_id: UUID | str | None = None, created_at: datetime | None = None) -> ScenarioRunResult:
         run = ScenarioRun(
             scenario_id=scenario.scenario_id,
             scenario_version=scenario.version,
             run_id=run_id or uuid4(),
+            replay_of_run_id=replay_of_run_id,
+            **({"created_at": created_at} if created_at is not None else {}),
             status=ScenarioRunStatus.RUNNING,
             started_at=self.clock(),
         )
@@ -199,6 +202,7 @@ class ScenarioRunner:
         finished = self.clock()
         final_run = ScenarioRun(
             run_id=run.run_id,
+            replay_of_run_id=run.replay_of_run_id,
             scenario_id=run.scenario_id,
             scenario_version=run.scenario_version,
             created_at=run.created_at,

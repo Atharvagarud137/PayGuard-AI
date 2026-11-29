@@ -85,3 +85,18 @@ def get_scenario_report_schema(version: int):
     schema = ScenarioRunReportV1.model_json_schema()
     schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
     return schema
+
+@router.post("/scenario-runs/{run_id}/replays", status_code=201)
+def create_scenario_replay(run_id: UUID, db: Session = Depends(get_db)):
+    """Create a pending replay record bound to a terminal run's frozen snapshot."""
+    repository = PostgresScenarioRepository(db)
+    try:
+        replay = repository.create_replay_run(str(run_id))
+        db.commit()
+    except RuntimeError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return jsonable_encoder(replay)

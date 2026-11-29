@@ -190,3 +190,7 @@ The report layer maps terminal persisted evidence to the schema-version-1 JSON c
 
 
 Day 9 CI verification: run [#101](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46103670172) passed the Python/API, dashboard E2E and dependency-security jobs. The report tests cover successful/failed summary generation, read-only report retrieval, pending/missing run responses and schema versioning. No local execution was performed.
+
+## Day 10 replay boundary (CI pending)
+
+Replay creation copies a terminal run's immutable scenario snapshot into a new pending run and records a source-run ID. The source run must have persisted terminal evidence. A self-FK prevents source deletion while replay lineage exists. The caller-injected replay helper re-executes the pending snapshot through the deterministic runner; the API does not register live handlers or run payment operations. Reproducibility is measured only for fixed handlers and clock, excluding run-specific IDs and timestamps.
