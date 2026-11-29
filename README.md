@@ -6,9 +6,9 @@ PayGuard-AI models a payment lifecycle with FastAPI, PostgreSQL, a React/TypeScr
 
 > **Data boundary:** use synthetic test data only. Do not submit or store real PANs, CVVs/CVCs, cardholder data, payment credentials, or production transaction data.
 
-## Current status (26 November 2026)
+## Current status (29 November 2026)
 
-Days 1–6 are complete. Day 7's deterministic assertion evaluation and run finalization are implemented and verified by GitHub Actions run [#93](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/45749516234) for commit `b54258c`. All three CI jobs passed: Python/unit/API, dashboard E2E, and dependency security audit. Exact test counts were not available from the inspected CI API response. This environment has GitHub API access but no executable repository checkout/terminal, so no local suite or local audit was run.
+Days 1–10 of the 30-day reliability lab are complete. Day 10 added replay lineage and deterministic replay execution for fixed injected handlers. GitHub Actions run [#105](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46221382930) verified the implementation; run [#106](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46221507546) verified its evidence/documentation update. All three CI jobs passed on run #106. The UI upgrade track has been integrated into Days 26–29 of the existing roadmap, without adding days; its roadmap documentation change is verified by run [#107](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46222071993). No local tests are claimed for this environment.
 
 | Area | Current state |
 |---|---|
@@ -19,10 +19,10 @@ Days 1–6 are complete. Day 7's deterministic assertion evaluation and run fina
 | Audit | PostgreSQL hash chain, integrity verification, DB triggers blocking ordinary update/delete/truncate |
 | Security baseline | Shared service/admin API keys, controlled CORS, safe errors, request-size limit, security headers, redaction |
 | Dashboard | React 19 / TypeScript / Vite 8 |
-| Scenario lab | Typed scenario models, versioned PostgreSQL definition/run snapshots, deterministic step runner, assertions, persisted step/assertion evidence and ordered timeline APIs implemented. |
+| Scenario lab | Typed models, versioned PostgreSQL scenario/run snapshots, deterministic runner, assertions, persisted step/assertion evidence, timeline, versioned JSON report and replay metadata implemented. |
 | API/unit | CI run #93 passed the Python unit/API job; exact count not exposed in the inspected API metadata |
-| Browser E2E | CI run #93 passed the dashboard E2E job; local E2E remains unrun |
-| Dependency audits | Python and JavaScript audits passed in CI run #93 |
+| Browser E2E | CI runs #105/#106 passed 6 browser E2E tests (2 warnings); local E2E remains unrun |
+| Dependency audits | Python and JavaScript audits passed in CI runs #105/#106 |
 | AI RCA / test generation | Planned, not implemented |
 | OpenTelemetry / metrics | Not implemented |
 | Distributed rate limiting | Not implemented; deployment gateway/reverse proxy responsibility |
@@ -32,7 +32,7 @@ These results apply to the reviewed commit; they do not guarantee future runs. L
 
 ## Scenario lab foundation
 
-Day 3 added typed scenario/step/assertion/run/result schemas; Day 5 added versioned PostgreSQL definitions and frozen run snapshots; Day 6 added deterministic injected-handler step execution; Day 7 evaluates six assertion kinds against scalar step-output observations and finalizes the run as PASSED only when every step and assertion passes. Missing/type-invalid observations fail assertions. Results remain in-memory and handlers are caller-injected. CI run #93 passed all three jobs. See [the scenario domain model specification](docs/SCENARIO_DOMAIN_MODEL.md) and [the roadmap](docs/ROADMAP_30_DAY_RELIABILITY_LAB.md).
+The scenario lab now supports typed scenario/step/assertion/run/result schemas, versioned PostgreSQL scenario definitions and frozen run snapshots, deterministic step execution through caller-injected handlers, assertion evaluation and run finalization, persisted step/assertion evidence and ordered event timelines, versioned JSON report artifacts/schema, and replay metadata/replay creation tied to the source run's frozen snapshot. Replay execution remains caller-injected and is tested for fixed handlers and clock; it does not claim general nondeterministic or real-payment reproducibility. See [the scenario domain model specification](docs/SCENARIO_DOMAIN_MODEL.md) and [the roadmap](docs/ROADMAP_30_DAY_RELIABILITY_LAB.md).
 
 ## Payment lifecycle
 
@@ -161,7 +161,7 @@ CI run #39 used Python 3.12, PostgreSQL 16 and Node.js 22. It ran the Python uni
 
 **Test-database warning:** fixtures require an already-migrated disposable PostgreSQL database and do not create or drop ORM tables. Point tests only at a dedicated disposable database, never a development or production database.
 
-## Scenario evidence and timeline (Day 8 complete)
+## Scenario evidence and timeline (implemented)
 
 Scenario runs can be created from an immutable stored scenario version, and a terminal runner result can be submitted against that run ID. Step and assertion results, structured events and the run lifecycle are persisted in one database transaction. Timeline queries return a deterministic sequence; evidence records are ordered by the definition's step/assertion ordinals. The evidence tables are insert-only for the runtime role. Common field names associated with PAN/CVV/CVC, card numbers, raw request/response bodies, credentials, secrets, passwords and API keys are rejected in scalar evidence. This is a key-name guard, not a substitute for synthetic-only data discipline. The runner still uses caller-injected handlers and is not wired to live payment operations. CI run [#99](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/45935233245) passed all three jobs: 187 Python/unit/API tests (1 warning), 6 E2E tests (2 warnings), and dependency audits. No local tests or local migration run were performed.
 
@@ -182,14 +182,16 @@ The report is generated from persisted evidence and does not execute payment ope
 
 ## Current limitations and roadmap
 
-1. Day 8: structured event timeline, durable step/assertion evidence and ordered query APIs, verified by CI runs #99 and #100.
-2. Day 9: schema-version-1 JSON report artifact and schema API, verified by CI run #101.
-3. Day 10: replay lineage and deterministic re-execution for fixed injected handlers, verified by CI #105.
-4. Days 11–16: stage-aware failure injection, ambiguous outcomes, retry/idempotency and crash/recovery tests.
-5. Days 17–22: webhook model, outbox, delivery worker, retries, faults, ordering and synthetic signatures.
-6. Days 23–26: controlled concurrency/race scenarios and evidence-grounded reports.
-7. Days 27–30: CLI, sample merchant, Docker Compose, Vercel dashboard staging and final readiness decision.
-8. AI assistance remains deferred until the deterministic reliability foundation is complete.
+- Days 1–10: completed foundational scenario storage, runner, assertion/evidence persistence, timeline, JSON reporting and replay metadata/replay support.
+- Days 11–16: stage-aware failure injection, ambiguous outcomes, retries/idempotency and crash/recovery testing.
+- Days 17–22: webhook model, outbox, delivery worker, retries, fault handling, ordering and synthetic signatures.
+- Days 23–25: controlled concurrency/race scenarios and evidence-grounded reporting.
+- Day 26 (15 Dec): report/evidence improvements and dashboard overview.
+- Day 27 (16 Dec): scenario management UI and CLI integration.
+- Day 28 (17 Dec): synthetic merchant/run workflow, progress and result inspection.
+- Day 29 (18 Dec): dashboard usability/accessibility polish and Vercel staging deployment.
+- Day 30: final deployment and readiness decision.
+- AI assistance remains deferred until the deterministic reliability foundation is complete.
 
 No PCI DSS compliance, production payment capability, regulatory certification, or unrestricted exactly-once processing is claimed.
 
