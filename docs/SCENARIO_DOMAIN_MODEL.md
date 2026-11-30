@@ -1,6 +1,6 @@
 # PayGuard-AI scenario domain model
 
-**Status date: 26 November 2026.** Day 3's typed schema layer, Day 5's versioned definition/run storage, Day 6's deterministic runner and Day 7's assertion registry/finalization are implemented. GitHub Actions run [#93](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/45749516234) passed all three jobs. Exact test counts were not available in the inspected CI API response. The Day 3 isolated schema run is historical evidence, not full-repository verification.
+**Status date: 30 November 2026.** Day 3's typed schema layer, Day 5's versioned definition/run storage, Day 6's deterministic runner and Day 7's assertion registry/finalization are implemented. GitHub Actions run [#93](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/45749516234) passed all three jobs. Exact test counts were not available in the inspected CI API response. The Day 3 isolated schema run is historical evidence, not full-repository verification.
 
 ## Boundary
 
@@ -62,3 +62,14 @@ Assertions are evaluated after step execution. The run is finalized as `PASSED` 
 - Reproducibility tests compare the scenario digest, status, step outputs/errors, assertion observations and ordered event payloads using fixed deterministic handlers and a fixed clock. Run IDs and timestamps are excluded from the observable-result comparison.
 - No seed is persisted because the current handler boundary has no seeded-randomness contract. This test does not claim reproducibility for nondeterministic handlers or real payment operations.
 - CI run #105 passed all three jobs: 196 Python/unit/API tests (1 warning), 6 E2E tests (2 warnings), and dependency audits. Local tests were not executed.
+
+
+## Day 11 stage-aware failure-injection design (accepted; implementation pending)
+
+The accepted contract in [ADR-002](ADR-002-stage-aware-failure-injection.md) identifies three explicit boundaries for the initial authorization target:
+
+- `PRE_MUTATION`: inject after request/idempotency validation but before payment-domain mutation.
+- `PRE_COMMIT`: inject after mutation and related writes are staged, then roll back the entire request transaction.
+- `POST_COMMIT_RESPONSE_LOSS`: commit payment state, audit and the stored idempotency response atomically, then return a synthetic HTTP 504 before the normal response. This requires an idempotency key and is an approximation of an ambiguous client outcome, not an actual TCP disconnect.
+
+The current legacy simulation header remains pre-processing-only. Day 11 adds no code, action handler or API contract change; the staged behavior is scheduled for implementation and tests starting Day 12. Injection values must be allowlisted and unknown values rejected, with failure simulation disabled in production.

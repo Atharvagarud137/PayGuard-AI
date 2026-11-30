@@ -1,6 +1,6 @@
 # PayGuard-AI test strategy
 
-**Status date: 29 November 2026.**
+**Status date: 30 November 2026.**
 
 ## Testing objective
 
@@ -187,3 +187,8 @@ The report service builds a versioned schema-v1 artifact from persisted run meta
 - Reproducibility tests compare the scenario digest, status, step outputs/errors, assertion observations and ordered event payloads using fixed deterministic handlers and a fixed clock. Run IDs and timestamps are excluded from the observable-result comparison.
 - No seed is persisted because the current handler boundary has no seeded-randomness contract. This test does not claim reproducibility for nondeterministic handlers or real payment operations.
 - CI run #105 passed all three jobs: 196 Python/unit/API tests (1 warning), 6 browser E2E tests (2 warnings), and dependency audits. No local tests were performed.
+
+
+## Stage-aware failure-injection tests (design accepted; implementation pending)
+
+Day 11 ADR-002 defines the initial authorization fault stages and planned assertions. Day 12's implementation tests must cover: (1) pre-mutation injection leaves no payment mutation; (2) pre-commit injection rolls back payment, audit and idempotency writes; (3) post-commit response-loss surrogate returns 504 while the committed transaction, audit event and idempotency response remain durable; (4) retrying the same request with the same idempotency key returns the stored response without a second mutation; (5) a conflicting fingerprint remains rejected; (6) post-commit injection is rejected without a key and on unsupported operations; (7) unknown stage values are rejected; and (8) production settings cannot enable injection. Tests use isolated PostgreSQL and synthetic identifiers/data. The surrogate does not prove behavior for a real TCP disconnect, process crash or infrastructure commit uncertainty.

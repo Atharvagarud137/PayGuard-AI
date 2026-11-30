@@ -6,9 +6,9 @@ PayGuard-AI models a payment lifecycle with FastAPI, PostgreSQL, a React/TypeScr
 
 > **Data boundary:** use synthetic test data only. Do not submit or store real PANs, CVVs/CVCs, cardholder data, payment credentials, or production transaction data.
 
-## Current status (29 November 2026)
+## Current status (30 November 2026)
 
-Days 1–10 of the 30-day reliability lab are complete. Day 10 added replay lineage and deterministic replay execution for fixed injected handlers. GitHub Actions run [#105](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46221382930) verified the implementation; run [#106](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46221507546) verified its evidence/documentation update. All three CI jobs passed on run #106. The UI upgrade track has been integrated into Days 26–29 of the existing roadmap, without adding days; its roadmap documentation change is verified by run [#107](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46222071993). No local tests are claimed for this environment.
+Days 1–10 of the 30-day reliability lab are complete. Day 11's stage-aware failure-injection design is documented in ADR-002; implementation remains scheduled for Day 12. The current legacy failure header still injects only pre-processing failures. The latest base status commit, run #108, passed all three CI jobs. GitHub Actions run [#105](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46221382930) verified the implementation; run [#106](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46221507546) verified its evidence/documentation update. All three CI jobs passed on run #106. The UI upgrade track has been integrated into Days 26–29 of the existing roadmap, without adding days; its roadmap documentation change is verified by run [#107](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46222071993). No local tests are claimed for this environment.
 
 | Area | Current state |
 |---|---|
@@ -20,6 +20,7 @@ Days 1–10 of the 30-day reliability lab are complete. Day 10 added replay line
 | Security baseline | Shared service/admin API keys, controlled CORS, safe errors, request-size limit, security headers, redaction |
 | Dashboard | React 19 / TypeScript / Vite 8 |
 | Scenario lab | Typed models, versioned PostgreSQL scenario/run snapshots, deterministic runner, assertions, persisted step/assertion evidence, timeline, versioned JSON report and replay metadata implemented. |
+| Failure injection | Stage-aware contract accepted in ADR-002; no stage-aware implementation yet. |
 | API/unit | CI run #93 passed the Python unit/API job; exact count not exposed in the inspected API metadata |
 | Browser E2E | CI runs #105/#106 passed 6 browser E2E tests (2 warnings); local E2E remains unrun |
 | Dependency audits | Python and JavaScript audits passed in CI runs #105/#106 |
@@ -33,6 +34,10 @@ These results apply to the reviewed commit; they do not guarantee future runs. L
 ## Scenario lab foundation
 
 The scenario lab now supports typed scenario/step/assertion/run/result schemas, versioned PostgreSQL scenario definitions and frozen run snapshots, deterministic step execution through caller-injected handlers, assertion evaluation and run finalization, persisted step/assertion evidence and ordered event timelines, versioned JSON report artifacts/schema, and replay metadata/replay creation tied to the source run's frozen snapshot. Replay execution remains caller-injected and is tested for fixed handlers and clock; it does not claim general nondeterministic or real-payment reproducibility. See [the scenario domain model specification](docs/SCENARIO_DOMAIN_MODEL.md) and [the roadmap](docs/ROADMAP_30_DAY_RELIABILITY_LAB.md).
+
+## Day 11 failure-injection design
+
+ADR-002 defines three deterministic injection boundaries: before mutation, before commit (rollback), and after commit before the response (a synthetic 504 ambiguity surrogate). The post-commit scenario requires an idempotency key and proves the committed mutation and replay record survive the client-visible error. The first implementation target is authorization. Unknown injection values must fail validation, and the controls remain disabled outside development/test. This design does not simulate a real TCP disconnect or process crash. CI for the new documentation commit is pending.
 
 ## Payment lifecycle
 
@@ -183,7 +188,8 @@ The report is generated from persisted evidence and does not execute payment ope
 ## Current limitations and roadmap
 
 - Days 1–10: completed foundational scenario storage, runner, assertion/evidence persistence, timeline, JSON reporting and replay metadata/replay support.
-- Days 11–16: stage-aware failure injection, ambiguous outcomes, retries/idempotency and crash/recovery testing.
+- Day 11: stage-aware failure-injection contract and ADR accepted; implementation starts Day 12.
+- Days 12–16: post-commit response-loss, retries/idempotency, ambiguous outcomes and crash/recovery testing.
 - Days 17–22: webhook model, outbox, delivery worker, retries, fault handling, ordering and synthetic signatures.
 - Days 23–25: controlled concurrency/race scenarios and evidence-grounded reporting.
 - Day 26 (15 Dec): report/evidence improvements and dashboard overview.

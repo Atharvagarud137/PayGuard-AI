@@ -1,6 +1,6 @@
 # PayGuard-AI architecture
 
-**Status date: 20 November 2026.** This document reflects the current PostgreSQL implementation and the Day 2 least-privilege database role split. AI workflows, production deployment hardening and distributed operations remain future work.
+**Status date: 30 November 2026.** This document reflects the current PostgreSQL implementation and the Day 2 least-privilege database role split. AI workflows, production deployment hardening and distributed operations remain future work.
 
 ## System boundary
 
@@ -194,3 +194,8 @@ Day 9 CI verification: run [#101](https://github.com/Atharvagarud137/PayGuard-AI
 ## Day 10 replay boundary (CI verified run #105)
 
 Replay creation copies a terminal run's immutable scenario snapshot into a new pending run and records a source-run ID. The source run must have persisted terminal evidence. A self-FK prevents source deletion while replay lineage exists. The caller-injected replay helper re-executes the pending snapshot through the deterministic runner; the API does not register live handlers or run payment operations. Reproducibility is measured only for fixed handlers and clock, excluding run-specific IDs and timestamps. CI #105 passed all three jobs; no local tests were run.
+
+
+## Day 11 stage-aware failure-injection design
+
+[ADR-002](ADR-002-stage-aware-failure-injection.md) accepts a deliberately small, stage-aware fault contract for implementation beginning Day 12. The initial target is synthetic authorization: `PRE_MUTATION` fails before the payment mutation, `PRE_COMMIT` rolls back all staged payment/audit/idempotency writes, and `POST_COMMIT_RESPONSE_LOSS` returns a deterministic 504 ambiguity surrogate only after payment state, audit and idempotency response are committed together. The post-commit scenario requires a non-empty idempotency key. Unknown or unsupported injection values must be rejected rather than silently ignored. Failure simulation remains restricted to development/test. The 504 is an ambiguity surrogate, not a real socket disconnect or crash. The legacy header checks in `main.py` remain pre-processing-only until the planned implementation replaces them.
