@@ -2,7 +2,7 @@
 
 - **Date:** 30 November 2026
 - **Status:** Accepted for incremental implementation
-- **Scope:** Day 11 design only. No runtime code, API contract, tests or database changes are added by this ADR.
+- **Scope:** Day 11 design and incremental implementation sequence. Day 12 implements the post-commit response-loss slice only; pre-mutation and pre-commit stages remain deferred.
 
 ## Context
 
@@ -45,15 +45,25 @@ The 504 is a deterministic response-loss **surrogate**: the test client receives
 
 The existing generic simulation values are pre-processing-only until the implementation replaces or maps them explicitly. This ADR does not change their current behavior.
 
-## Day 12 implementation acceptance criteria
+## Implementation sequencing and Day 12 slice acceptance
 
-1. Authorization-only allowlisted stage mapping, disabled in production.
-2. Pre-mutation fault proves no mutation.
-3. Pre-commit fault proves complete request transaction rollback.
-4. Post-commit fault returns 504 only after commit, with durable payment/audit/idempotency evidence.
-5. Same-key/same-request retry returns the stored response and proves exactly one tested mutation.
-6. Missing key, unsupported operation/stage and unknown stage values are rejected.
-7. Same-key/different-request behavior remains HTTP 409.
-8. Unit/API tests run against isolated PostgreSQL and the CI gate passes.
+Day 12 is intentionally limited to the `POST_COMMIT_RESPONSE_LOSS` authorization stage. The `PRE_MUTATION` and `PRE_COMMIT` boundaries remain planned for later ambiguous-outcome work; they are not represented as implemented.
+
+Day 12 acceptance criteria:
+
+1. The post-commit stage is an explicit allowlisted value, supported for authorization only, and disabled outside development/test.
+2. A non-empty idempotency key is mandatory.
+3. The authorization mutation, lifecycle event, audit event and stored idempotency response commit before the synthetic 504 is returned.
+4. A same-key/same-request retry without the fault header returns the stored response without a second transaction, balance mutation or audit event.
+5. Unsupported operation and unknown failure values are rejected.
+6. Existing same-key/different-request behavior remains HTTP 409.
+7. Tests use isolated PostgreSQL and synthetic identifiers/data; the CI gate must pass.
+
+The remaining `PRE_MUTATION` and `PRE_COMMIT` stages require separate implementation and rollback evidence. No universal exactly-once or real-network-loss claim is implied.
 
 This acceptance list is specific to the tested scenario and is not a universal exactly-once guarantee.
+
+
+## Day 12 implementation status (1 December 2026)
+
+The authorization-only `POST_COMMIT_RESPONSE_LOSS` value is implemented in `app/failure_simulation.py` and wired to the authorization route. It requires an idempotency key, commits the mutation/audit/lifecycle/idempotency data, and then raises the synthetic HTTP 504. A retry without the fault header returns the stored response. The API test checks the committed state and the single-mutation invariant. CI verification is pending at this documentation revision.

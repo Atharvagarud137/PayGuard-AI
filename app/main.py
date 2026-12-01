@@ -55,6 +55,7 @@ from app.routes.dashboard import router as dashboard_router
 from app.routes.scenario_evidence import router as scenario_evidence_router
 from app.services.audit_service import AuditService
 from app.services.payment_service import PaymentService
+from app.failure_simulation import validate_simulated_failure
 from app.security import (
     RedactingFilter,
     RequestSizeLimitMiddleware,
@@ -293,28 +294,20 @@ def get_correlation_id(
 
 def check_simulated_failure(
         x_simulate_failure: Optional[str],
-) -> None:
-    """Trigger deterministic failures for failure-handling tests."""
-    if not x_simulate_failure:
-        return
-
-    if not settings.failure_simulation_enabled:
-        raise HTTPException(
-            status_code=403,
-            detail="Failure simulation is disabled in this environment",
-        )
-
-    failure = x_simulate_failure.strip().upper()
-
-    failures = {
-        "TIMEOUT": (504, "Simulated timeout occurred"),
-        "NETWORK_ERROR": (502, "Simulated network error"),
-        "INVALID_RESPONSE": (500, "Simulated invalid response"),
-    }
-
-    if failure in failures:
-        status_code, detail = failures[failure]
-        raise HTTPException(status_code=status_code, detail=detail)
+        *,
+        operation: str = "unknown",
+        idempotency_key: Optional[str] = None,
+) -> bool:
+    """Validate a requested fault and return True for deferred post-commit loss."""
+    return validate_simulated_failure(
+        x_simulate_failure,
+        enabled=(
+            settings.failure_simulation_enabled
+            and settings.environment in {"development", "test"}
+        ),
+        operation=operation,
+        idempotency_key=idempotency_key,
+    )
 
 
 def build_fingerprint(*parts: Any) -> str:
@@ -501,7 +494,7 @@ def issue_card(
         db: Session = Depends(get_db),
 ) -> Card:
     """Issue a mock virtual card."""
-    check_simulated_failure(x_simulate_failure)
+    check_simulated_failure(x_simulate_failure, operation="card_issuance")
 
     card_repository = PostgresCardRepository(db)
     card_number = generate_masked_card_number()
@@ -557,7 +550,11 @@ def authorize_transaction(
 ) -> dict:
     """Authorize a payment against an active card."""
     correlation_id = get_correlation_id(correlation_id)
-    check_simulated_failure(x_simulate_failure)
+    post_commit_response_loss = check_simulated_failure(
+        x_simulate_failure,
+        operation="authorize",
+        idempotency_key=idempotency_key,
+    )
 
     payment_service = PaymentService(
         PostgresTransactionRepository(db),
@@ -620,6 +617,11 @@ def authorize_transaction(
             idempotency_repository,
         )
         db.commit()
+        if post_commit_response_loss:
+            raise HTTPException(
+                status_code=504,
+                detail="Simulated response loss after authorization commit",
+            )
         return response
 
     except TransactionNotFoundError as exc:
@@ -692,7 +694,7 @@ def capture_transaction(
 ) -> dict:
     """Capture an authorized transaction."""
     correlation_id = get_correlation_id(correlation_id)
-    check_simulated_failure(x_simulate_failure)
+    check_simulated_failure(x_simulate_failure, operation="capture")
 
     payment_service = PaymentService(
         PostgresTransactionRepository(db),
@@ -805,7 +807,7 @@ def settle_transaction(
 ) -> dict:
     """Settle a captured transaction."""
     correlation_id = get_correlation_id(correlation_id)
-    check_simulated_failure(x_simulate_failure)
+    check_simulated_failure(x_simulate_failure, operation="settlement")
 
     payment_service = PaymentService(
         PostgresTransactionRepository(db),
@@ -908,7 +910,7 @@ def refund_transaction(
 ) -> dict:
     """Refund a settled transaction, either partially or completely."""
     correlation_id = get_correlation_id(correlation_id)
-    check_simulated_failure(x_simulate_failure)
+    check_simulated_failure(x_simulate_failure, operation="refund")
 
     payment_service = PaymentService(
         PostgresTransactionRepository(db),

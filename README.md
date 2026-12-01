@@ -6,9 +6,9 @@ PayGuard-AI models a payment lifecycle with FastAPI, PostgreSQL, a React/TypeScr
 
 > **Data boundary:** use synthetic test data only. Do not submit or store real PANs, CVVs/CVCs, cardholder data, payment credentials, or production transaction data.
 
-## Current status (30 November 2026)
+## Current status (1 December 2026)
 
-Days 1–10 of the 30-day reliability lab are complete. Day 11's stage-aware failure-injection design is documented in ADR-002; implementation remains scheduled for Day 12. The current legacy failure header still injects only pre-processing failures. The latest base status commit, run #108, passed all three CI jobs. GitHub Actions run [#105](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46221382930) verified the implementation; run [#106](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46221507546) verified its evidence/documentation update. All three CI jobs passed on run #106. The UI upgrade track has been integrated into Days 26–29 of the existing roadmap, without adding days; its roadmap documentation change is verified by run [#107](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46222071993). No local tests are claimed for this environment.
+Days 1–11 are complete. Day 12 adds an authorization-only post-commit response-loss surrogate, implemented but awaiting CI verification at this status update. CI [#109](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46347389404) verified the Day 11 design documentation across all three jobs. The prior baseline commit and dashboard roadmap track remain CI-verified. No local tests are claimed for this scheduled environment.
 
 | Area | Current state |
 |---|---|
@@ -20,7 +20,7 @@ Days 1–10 of the 30-day reliability lab are complete. Day 11's stage-aware fai
 | Security baseline | Shared service/admin API keys, controlled CORS, safe errors, request-size limit, security headers, redaction |
 | Dashboard | React 19 / TypeScript / Vite 8 |
 | Scenario lab | Typed models, versioned PostgreSQL scenario/run snapshots, deterministic runner, assertions, persisted step/assertion evidence, timeline, versioned JSON report and replay metadata implemented. |
-| Failure injection | Stage-aware contract accepted in ADR-002; no stage-aware implementation yet. |
+| Failure injection | Authorization-only `POST_COMMIT_RESPONSE_LOSS` surrogate implemented for Day 12; CI verification pending. Earlier pre-mutation/pre-commit stages remain future work. |
 | API/unit | CI run #93 passed the Python unit/API job; exact count not exposed in the inspected API metadata |
 | Browser E2E | CI runs #105/#106 passed 6 browser E2E tests (2 warnings); local E2E remains unrun |
 | Dependency audits | Python and JavaScript audits passed in CI runs #105/#106 |
@@ -35,9 +35,9 @@ These results apply to the reviewed commit; they do not guarantee future runs. L
 
 The scenario lab now supports typed scenario/step/assertion/run/result schemas, versioned PostgreSQL scenario definitions and frozen run snapshots, deterministic step execution through caller-injected handlers, assertion evaluation and run finalization, persisted step/assertion evidence and ordered event timelines, versioned JSON report artifacts/schema, and replay metadata/replay creation tied to the source run's frozen snapshot. Replay execution remains caller-injected and is tested for fixed handlers and clock; it does not claim general nondeterministic or real-payment reproducibility. See [the scenario domain model specification](docs/SCENARIO_DOMAIN_MODEL.md) and [the roadmap](docs/ROADMAP_30_DAY_RELIABILITY_LAB.md).
 
-## Day 11 failure-injection design
+## Day 11–12 failure-injection design and implementation
 
-ADR-002 defines three deterministic injection boundaries: before mutation, before commit (rollback), and after commit before the response (a synthetic 504 ambiguity surrogate). The post-commit scenario requires an idempotency key and proves the committed mutation and replay record survive the client-visible error. The first implementation target is authorization. Unknown injection values must fail validation, and the controls remain disabled outside development/test. This design does not simulate a real TCP disconnect or process crash. CI for the new documentation commit is pending.
+ADR-002 defines the planned pre-mutation, pre-commit rollback and post-commit response-loss boundaries. Day 12 implements only the authorization `POST_COMMIT_RESPONSE_LOSS` value through `X-Simulate-Failure`. It requires a non-empty `Idempotency-Key`, commits the authorization, lifecycle/audit and stored replay response, then returns a synthetic HTTP 504. A same-key retry without the fault header returns the stored response; tests assert one transaction and one authorization audit record. Unknown values and unsupported operation use are rejected, and failure simulation is disabled outside development/test. Pre-mutation and pre-commit injection remain deferred. The 504 is not a literal TCP disconnect, process crash or gateway outage. CI verification for this implementation is pending.
 
 ## Payment lifecycle
 
@@ -104,7 +104,7 @@ Audit inserts are serialized into a sequence/hash chain. PostgreSQL triggers rej
 - Production requires `DATABASE_URL`, `PAYGUARD_API_KEY` and `PAYGUARD_ADMIN_API_KEY`. API keys must be at least 32 characters.
 - Business/dashboard routes use `X-API-Key`; audit routes use `X-Admin-API-Key`.
 - Test reset is disabled by default and can only be enabled in `test` mode with a separate token.
-- Failure simulation and FastAPI docs are disabled in production.
+- Failure simulation and FastAPI docs are disabled outside development/test.
 - CORS requires explicit origins in production. Wildcard origins are rejected.
 - Request bodies are limited to 64 KiB by default (configurable from 1 KiB to 1 MiB).
 - Validation errors do not echo submitted values; unexpected errors return a generic response.
