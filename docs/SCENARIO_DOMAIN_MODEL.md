@@ -64,12 +64,10 @@ Assertions are evaluated after step execution. The run is finalized as `PASSED` 
 - CI run #105 passed all three jobs: 196 Python/unit/API tests (1 warning), 6 E2E tests (2 warnings), and dependency audits. Local tests were not executed.
 
 
-## Day 11 stage-aware failure-injection design (accepted; implementation pending)
+## Day 11–13 failure-injection and retry scenario
 
-The accepted contract in [ADR-002](ADR-002-stage-aware-failure-injection.md) identifies three explicit boundaries for the initial authorization target:
+Day 11 accepted the stage-aware contract in [ADR-002](ADR-002-stage-aware-failure-injection.md). Day 12 implements the authorization-only `POST_COMMIT_RESPONSE_LOSS` stage: the payment mutation, lifecycle/audit records and idempotency response commit before the synthetic HTTP 504. CI run [#110](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46568819494) passed all three jobs.
 
-- `PRE_MUTATION`: inject after request/idempotency validation but before payment-domain mutation.
-- `PRE_COMMIT`: inject after mutation and related writes are staged, then roll back the entire request transaction.
-- `POST_COMMIT_RESPONSE_LOSS`: commit payment state, audit and the stored idempotency response atomically, then return a synthetic HTTP 504 before the normal response. This requires an idempotency key and is an approximation of an ambiguous client outcome, not an actual TCP disconnect.
+Day 13 adds an API-backed declarative scenario test with three ordered actions: `RESPONSE_LOSS_AFTER_COMMIT`, `RETRY` using the same key and request without the fault header, and `VERIFY` against persisted state. Assertions verify response replay, a single transaction, authorized status and the expected post-authorization balance. The test also submits the completed result through the scenario evidence API and checks its stored timeline. The API handlers are injected only by the test; the runner still has no default payment handlers and does not expose an executable scenario endpoint. CI verification is pending.
 
-The current legacy simulation header remains pre-processing-only. Day 11 adds no code, action handler or API contract change; the staged behavior is scheduled for implementation and tests starting Day 12. Injection values must be allowlisted and unknown values rejected, with failure simulation disabled in production.
+The synthetic 504 is an ambiguity surrogate, not a literal TCP disconnect, process crash or infrastructure outage. `PRE_MUTATION` and `PRE_COMMIT` remain unimplemented. No universal exactly-once claim is made.

@@ -6,9 +6,9 @@ PayGuard-AI models a payment lifecycle with FastAPI, PostgreSQL, a React/TypeScr
 
 > **Data boundary:** use synthetic test data only. Do not submit or store real PANs, CVVs/CVCs, cardholder data, payment credentials, or production transaction data.
 
-## Current status (1 December 2026)
+## Current status (2 December 2026)
 
-Days 1–11 are complete. Day 12 adds an authorization-only post-commit response-loss surrogate, implemented but awaiting CI verification at this status update. CI [#109](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46347389404) verified the Day 11 design documentation across all three jobs. The prior baseline commit and dashboard roadmap track remain CI-verified. No local tests are claimed for this scheduled environment.
+Days 1–12 are complete. Day 12's authorization-only `POST_COMMIT_RESPONSE_LOSS` implementation is verified by CI run [#110](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46568819494), which passed Python unit/API tests, dashboard E2E tests and dependency audits. Day 13 adds an API-backed declarative retry scenario that drives the committed 504, same-key response replay and persisted-state assertions through the scenario runner; its CI verification is pending. This scheduled environment has no executable checkout/terminal, so no local tests are claimed.
 
 | Area | Current state |
 |---|---|
@@ -20,10 +20,10 @@ Days 1–11 are complete. Day 12 adds an authorization-only post-commit response
 | Security baseline | Shared service/admin API keys, controlled CORS, safe errors, request-size limit, security headers, redaction |
 | Dashboard | React 19 / TypeScript / Vite 8 |
 | Scenario lab | Typed models, versioned PostgreSQL scenario/run snapshots, deterministic runner, assertions, persisted step/assertion evidence, timeline, versioned JSON report and replay metadata implemented. |
-| Failure injection | Authorization-only `POST_COMMIT_RESPONSE_LOSS` surrogate implemented for Day 12; CI verification pending. Earlier pre-mutation/pre-commit stages remain future work. |
+| Failure injection | Authorization-only `POST_COMMIT_RESPONSE_LOSS` surrogate implemented and CI-verified; Day 13 adds an API-backed same-key retry scenario. Earlier pre-mutation/pre-commit stages remain future work. |
 | API/unit | CI run #93 passed the Python unit/API job; exact count not exposed in the inspected API metadata |
-| Browser E2E | CI runs #105/#106 passed 6 browser E2E tests (2 warnings); local E2E remains unrun |
-| Dependency audits | Python and JavaScript audits passed in CI runs #105/#106 |
+| Browser E2E | CI run #110 passed 6 browser E2E tests (2 warnings); local E2E remains unrun |
+| Dependency audits | Python and JavaScript audits passed in CI run #110 |
 | AI RCA / test generation | Planned, not implemented |
 | OpenTelemetry / metrics | Not implemented |
 | Distributed rate limiting | Not implemented; deployment gateway/reverse proxy responsibility |
@@ -35,9 +35,13 @@ These results apply to the reviewed commit; they do not guarantee future runs. L
 
 The scenario lab now supports typed scenario/step/assertion/run/result schemas, versioned PostgreSQL scenario definitions and frozen run snapshots, deterministic step execution through caller-injected handlers, assertion evaluation and run finalization, persisted step/assertion evidence and ordered event timelines, versioned JSON report artifacts/schema, and replay metadata/replay creation tied to the source run's frozen snapshot. Replay execution remains caller-injected and is tested for fixed handlers and clock; it does not claim general nondeterministic or real-payment reproducibility. See [the scenario domain model specification](docs/SCENARIO_DOMAIN_MODEL.md) and [the roadmap](docs/ROADMAP_30_DAY_RELIABILITY_LAB.md).
 
-## Day 11–12 failure-injection design and implementation
+## Day 11–13 failure-injection and retry scenarios
 
-ADR-002 defines the planned pre-mutation, pre-commit rollback and post-commit response-loss boundaries. Day 12 implements only the authorization `POST_COMMIT_RESPONSE_LOSS` value through `X-Simulate-Failure`. It requires a non-empty `Idempotency-Key`, commits the authorization, lifecycle/audit and stored replay response, then returns a synthetic HTTP 504. A same-key retry without the fault header returns the stored response; tests assert one transaction and one authorization audit record. Unknown values and unsupported operation use are rejected, and failure simulation is disabled outside development/test. Pre-mutation and pre-commit injection remain deferred. The 504 is not a literal TCP disconnect, process crash or gateway outage. CI verification for this implementation is pending.
+ADR-002 defines the planned pre-mutation, pre-commit rollback and post-commit response-loss boundaries. Day 12 implements only the authorization `POST_COMMIT_RESPONSE_LOSS` value through `X-Simulate-Failure`. It requires a non-empty `Idempotency-Key`, commits the authorization, lifecycle/audit and stored replay response, then returns a synthetic HTTP 504. CI run [#110](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46568819494) passed all three jobs for that implementation. Unknown values and unsupported operation use are rejected, and failure simulation is disabled outside development/test.
+
+Day 13 adds a persisted declarative scenario that calls the real synthetic authorization API through test-only injected handlers: first it receives the post-commit 504, then retries the same request with the same key and no fault header, then verifies persisted state. Assertions cover the original response replay, one transaction, authorized status and one balance debit; the test also checks one audit event, one idempotency record and persisted scenario timeline/evidence. CI verification for the Day 13 increment is pending.
+
+Pre-mutation and pre-commit injection remain deferred. The 504 is a deterministic test surrogate, not a literal TCP disconnect, process crash or gateway outage. The scenario's API handlers are test-only; no default production scenario handlers are registered.
 
 ## Payment lifecycle
 
@@ -187,9 +191,9 @@ The report is generated from persisted evidence and does not execute payment ope
 
 ## Current limitations and roadmap
 
-- Days 1–10: completed foundational scenario storage, runner, assertion/evidence persistence, timeline, JSON reporting and replay metadata/replay support.
-- Day 11: stage-aware failure-injection contract and ADR accepted; implementation starts Day 12.
-- Days 12–16: post-commit response-loss, retries/idempotency, ambiguous outcomes and crash/recovery testing.
+- Days 1–12: completed foundational scenario storage, runner, assertion/evidence persistence, timeline, JSON reporting, replay metadata and authorization post-commit response-loss injection (CI #110 passed).
+- Day 13: API-backed same-key retry scenario and persisted evidence integration added; CI verification pending.
+- Days 14–16: conflicting retry, additional supported ambiguous outcomes and crash/recovery seam.
 - Days 17–22: webhook model, outbox, delivery worker, retries, fault handling, ordering and synthetic signatures.
 - Days 23–25: controlled concurrency/race scenarios and evidence-grounded reporting.
 - Day 26 (15 Dec): report/evidence improvements and dashboard overview.

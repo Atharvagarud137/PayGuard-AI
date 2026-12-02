@@ -381,6 +381,18 @@ The API regression suite verifies:
 * Different keys create separate operations
 * Requests without a key preserve non-idempotent behavior
 
+
+## Recovery after simulated post-commit response loss
+
+In development and isolated test environments, authorization supports the fixed `POST_COMMIT_RESPONSE_LOSS` value through `X-Simulate-Failure`. The request must include an `Idempotency-Key`.
+
+1. Send the authorization request with the same-key header and `X-Simulate-Failure: POST_COMMIT_RESPONSE_LOSS`.
+2. The authorization, lifecycle event, audit event and stored response commit atomically; the API then returns a synthetic `504`.
+3. Retry the identical request with the same `Idempotency-Key`, omitting `X-Simulate-Failure`.
+4. The API returns the stored authorization response without creating another transaction or debiting the card again.
+
+This deterministic 504 is a test surrogate, not a literal TCP disconnect, process crash or infrastructure outage. The simulation is disabled outside development/test. Reusing the key with a changed request fingerprint remains a `409 Conflict`.
+
 ---
 
 # 4. Capture

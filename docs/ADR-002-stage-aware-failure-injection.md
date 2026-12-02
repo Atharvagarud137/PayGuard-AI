@@ -64,6 +64,10 @@ The remaining `PRE_MUTATION` and `PRE_COMMIT` stages require separate implementa
 This acceptance list is specific to the tested scenario and is not a universal exactly-once guarantee.
 
 
-## Day 12 implementation status (1 December 2026)
+## Day 12 implementation status (1 December 2026; CI verified)
 
-The authorization-only `POST_COMMIT_RESPONSE_LOSS` value is implemented in `app/failure_simulation.py` and wired to the authorization route. It requires an idempotency key, commits the mutation/audit/lifecycle/idempotency data, and then raises the synthetic HTTP 504. A retry without the fault header returns the stored response. The API test checks the committed state and the single-mutation invariant. CI verification is pending at this documentation revision.
+The authorization-only `POST_COMMIT_RESPONSE_LOSS` value is implemented in `app/failure_simulation.py` and wired to the authorization route. It requires an idempotency key, commits the mutation/audit/lifecycle/idempotency data, and then raises the synthetic HTTP 504. A retry without the fault header returns the stored response. The API test checks the committed state and the single-mutation invariant. Commit [`0c7d45f`](https://github.com/Atharvagarud137/PayGuard-AI/commit/0c7d45f7a5f111113001b5905b712a2d244fc860) was verified by [CI run #110](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46568819494), with all three jobs passing. No local tests were run in the scheduled environment.
+
+## Day 13 scenario-level retry validation (2 December 2026; CI pending)
+
+A new API integration test composes the authorization response-loss path with the declarative scenario runner. Test-only handlers call the real synthetic API: the first step receives the post-commit 504, the second retries the identical request with the same idempotency key and no fault header, and the third inspects persisted state. The scenario asserts response replay, one transaction, authorized status and a single balance debit. The test also verifies one audit event, one idempotency record and persisted evidence/timeline. This is test-only handler wiring, not a default runtime action registry or production scenario execution endpoint. CI verification is pending.

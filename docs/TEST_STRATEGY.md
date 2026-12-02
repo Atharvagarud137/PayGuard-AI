@@ -192,3 +192,10 @@ The report service builds a versioned schema-v1 artifact from persisted run meta
 ## Day 12 post-commit response-loss implementation
 
 Day 11 ADR-002 defines the planned authorization failure stages. Day 12 implements only the allowlisted `POST_COMMIT_RESPONSE_LOSS` stage. API tests cover the synthetic 504 after commit, durable transaction/audit/lifecycle/idempotency evidence, same-key retry without a fault header, one transaction and one audit record, missing key rejection, unsupported operation, unknown values and production-disabled simulation. The `PRE_MUTATION` and `PRE_COMMIT` stages remain unimplemented and are deferred to later ambiguous-outcome work. Tests use isolated PostgreSQL and synthetic identifiers/data. The 504 surrogate does not prove behavior for a real TCP disconnect, process crash or infrastructure commit uncertainty.
+
+
+## Day 13 authorization retry scenario (2 December 2026; CI pending)
+
+A new API integration test composes the actual synthetic authorization endpoint with the declarative scenario runner and persisted evidence API. The first handler requests `POST_COMMIT_RESPONSE_LOSS` and records the 504 plus the committed response identity. The retry handler sends the same request with the same idempotency key and no failure header; it compares the replayed transaction ID, status and authorized amount with the stored response. A verification handler queries the isolated PostgreSQL test session.
+
+The scenario asserts a replayed response, exactly one transaction, an `AUTHORIZED` transaction and a card balance reduced once. Additional test assertions check one authorization audit event, one idempotency record, persisted terminal evidence and ordered timeline steps. All API handlers are test-only injected functions. No local execution was possible in the scheduled environment; CI is the verification gate.

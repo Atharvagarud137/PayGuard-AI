@@ -242,10 +242,27 @@ The 30-day plan now focuses on scenario definitions, deterministic assertions, e
 - CI run #105 passed all three jobs: 196 Python/unit/API tests (1 warning), 6 browser E2E tests (2 warnings), and dependency audits. No local test execution was performed.
 
 
-## Day 11 failure-injection design (30 November 2026; CI pending)
+## Day 11 failure-injection design (30 November 2026; complete)
 
-- **Status:** In progress until CI verifies the documentation commit.
-- **Deliverable:** [ADR-002: Stage-aware failure injection](docs/ADR-002-stage-aware-failure-injection.md), with architecture, scenario-model and test-strategy documentation updates.
+- **Status:** Complete.
+- **Deliverable:** [ADR-002: Stage-aware failure injection](ADR-002-stage-aware-failure-injection.md), with architecture, scenario-model and test-strategy documentation updates.
 - **Design:** `PRE_MUTATION`, `PRE_COMMIT` (full rollback), and `POST_COMMIT_RESPONSE_LOSS` (durable commit followed by a deterministic 504 ambiguity surrogate). Initial implementation target is authorization; post-commit injection requires an idempotency key. Unknown stages are rejected, and simulation remains development/test-only.
-- **Limitations:** documentation only. No executable checkout or terminal is available here, so no local tests, API changes or runtime injection behavior were performed. A synthetic 504 is not a real TCP disconnect or crash.
-- **Next:** Day 12 implements the post-commit response-loss path and its persistence/retry evidence tests, after this commit's CI gate passes.
+- **Commit:** [`3e59e88`](https://github.com/Atharvagarud137/PayGuard-AI/commit/3e59e88c90e5df2ef0213f828b00a325928f8867).
+- **CI:** [run #109](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46347389404) passed Python unit/API tests, dashboard E2E tests and dependency audits.
+- **Limitations:** documentation-only increment; no local tests or runtime injection behavior were performed on Day 11. The synthetic 504 is not a real TCP disconnect or crash.
+
+## Day 12 response loss after commit (1 December 2026; complete)
+
+- **Implementation:** authorization-only `POST_COMMIT_RESPONSE_LOSS` through `X-Simulate-Failure`. It requires a non-empty idempotency key, commits authorization/lifecycle/audit/idempotency state, then returns a synthetic HTTP 504. A retry without the fault header and with the same key/request returns the stored response.
+- **Tests:** the API test verifies the committed transaction, card balance, lifecycle event, single audit event, stored idempotency response and same-key replay without a second mutation. Missing keys, unsupported operations, unknown values and production-disabled simulation are rejected.
+- **Commit:** [`0c7d45f`](https://github.com/Atharvagarud137/PayGuard-AI/commit/0c7d45f7a5f111113001b5905b712a2d244fc860).
+- **CI:** [run #110](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46568819494) passed all three jobs: Python unit/API, dashboard E2E and dependency security audit.
+- **Limitations:** no local test execution in this scheduled environment. The 504 is a deterministic surrogate, not a TCP disconnect, process crash or infrastructure outage. Pre-mutation and pre-commit injection remain deferred.
+
+## Day 13 same-key retry scenario (2 December 2026; CI pending)
+
+- **Scope:** exercise the committed-response-loss and same-key retry flow as a declarative scenario using the existing scenario runner and persisted evidence APIs.
+- **Implementation:** a new API integration test uses test-only injected handlers to call the real synthetic authorization endpoint, observe the 504, retry with the same key and no fault header, and inspect persisted payment state.
+- **Assertions:** original response replay, exactly one transaction, authorized transaction status and one balance debit. The test also checks one audit event, one idempotency record, and persisted scenario evidence/timeline.
+- **Limitations:** handlers are registered only in the test; this does not add default runtime scenario handlers or a production scenario execution endpoint. No local test execution is available in this scheduled environment. CI verification is pending.
+- **Next:** Day 14 tests same-key/different-payload conflict behavior within the response-loss recovery sequence.
