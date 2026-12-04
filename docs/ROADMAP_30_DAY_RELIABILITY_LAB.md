@@ -259,10 +259,27 @@ The 30-day plan now focuses on scenario definitions, deterministic assertions, e
 - **CI:** [run #110](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46568819494) passed all three jobs: Python unit/API, dashboard E2E and dependency security audit.
 - **Limitations:** no local test execution in this scheduled environment. The 504 is a deterministic surrogate, not a TCP disconnect, process crash or infrastructure outage. Pre-mutation and pre-commit injection remain deferred.
 
-## Day 13 same-key retry scenario (2 December 2026; CI pending)
+## Day 13 same-key retry scenario (2 December 2026; complete)
 
-- **Scope:** exercise the committed-response-loss and same-key retry flow as a declarative scenario using the existing scenario runner and persisted evidence APIs.
-- **Implementation:** a new API integration test uses test-only injected handlers to call the real synthetic authorization endpoint, observe the 504, retry with the same key and no fault header, and inspect persisted payment state.
-- **Assertions:** original response replay, exactly one transaction, authorized transaction status and one balance debit. The test also checks one audit event, one idempotency record, and persisted scenario evidence/timeline.
-- **Limitations:** handlers are registered only in the test; this does not add default runtime scenario handlers or a production scenario execution endpoint. No local test execution is available in this scheduled environment. CI verification is pending.
-- **Next:** Day 14 tests same-key/different-payload conflict behavior within the response-loss recovery sequence.
+- **Status:** Complete.
+- **Implementation commit:** [`d39ae22`](https://github.com/Atharvagarud137/PayGuard-AI/commit/d39ae22cf94476ba0c406f93a5989125b32b0776).
+- **CI:** [run #111](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46803237899) passed all three jobs.
+- **Evidence:** API-backed persisted scenario observes post-commit 504, retries the identical request with the same idempotency key and verifies the original response, one transaction, one balance debit, one audit event, one idempotency record and persisted evidence/timeline.
+- **Limitations:** scenario handlers are test-only; no default runtime payment handlers or production scenario execution endpoint. No local test execution.
+
+## Day 14 conflicting retry (3 December 2026; complete)
+
+- **Status:** Complete.
+- **Implementation commit:** [`7274928`](https://github.com/Atharvagarud137/PayGuard-AI/commit/72749282cb22785d8332550a81d6b1b43f06ec0d).
+- **CI:** [run #112](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47028825240) passed all three jobs.
+- **Evidence:** after committed response loss, a same-key/different-amount retry returns HTTP 409; persisted state remains one original authorization with one balance debit, one audit event and one idempotency record. Scenario evidence and ordered timeline are persisted.
+- **Limitations:** test-only injected handlers; no local test execution.
+
+## Day 15 ambiguous outcome suite (4 December 2026; implementation committed, CI pending)
+
+- **Status:** In progress; implementation committed, awaiting CI.
+- **Scope:** distinguish a timeout before authorization processing from a response-loss surrogate after commit; explicitly reject unsupported mid-processing injection until a deterministic transaction seam exists.
+- **Tests:** verify pre-processing `TIMEOUT` leaves card balance, transactions and idempotency records unchanged; verify post-commit 504 can be recovered by same-key retry with exactly one transaction, one balance debit, one audit event and one idempotency record; verify unsupported mid-processing timeout value is rejected before mutation.
+- **Implementation commit:** pending branch update.
+- **CI:** pending.
+- **Limitations:** no genuine mid-transaction timeout is implemented or claimed. The legacy `TIMEOUT` is a pre-processing rejection; `POST_COMMIT_RESPONSE_LOSS` is a deterministic HTTP 504 surrogate, not a TCP disconnect or process crash. No local test execution.

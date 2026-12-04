@@ -199,3 +199,14 @@ Day 11 ADR-002 defines the planned authorization failure stages. Day 12 implemen
 A new API integration test composes the actual synthetic authorization endpoint with the declarative scenario runner and persisted evidence API. The first handler requests `POST_COMMIT_RESPONSE_LOSS` and records the 504 plus the committed response identity. The retry handler sends the same request with the same idempotency key and no failure header; it compares the replayed transaction ID, status and authorized amount with the stored response. A verification handler queries the isolated PostgreSQL test session.
 
 The scenario asserts a replayed response, exactly one transaction, an `AUTHORIZED` transaction and a card balance reduced once. Additional test assertions check one authorization audit event, one idempotency record, persisted terminal evidence and ordered timeline steps. All API handlers are test-only injected functions. No local execution was possible in the scheduled environment; CI is the verification gate.
+
+
+## Day 15 ambiguous outcome test coverage
+
+The API integration suite distinguishes the deterministic boundaries currently supported:
+
+- **Before processing:** legacy `TIMEOUT` is raised before the payment service mutates state. Tests verify unchanged balance and no transaction/idempotency record.
+- **After commit:** `POST_COMMIT_RESPONSE_LOSS` commits authorization, audit and idempotency state before returning synthetic HTTP 504. A same-key retry returns the stored response and does not mutate state again.
+- **During processing:** no deterministic transaction-stage seam exists. The suite verifies an unsupported mid-processing timeout value is rejected before mutation. This is an explicit limitation, not a simulated mid-transaction failure.
+
+A synthetic HTTP 504 is not evidence of a TCP disconnect, worker crash or infrastructure outage. Tests use synthetic data and isolated PostgreSQL fixtures only.

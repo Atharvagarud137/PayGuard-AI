@@ -35,14 +35,15 @@ These results apply to the reviewed commit; they do not guarantee future runs. L
 
 The scenario lab now supports typed scenario/step/assertion/run/result schemas, versioned PostgreSQL scenario definitions and frozen run snapshots, deterministic step execution through caller-injected handlers, assertion evaluation and run finalization, persisted step/assertion evidence and ordered event timelines, versioned JSON report artifacts/schema, and replay metadata/replay creation tied to the source run's frozen snapshot. Replay execution remains caller-injected and is tested for fixed handlers and clock; it does not claim general nondeterministic or real-payment reproducibility. See [the scenario domain model specification](docs/SCENARIO_DOMAIN_MODEL.md) and [the roadmap](docs/ROADMAP_30_DAY_RELIABILITY_LAB.md).
 
-## Day 11–13 failure-injection and retry scenarios
+## Day 11–15 failure-injection and retry scenarios
 
-ADR-002 defines the planned pre-mutation, pre-commit rollback and post-commit response-loss boundaries. Day 12 implements only the authorization `POST_COMMIT_RESPONSE_LOSS` value through `X-Simulate-Failure`. It requires a non-empty `Idempotency-Key`, commits the authorization, lifecycle/audit and stored replay response, then returns a synthetic HTTP 504. CI run [#110](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46568819494) passed all three jobs for that implementation. Unknown values and unsupported operation use are rejected, and failure simulation is disabled outside development/test.
+- **Day 11:** ADR-002 defines pre-mutation, pre-commit rollback and post-commit response-loss boundaries. CI [#109](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46347389404) passed all three jobs. This was a design-only increment.
+- **Day 12:** authorization-only `POST_COMMIT_RESPONSE_LOSS` requires an idempotency key, commits authorization/lifecycle/audit/idempotency state, then returns synthetic HTTP 504. CI [#110](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46568819494) passed all three jobs.
+- **Day 13:** persisted scenario tests same-key/same-payload recovery after response loss. CI [#111](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46803237899) passed all three jobs.
+- **Day 14:** persisted scenario tests same-key/different-payload conflict. The retry returns HTTP 409 without a second mutation. CI [#112](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47028825240) passed all three jobs.
+- **Day 15:** ambiguous-outcome tests distinguish pre-processing timeout from post-commit response loss and reject unsupported mid-processing injection. Implementation is committed; CI verification is pending.
 
-Day 13 adds a persisted declarative scenario that calls the real synthetic authorization API through test-only injected handlers: first it receives the post-commit 504, then retries the same request with the same key and no fault header, then verifies persisted state. Assertions cover the original response replay, one transaction, authorized status and one balance debit; the test also checks one audit event, one idempotency record and persisted scenario timeline/evidence. CI verification for the Day 13 increment is pending.
-
-Pre-mutation and pre-commit injection remain deferred. The 504 is a deterministic test surrogate, not a literal TCP disconnect, process crash or gateway outage. The scenario's API handlers are test-only; no default production scenario handlers are registered.
-
+The legacy `TIMEOUT` value is raised before payment processing. It is not a mid-transaction timeout. The post-commit HTTP 504 is a deterministic ambiguity surrogate, not a TCP disconnect, process crash or infrastructure outage. No genuine mid-transaction injection is claimed until a deterministic transaction-stage seam is implemented. All scenario handlers are test-only; no default runtime scenario handlers are registered.
 ## Payment lifecycle
 
 ```text
