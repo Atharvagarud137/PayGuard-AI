@@ -99,11 +99,11 @@ def test_post_commit_timeout_retry_recovers_committed_authorization(
     assert len(idempotency_records) == 1
     audit_events = db_session.execute(
         select(AuditEventDB).where(
-            AuditEventDB.transaction_id == transactions[0].transaction_id
+            AuditEventDB.transaction_id == transactions[0].id
         )
     ).scalars().all()
     assert len(audit_events) == 1
-    assert retry.json()["transaction_id"] == transactions[0].transaction_id
+    assert retry.json()["transaction_id"] == transactions[0].id
 
 
 def test_unsupported_during_processing_timeout_is_rejected_without_mutation(
