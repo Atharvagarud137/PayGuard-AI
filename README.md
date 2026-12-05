@@ -6,9 +6,9 @@ PayGuard-AI models a payment lifecycle with FastAPI, PostgreSQL, a React/TypeScr
 
 > **Data boundary:** use synthetic test data only. Do not submit or store real PANs, CVVs/CVCs, cardholder data, payment credentials, or production transaction data.
 
-## Current status (2 December 2026)
+## Current status (5 December 2026)
 
-Days 1–12 are complete. Day 12's authorization-only `POST_COMMIT_RESPONSE_LOSS` implementation is verified by CI run [#110](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46568819494), which passed Python unit/API tests, dashboard E2E tests and dependency audits. Day 13 adds an API-backed declarative retry scenario that drives the committed 504, same-key response replay and persisted-state assertions through the scenario runner; its CI verification is pending. This scheduled environment has no executable checkout/terminal, so no local tests are claimed.
+Days 1–16 are implemented and CI-verified. Day 15's ambiguous-outcome suite passed all three jobs in [CI run #114](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47280125488). Day 16 adds a controlled post-commit interruption test and verifies same-key recovery from a fresh request. Its test-fixture cleanup is verified by [CI run #116](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47491672498): 207 Python unit/API tests passed (2 warnings), 6 dashboard E2E tests passed (3 warnings), and dependency security audits passed. No local test execution is claimed in this scheduled environment.
 
 | Area | Current state |
 |---|---|
@@ -20,7 +20,7 @@ Days 1–12 are complete. Day 12's authorization-only `POST_COMMIT_RESPONSE_LOSS
 | Security baseline | Shared service/admin API keys, controlled CORS, safe errors, request-size limit, security headers, redaction |
 | Dashboard | React 19 / TypeScript / Vite 8 |
 | Scenario lab | Typed models, versioned PostgreSQL scenario/run snapshots, deterministic runner, assertions, persisted step/assertion evidence, timeline, versioned JSON report and replay metadata implemented. |
-| Failure injection | Authorization-only `POST_COMMIT_RESPONSE_LOSS` surrogate implemented and CI-verified; Day 13 adds an API-backed same-key retry scenario. Earlier pre-mutation/pre-commit stages remain future work. |
+| Failure injection | Authorization-only `POST_COMMIT_RESPONSE_LOSS` surrogate and controlled post-commit interruption/recovery test are CI-verified. The interruption is a test-session seam, not an OS process kill or infrastructure crash. Earlier pre-mutation/pre-commit stages remain future work. |
 | API/unit | CI run #93 passed the Python unit/API job; exact count not exposed in the inspected API metadata |
 | Browser E2E | CI run #110 passed 6 browser E2E tests (2 warnings); local E2E remains unrun |
 | Dependency audits | Python and JavaScript audits passed in CI run #110 |
@@ -41,7 +41,8 @@ The scenario lab now supports typed scenario/step/assertion/run/result schemas, 
 - **Day 12:** authorization-only `POST_COMMIT_RESPONSE_LOSS` requires an idempotency key, commits authorization/lifecycle/audit/idempotency state, then returns synthetic HTTP 504. CI [#110](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46568819494) passed all three jobs.
 - **Day 13:** persisted scenario tests same-key/same-payload recovery after response loss. CI [#111](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46803237899) passed all three jobs.
 - **Day 14:** persisted scenario tests same-key/different-payload conflict. The retry returns HTTP 409 without a second mutation. CI [#112](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47028825240) passed all three jobs.
-- **Day 15:** ambiguous-outcome tests distinguish pre-processing timeout from post-commit response loss and reject unsupported mid-processing injection. Implementation is committed; CI verification is pending.
+- **Day 15:** ambiguous-outcome tests distinguish pre-processing timeout from post-commit response loss and reject unsupported mid-processing injection. CI [#114](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47280125488) passed all three jobs.
+- **Day 16:** controlled post-commit interruption followed by same-key recovery verifies one durable authorization, one balance debit, one idempotency record and one audit event. The test now cleans up its synthetic card, transaction, lifecycle events and idempotency record while preserving append-only audit history. CI [#116](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47491672498) passed all three jobs: 207 Python unit/API tests, 6 dashboard E2E tests and dependency audits.
 
 The legacy `TIMEOUT` value is raised before payment processing. It is not a mid-transaction timeout. The post-commit HTTP 504 is a deterministic ambiguity surrogate, not a TCP disconnect, process crash or infrastructure outage. No genuine mid-transaction injection is claimed until a deterministic transaction-stage seam is implemented. All scenario handlers are test-only; no default runtime scenario handlers are registered.
 ## Payment lifecycle
