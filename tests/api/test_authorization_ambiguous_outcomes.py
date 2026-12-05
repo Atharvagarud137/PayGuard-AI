@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session, sessionmaker
 from fastapi.testclient import TestClient
 
@@ -10,6 +10,7 @@ from app.database_models import (
     CardDB,
     IdempotencyRecordDB,
     TransactionDB,
+    TransactionEventDB,
 )
 
 
@@ -247,3 +248,33 @@ def test_committed_authorization_recovers_after_interrupted_response(
             assert recovered.json()["transaction_id"] == transactions[0].id
     finally:
         app.dependency_overrides.pop(get_db, None)
+
+        # Keep this independent-session recovery test from polluting later
+        # aggregate tests. Audit rows are append-only historical evidence and
+        # intentionally survive cleanup of the synthetic payment records.
+        if payload["card_id"] is not None:
+            with normal_factory() as cleanup:
+                transaction_ids = select(TransactionDB.id).where(
+                    TransactionDB.card_id == payload["card_id"]
+                )
+                cleanup.execute(
+                    delete(TransactionEventDB).where(
+                        TransactionEventDB.transaction_id.in_(transaction_ids)
+                    )
+                )
+                cleanup.execute(
+                    delete(IdempotencyRecordDB).where(
+                        IdempotencyRecordDB.idempotency_key == key
+                    )
+                )
+                cleanup.execute(
+                    delete(TransactionDB).where(
+                        TransactionDB.card_id == payload["card_id"]
+                    )
+                )
+                cleanup.execute(
+                    delete(CardDB).where(
+                        CardDB.id == payload["card_id"]
+                    )
+                )
+                cleanup.commit()
