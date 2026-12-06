@@ -1,6 +1,6 @@
 # PayGuard-AI test strategy
 
-**Status date: 30 November 2026.**
+**Status date: 6 December 2026.**
 
 ## Testing objective
 
@@ -17,14 +17,14 @@ Validate payment lifecycle correctness, persistence, transaction atomicity, conc
 
 ## Latest verified CI evidence
 
-GitHub Actions [run #105](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46221382930) for Day 10 completed successfully across all three jobs. Run #101 remains the Day 9 report-artifact verification; runs #99 and #100 remain the Day 8 checks; run #80 remains the Day 3 schema evidence.
+GitHub Actions [run #121](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47607442531) for Day 17 completed successfully across all three jobs. Run #101 remains the Day 9 report-artifact verification; runs #99 and #100 remain the Day 8 checks; run #80 remains the Day 3 schema evidence.
 
 | CI job | Result |
 |---|---|
-| Python unit and API | Day 10 run #105: 196 passed, 1 warning |
-| Dashboard Playwright E2E | Day 10 run #105: 6 passed, 2 warnings |
-| Python dependency audit | Passed in run #105 |
-| JavaScript dependency audit | Passed in run #105 |
+| Python unit and API | Day 17 run #121: 221 passed, 1 warning |
+| Dashboard Playwright E2E | Day 17 run #121: 6 passed, 2 warnings |
+| Python dependency audit | Passed in run #121 |
+| JavaScript dependency audit | Passed in run #121 |
 
 The run completed all three CI jobs. Warnings remain: Starlette's TestClient/httpx deprecation, pytest fixture deprecation, Node dependency deprecations and GitHub Actions Node-runtime notices.
 
@@ -210,3 +210,12 @@ The API integration suite distinguishes the deterministic boundaries currently s
 - **During processing:** no deterministic transaction-stage seam exists. The suite verifies an unsupported mid-processing timeout value is rejected before mutation. This is an explicit limitation, not a simulated mid-transaction failure.
 
 A synthetic HTTP 504 is not evidence of a TCP disconnect, worker crash or infrastructure outage. Tests use synthetic data and isolated PostgreSQL fixtures only.
+
+
+## Day 17 webhook event and delivery model tests
+
+The webhook unit suite validates the typed/versioned event envelope, JSON-object payload rules, the 32 KiB payload limit, timezone-aware timestamps, nested sensitive-key rejection, and rejection of non-JSON/non-finite payload values. Delivery tests exercise pending → in-progress → retryable → in-progress → delivered, terminal dead-lettering, attempt counting and rejection of invalid transitions or inconsistent lifecycle timestamps.
+
+PostgreSQL integration tests verify event/delivery persistence, one delivery per event/destination, and least-privilege runtime access: event rows are read/insert only; delivery state columns are selectively updatable; deletes and broad table updates are denied. Migration `009_webhook_event_model` is applied in CI before tests. CI run [#121](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47607442531) passed all three jobs: 221 Python unit/API tests (1 warning), 6 browser E2E tests (2 warnings) and dependency audits. No local tests or migration execution were performed.
+
+The tests do not cover HTTP dispatch, receiver behavior, retry scheduling/backoff, signing, duplicate delivery handling or outbox atomicity; those are later roadmap increments.

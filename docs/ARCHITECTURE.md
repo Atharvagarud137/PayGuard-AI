@@ -1,6 +1,6 @@
 # PayGuard-AI architecture
 
-**Status date: 30 November 2026.** This document reflects the current PostgreSQL implementation and the Day 2 least-privilege database role split. AI workflows, production deployment hardening and distributed operations remain future work.
+**Status date: 6 December 2026.** This document reflects the current PostgreSQL implementation and the Day 2 least-privilege database role split. AI workflows, production deployment hardening and distributed operations remain future work.
 
 ## System boundary
 
@@ -47,6 +47,7 @@ SQLAlchemy models and Alembic migrations define PostgreSQL tables for:
 - Transaction lifecycle events.
 - Audit events and the audit hash chain.
 - Idempotency records containing a key, request fingerprint and serialized response.
+- Webhook event envelopes and per-destination delivery records.
 
 Database constraints enforce selected invariants such as non-negative amounts and captured/settled/refunded totals not exceeding their parent amounts. These checks complement domain validation; they do not replace it.
 
@@ -199,3 +200,14 @@ Replay creation copies a terminal run's immutable scenario snapshot into a new p
 ## Day 11 stage-aware failure-injection design
 
 [ADR-002](ADR-002-stage-aware-failure-injection.md) accepts a deliberately small, stage-aware fault contract for implementation beginning Day 12. The initial target is synthetic authorization: `PRE_MUTATION` fails before the payment mutation, `PRE_COMMIT` rolls back all staged payment/audit/idempotency writes, and `POST_COMMIT_RESPONSE_LOSS` returns a deterministic 504 ambiguity surrogate only after payment state, audit and idempotency response are committed together. The post-commit scenario requires a non-empty idempotency key. Unknown or unsupported injection values must be rejected rather than silently ignored. Failure simulation remains restricted to development/test. The 504 is an ambiguity surrogate, not a real socket disconnect or crash. The legacy header checks in `main.py` remain pre-processing-only until the planned implementation replaces them.
+
+
+## Webhook event and delivery model (Day 17; CI verified run #121)
+
+The webhook domain model is deliberately separate from the existing transaction lifecycle and audit records. `WebhookEvent` defines a versioned, typed event envelope with a stable UUID, supported payment event type, aggregate identity, occurrence timestamp, optional correlation ID and a JSON-object payload. Payloads are limited to 32 KiB and reject non-JSON/non-finite values and nested field names associated with PAN, CVV/CVC, credentials, secrets or raw request/response bodies. This key-name validation is a guardrail, not a data-loss-prevention guarantee; only synthetic data is permitted.
+
+PostgreSQL migration `009_webhook_event_model` creates `webhook_events` and `webhook_deliveries`. Event records are immutable to the runtime role (SELECT/INSERT only). Delivery records are unique for each event/destination pair and store state, attempt count, timestamps and a bounded last-error field. Runtime updates are restricted to delivery status, attempt count, timestamps and error metadata; runtime DELETE is denied. Database checks enforce the supported states and consistent timestamp/attempt metadata.
+
+Delivery states are `pending`, `in_progress`, `delivered`, `retryable` and `dead_letter`. The typed domain record validates allowed transitions and increments the attempt count on entry to `in_progress`. This is a model-level transition contract; persistence orchestration and worker execution are later increments.
+
+**Not implemented on Day 17:** transactional outbox integration with payment writes, delivery worker, HTTP receiver, retry/backoff scheduling, endpoint configuration, signing, replay or webhook routes. Day 18 introduces the atomic outbox. CI run [#121](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47607442531) passed all three jobs: 221 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), dependency audits passed. Local tests and migration execution were not performed.

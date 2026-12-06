@@ -6,9 +6,9 @@ PayGuard-AI models a payment lifecycle with FastAPI, PostgreSQL, a React/TypeScr
 
 > **Data boundary:** use synthetic test data only. Do not submit or store real PANs, CVVs/CVCs, cardholder data, payment credentials, or production transaction data.
 
-## Current status (5 December 2026)
+## Current status (6 December 2026)
 
-Days 1–16 are implemented and CI-verified. Day 15's ambiguous-outcome suite passed all three jobs in [CI run #114](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47280125488). Day 16 adds a controlled post-commit interruption test and verifies same-key recovery from a fresh request. Its test-fixture cleanup is verified by [CI run #116](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47491672498): 207 Python unit/API tests passed (2 warnings), 6 dashboard E2E tests passed (3 warnings), and dependency security audits passed. No local test execution is claimed in this scheduled environment.
+Days 1–17 are implemented and CI-verified. Day 15's ambiguous-outcome suite passed all three jobs in [CI run #114](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47280125488). Day 16 adds a controlled post-commit interruption test and verifies same-key recovery from a fresh request. Its test-fixture cleanup is verified by [CI run #116](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47491672498): 207 Python unit/API tests passed (2 warnings), 6 dashboard E2E tests passed (3 warnings), and dependency security audits passed. Day 17 adds versioned webhook event envelopes, validated synthetic payloads, PostgreSQL event/delivery records and a constrained delivery lifecycle. CI [#121](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47607442531) passed all three jobs: 221 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency audits. No local test execution is claimed in this scheduled environment.
 
 | Area | Current state |
 |---|---|
@@ -20,6 +20,7 @@ Days 1–16 are implemented and CI-verified. Day 15's ambiguous-outcome suite pa
 | Security baseline | Shared service/admin API keys, controlled CORS, safe errors, request-size limit, security headers, redaction |
 | Dashboard | React 19 / TypeScript / Vite 8 |
 | Scenario lab | Typed models, versioned PostgreSQL scenario/run snapshots, deterministic runner, assertions, persisted step/assertion evidence, timeline, versioned JSON report and replay metadata implemented. |
+| Webhook model | Versioned event envelope and PostgreSQL event/delivery records; append-only event permissions and constrained delivery-state updates. No outbox, worker, retry scheduler or HTTP receiver yet. |
 | Failure injection | Authorization-only `POST_COMMIT_RESPONSE_LOSS` surrogate and controlled post-commit interruption/recovery test are CI-verified. The interruption is a test-session seam, not an OS process kill or infrastructure crash. Earlier pre-mutation/pre-commit stages remain future work. |
 | API/unit | CI run #93 passed the Python unit/API job; exact count not exposed in the inspected API metadata |
 | Browser E2E | CI run #110 passed 6 browser E2E tests (2 warnings); local E2E remains unrun |
@@ -35,7 +36,7 @@ These results apply to the reviewed commit; they do not guarantee future runs. L
 
 The scenario lab now supports typed scenario/step/assertion/run/result schemas, versioned PostgreSQL scenario definitions and frozen run snapshots, deterministic step execution through caller-injected handlers, assertion evaluation and run finalization, persisted step/assertion evidence and ordered event timelines, versioned JSON report artifacts/schema, and replay metadata/replay creation tied to the source run's frozen snapshot. Replay execution remains caller-injected and is tested for fixed handlers and clock; it does not claim general nondeterministic or real-payment reproducibility. See [the scenario domain model specification](docs/SCENARIO_DOMAIN_MODEL.md) and [the roadmap](docs/ROADMAP_30_DAY_RELIABILITY_LAB.md).
 
-## Day 11–15 failure-injection and retry scenarios
+## Day 11–16 failure-injection and retry scenarios
 
 - **Day 11:** ADR-002 defines pre-mutation, pre-commit rollback and post-commit response-loss boundaries. CI [#109](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46347389404) passed all three jobs. This was a design-only increment.
 - **Day 12:** authorization-only `POST_COMMIT_RESPONSE_LOSS` requires an idempotency key, commits authorization/lifecycle/audit/idempotency state, then returns synthetic HTTP 504. CI [#110](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46568819494) passed all three jobs.
@@ -45,6 +46,20 @@ The scenario lab now supports typed scenario/step/assertion/run/result schemas, 
 - **Day 16:** controlled post-commit interruption followed by same-key recovery verifies one durable authorization, one balance debit, one idempotency record and one audit event. The test now cleans up its synthetic card, transaction, lifecycle events and idempotency record while preserving append-only audit history. CI [#116](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47491672498) passed all three jobs: 207 Python unit/API tests, 6 dashboard E2E tests and dependency audits.
 
 The legacy `TIMEOUT` value is raised before payment processing. It is not a mid-transaction timeout. The post-commit HTTP 504 is a deterministic ambiguity surrogate, not a TCP disconnect, process crash or infrastructure outage. No genuine mid-transaction injection is claimed until a deterministic transaction-stage seam is implemented. All scenario handlers are test-only; no default runtime scenario handlers are registered.
+
+
+## Day 17 webhook event model (6 December 2026)
+
+- Typed event envelope with UUID identity, event type, schema version, aggregate identity, occurrence time, correlation ID and JSON payload.
+- Payload validation rejects non-JSON values, non-finite numbers, nested sensitive-field names and payloads larger than 32 KiB. This is a key-name guard, not a general DLP system; synthetic-only data remains mandatory.
+- PostgreSQL migration `009_webhook_event_model` adds immutable webhook event records and delivery records unique by event/destination. Constraints enforce supported event types, object payloads, non-negative attempt counts and consistent delivery-state timestamps.
+- Delivery states are `pending`, `in_progress`, `delivered`, `retryable` and `dead_letter`. Domain transitions are validated; attempts increment when a delivery enters `in_progress`.
+- Runtime permissions allow event SELECT/INSERT only. Delivery updates are restricted to status, attempt/timestamp and error fields; DELETE is denied.
+- Unit tests cover schema validation, sensitive-key rejection, payload size/JSON limits, timestamp rules and legal/illegal lifecycle transitions. PostgreSQL tests cover persistence, event/destination uniqueness and runtime privileges.
+- Implementation: [`53e1050`](https://github.com/Atharvagarud137/PayGuard-AI/commit/53e1050bd4f2f4be69b1e20e4efddeeeda8b13bc).
+- CI: [run #121](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47607442531) passed all three jobs: 221 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency audits.
+- Limitations: model and persistence only. No outbox, atomic payment-event write, dispatch worker, local receiver, retry scheduler, delivery replay API, endpoint configuration or webhook HTTP route was added. No local test or migration execution was performed; CI is the verification evidence.
+
 ## Payment lifecycle
 
 ```text
@@ -125,7 +140,7 @@ These are code-level controls, not a complete identity platform. There is no per
 | Document | Covers |
 |---|---|
 | [Product requirements](docs/PRD.md) | Product scope, non-goals and requirements |
-| [Architecture](docs/ARCHITECTURE.md) | Runtime boundaries, transactions, locks, idempotency and audit |
+| [Architecture](docs/ARCHITECTURE.md) | Runtime boundaries, transactions, locks, idempotency, audit and webhook persistence |
 | [Scenario domain model](docs/SCENARIO_DOMAIN_MODEL.md) | Typed contracts, storage boundary and Day 6 runner behavior/limitations. |
 | [API specification](docs/API_SPEC.md) | Routes, headers, request behavior and responses |
 | [Test strategy](docs/TEST_STRATEGY.md) | PostgreSQL integration, concurrency, security and E2E tests |
