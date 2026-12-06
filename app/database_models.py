@@ -645,7 +645,7 @@ class WebhookDeliveryDB(Base):
         CheckConstraint("attempt_count >= 0", name="ck_webhook_deliveries_attempt_count_non_negative"),
         CheckConstraint(
             "(status = 'pending' AND attempt_count = 0 AND last_attempt_at IS NULL AND next_attempt_at IS NULL AND delivered_at IS NULL AND last_error IS NULL) OR "
-            "(status = 'in_progress' AND attempt_count >= 1 AND last_attempt_at IS NOT NULL AND last_attempt_at >= created_at AND next_attempt_at IS NULL AND delivered_at IS NULL) OR "
+            "(status = 'in_progress' AND attempt_count >= 1 AND last_attempt_at IS NOT NULL AND last_attempt_at >= created_at AND next_attempt_at IS NULL AND delivered_at IS NULL AND last_error IS NULL) OR "
             "(status = 'delivered' AND attempt_count >= 1 AND last_attempt_at IS NOT NULL AND delivered_at IS NOT NULL AND next_attempt_at IS NULL AND last_error IS NULL AND delivered_at >= last_attempt_at) OR "
             "(status = 'retryable' AND attempt_count >= 1 AND last_attempt_at IS NOT NULL AND next_attempt_at IS NOT NULL AND delivered_at IS NULL AND last_error IS NOT NULL AND length(last_error) > 0 AND next_attempt_at >= last_attempt_at) OR "
             "(status = 'dead_letter' AND attempt_count >= 1 AND last_attempt_at IS NOT NULL AND next_attempt_at IS NULL AND delivered_at IS NULL AND last_error IS NOT NULL AND length(last_error) > 0)",

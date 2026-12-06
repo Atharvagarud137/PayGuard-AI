@@ -26,7 +26,9 @@ def test_webhook_event_and_delivery_records_persist(db_session):
         status="pending",
         attempt_count=0,
     )
-    db_session.add_all([event, delivery])
+    db_session.add(event)
+    db_session.flush()
+    db_session.add(delivery)
     db_session.flush()
 
     stored_event = db_session.get(WebhookEventDB, event_id)

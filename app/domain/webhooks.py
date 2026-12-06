@@ -121,7 +121,7 @@ class WebhookDeliveryRecord(WebhookModel):
         if self.status == WebhookDeliveryStatus.PENDING:
             valid = self.attempt_count == 0 and self.last_attempt_at is None and self.next_attempt_at is None and self.delivered_at is None and self.last_error is None
         elif self.status == WebhookDeliveryStatus.IN_PROGRESS:
-            valid = self.attempt_count >= 1 and self.last_attempt_at is not None and self.next_attempt_at is None and self.delivered_at is None
+            valid = self.attempt_count >= 1 and self.last_attempt_at is not None and self.next_attempt_at is None and self.delivered_at is None and self.last_error is None
         elif self.status == WebhookDeliveryStatus.DELIVERED:
             valid = self.attempt_count >= 1 and self.last_attempt_at is not None and self.delivered_at is not None and self.next_attempt_at is None and self.last_error is None
         elif self.status == WebhookDeliveryStatus.RETRYABLE:

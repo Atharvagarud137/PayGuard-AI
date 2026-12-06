@@ -105,6 +105,10 @@ jobs:
           GRANT SELECT, INSERT ON TABLE public.audit_events TO payguard_app;
           REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
             ON TABLE public.audit_events FROM payguard_app;
+          REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.webhook_events FROM payguard_app;
+          REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.webhook_deliveries FROM payguard_app;
+          GRANT UPDATE (status, attempt_count, updated_at, last_attempt_at, next_attempt_at, delivered_at, last_error)
+            ON TABLE public.webhook_deliveries TO payguard_app;
           REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.scenario_definitions FROM payguard_app;
           REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.webhook_events FROM payguard_app;
           REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.webhook_deliveries FROM payguard_app;
