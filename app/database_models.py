@@ -578,3 +578,80 @@ class ScenarioRunEventDB(Base):
         CheckConstraint("event_type IN ('run_started', 'step_started', 'step_completed', 'step_failed', 'step_skipped', 'assertion_evaluated', 'run_completed')", name="ck_scenario_run_events_type"),
         Index("ix_scenario_run_events_run_sequence", "run_id", "sequence"),
     )
+
+
+# ============================================================================ 
+# Webhook Event and Delivery Persistence Models
+# ============================================================================
+
+class WebhookEventDB(Base):
+    """Immutable event envelope emitted by the synthetic payment domain."""
+
+    __tablename__ = "webhook_events"
+
+    event_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    event_type: Mapped[str] = mapped_column(String(100), nullable=False)
+    schema_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    aggregate_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    aggregate_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    payload_json: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    correlation_id: Mapped[Optional[str]] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    __table_args__ = (
+        CheckConstraint("schema_version >= 1", name="ck_webhook_events_schema_version_positive"),
+        CheckConstraint(
+            "event_type IN ('payment.authorized', 'payment.declined', 'payment.captured', 'payment.settled', 'payment.refunded')",
+            name="ck_webhook_events_event_type",
+        ),
+        CheckConstraint("jsonb_typeof(payload_json) = 'object'", name="ck_webhook_events_payload_object"),
+        Index("ix_webhook_events_aggregate", "aggregate_type", "aggregate_id", "occurred_at"),
+        Index("ix_webhook_events_type_created", "event_type", "created_at"),
+    )
+
+
+class WebhookDeliveryDB(Base):
+    """Mutable delivery state associated with one immutable webhook event."""
+
+    __tablename__ = "webhook_deliveries"
+
+    delivery_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    event_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("webhook_events.event_id", ondelete="RESTRICT"), nullable=False
+    )
+    destination_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
+    attempt_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now()
+    )
+    last_attempt_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    next_attempt_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    delivered_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_error: Mapped[Optional[str]] = mapped_column(String(1000), nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("event_id", "destination_id", name="uq_webhook_deliveries_event_destination"),
+        CheckConstraint(
+            "status IN ('pending', 'in_progress', 'delivered', 'retryable', 'dead_letter')",
+            name="ck_webhook_deliveries_status",
+        ),
+        CheckConstraint("attempt_count >= 0", name="ck_webhook_deliveries_attempt_count_non_negative"),
+        CheckConstraint(
+            "(status = 'pending' AND last_attempt_at IS NULL AND next_attempt_at IS NULL AND delivered_at IS NULL AND last_error IS NULL) OR "
+            "(status = 'in_progress' AND last_attempt_at IS NOT NULL AND next_attempt_at IS NULL AND delivered_at IS NULL) OR "
+            "(status = 'delivered' AND last_attempt_at IS NOT NULL AND delivered_at IS NOT NULL AND next_attempt_at IS NULL AND last_error IS NULL AND delivered_at >= last_attempt_at) OR "
+            "(status = 'retryable' AND last_attempt_at IS NOT NULL AND next_attempt_at IS NOT NULL AND delivered_at IS NULL AND last_error IS NOT NULL AND length(last_error) > 0 AND next_attempt_at >= last_attempt_at) OR "
+            "(status = 'dead_letter' AND last_attempt_at IS NOT NULL AND next_attempt_at IS NULL AND delivered_at IS NULL AND last_error IS NOT NULL AND length(last_error) > 0)",
+            name="ck_webhook_deliveries_lifecycle",
+        ),
+        CheckConstraint("updated_at >= created_at", name="ck_webhook_deliveries_updated_at_order"),
+        Index("ix_webhook_deliveries_status_next_attempt", "status", "next_attempt_at"),
+        Index("ix_webhook_deliveries_event", "event_id"),
+    )

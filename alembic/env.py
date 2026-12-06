@@ -15,6 +15,8 @@ from app.database_models import (
     TransactionEventDB,
     ScenarioDefinitionDB,
     ScenarioRunDB,
+    WebhookEventDB,
+    WebhookDeliveryDB,
 )
 
 
