@@ -133,3 +133,13 @@ def test_delivery_schema_rejects_inconsistent_state_and_naive_timestamps():
             destination_id="local-receiver",
             created_at=datetime(2026, 12, 6),
         )
+
+
+def test_webhook_payload_allows_ordinary_company_field_name():
+    value = WebhookEvent(
+        event_type=WebhookEventType.PAYMENT_AUTHORIZED,
+        aggregate_type="payment_transaction",
+        aggregate_id="synthetic-transaction",
+        payload={"company": "Synthetic Merchant Ltd"},
+    )
+    assert value.payload["company"] == "Synthetic Merchant Ltd"

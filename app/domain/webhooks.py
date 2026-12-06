@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 
 _BLOCKED_PAYLOAD_TOKENS = (
-    "pan", "cvv", "cvc", "cardnumber", "card_number", "password",
+    "primary_account_number", "cvv", "cvc", "cardnumber", "card_number", "password",
     "secret", "api_key", "credential", "raw_request", "raw_response",
 )
 _MAX_PAYLOAD_BYTES = 32 * 1024
@@ -51,7 +51,7 @@ def _validate_payload_value(value: Any, path: str = "payload") -> None:
             if not isinstance(key, str) or not key.strip():
                 raise ValueError(f"{path} keys must be non-empty strings")
             normalized = key.lower().replace("-", "_").replace(".", "_")
-            if any(token in normalized for token in _BLOCKED_PAYLOAD_TOKENS):
+            if normalized == "pan" or any(token in normalized for token in _BLOCKED_PAYLOAD_TOKENS):
                 raise ValueError(f"{path} contains a prohibited sensitive field")
             _validate_payload_value(item, f"{path}.{key}")
     elif isinstance(value, list):
@@ -119,17 +119,19 @@ class WebhookDeliveryRecord(WebhookModel):
         if self.updated_at < self.created_at:
             raise ValueError("updated_at must not precede created_at")
         if self.status == WebhookDeliveryStatus.PENDING:
-            valid = self.last_attempt_at is None and self.next_attempt_at is None and self.delivered_at is None and self.last_error is None
+            valid = self.attempt_count == 0 and self.last_attempt_at is None and self.next_attempt_at is None and self.delivered_at is None and self.last_error is None
         elif self.status == WebhookDeliveryStatus.IN_PROGRESS:
-            valid = self.last_attempt_at is not None and self.next_attempt_at is None and self.delivered_at is None
+            valid = self.attempt_count >= 1 and self.last_attempt_at is not None and self.next_attempt_at is None and self.delivered_at is None
         elif self.status == WebhookDeliveryStatus.DELIVERED:
-            valid = self.last_attempt_at is not None and self.delivered_at is not None and self.next_attempt_at is None and self.last_error is None
+            valid = self.attempt_count >= 1 and self.last_attempt_at is not None and self.delivered_at is not None and self.next_attempt_at is None and self.last_error is None
         elif self.status == WebhookDeliveryStatus.RETRYABLE:
-            valid = self.last_attempt_at is not None and self.next_attempt_at is not None and self.delivered_at is None and bool(self.last_error)
+            valid = self.attempt_count >= 1 and self.last_attempt_at is not None and self.next_attempt_at is not None and self.delivered_at is None and bool(self.last_error)
         else:
-            valid = self.last_attempt_at is not None and self.next_attempt_at is None and self.delivered_at is None and bool(self.last_error)
+            valid = self.attempt_count >= 1 and self.last_attempt_at is not None and self.next_attempt_at is None and self.delivered_at is None and bool(self.last_error)
         if not valid:
             raise ValueError(f"timestamps and error fields are inconsistent with {self.status.value} status")
+        if self.last_attempt_at is not None and self.last_attempt_at < self.created_at:
+            raise ValueError("last_attempt_at must not precede created_at")
         if self.delivered_at is not None and self.delivered_at < self.last_attempt_at:
             raise ValueError("delivered_at must not precede last_attempt_at")
         if self.next_attempt_at is not None and self.next_attempt_at < self.last_attempt_at:
@@ -146,6 +148,10 @@ class WebhookDeliveryRecord(WebhookModel):
     ) -> "WebhookDeliveryRecord":
         """Return a validated next state; callers persist it in their transaction."""
         at = _validate_aware(at, "transition timestamp")
+        if at < self.updated_at:
+            raise ValueError("transition timestamp must not precede updated_at")
+        if self.status == WebhookDeliveryStatus.RETRYABLE and self.next_attempt_at is not None and at < self.next_attempt_at:
+            raise ValueError("retry transition must not precede next_attempt_at")
         allowed = {
             WebhookDeliveryStatus.PENDING: {WebhookDeliveryStatus.IN_PROGRESS},
             WebhookDeliveryStatus.IN_PROGRESS: {
@@ -177,4 +183,4 @@ class WebhookDeliveryRecord(WebhookModel):
             if not error:
                 raise ValueError("dead-letter delivery requires an error")
             changes.update(last_error=error[:1000], next_attempt_at=None, delivered_at=None)
-        return self.model_copy(update=changes)
+        return WebhookDeliveryRecord.model_validate({**self.model_dump(), **changes})

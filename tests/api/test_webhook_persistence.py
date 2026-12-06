@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from uuid import uuid4
 
 import pytest
@@ -16,7 +17,7 @@ def test_webhook_event_and_delivery_records_persist(db_session):
         aggregate_type="payment_transaction",
         aggregate_id=str(uuid4()),
         payload_json={"transaction_id": str(uuid4()), "amount": "25.00"},
-        occurred_at=__import__("datetime").datetime.now(__import__("datetime").timezone.utc),
+        occurred_at=datetime.now(timezone.utc),
     )
     delivery = WebhookDeliveryDB(
         delivery_id=str(uuid4()),
@@ -71,7 +72,9 @@ def test_runtime_webhook_privileges_preserve_event_immutability(db_session):
             has_table_privilege(current_user, 'public.webhook_events', 'DELETE') AS event_delete,
             has_table_privilege(current_user, 'public.webhook_deliveries', 'SELECT') AS delivery_read,
             has_table_privilege(current_user, 'public.webhook_deliveries', 'INSERT') AS delivery_insert,
-            has_table_privilege(current_user, 'public.webhook_deliveries', 'UPDATE') AS delivery_update,
+            has_table_privilege(current_user, 'public.webhook_deliveries', 'UPDATE') AS delivery_table_update,
+            has_column_privilege(current_user, 'public.webhook_deliveries', 'status', 'UPDATE') AS delivery_status_update,
+            has_column_privilege(current_user, 'public.webhook_deliveries', 'attempt_count', 'UPDATE') AS delivery_attempt_update,
             has_table_privilege(current_user, 'public.webhook_deliveries', 'DELETE') AS delivery_delete
     """)).mappings().one()
     assert privileges["event_read"] is True
@@ -80,5 +83,7 @@ def test_runtime_webhook_privileges_preserve_event_immutability(db_session):
     assert privileges["event_delete"] is False
     assert privileges["delivery_read"] is True
     assert privileges["delivery_insert"] is True
-    assert privileges["delivery_update"] is True
+    assert privileges["delivery_table_update"] is False
+    assert privileges["delivery_status_update"] is True
+    assert privileges["delivery_attempt_update"] is True
     assert privileges["delivery_delete"] is False
