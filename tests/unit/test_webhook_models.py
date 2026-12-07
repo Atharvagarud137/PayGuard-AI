@@ -85,7 +85,7 @@ def test_webhook_event_rejects_non_json_and_non_finite_payload_values():
 
 
 def test_delivery_state_transitions_and_attempt_count():
-    pending = WebhookDeliveryRecord(event_id=event().event_id, destination_id="local-receiver")
+    pending = WebhookDeliveryRecord(event_id=event().event_id, destination_id="local-receiver", created_at=NOW, updated_at=NOW)
     sending = pending.transition_to(WebhookDeliveryStatus.IN_PROGRESS, at=NOW)
     assert sending.status == WebhookDeliveryStatus.IN_PROGRESS
     assert sending.attempt_count == 1
@@ -107,7 +107,7 @@ def test_delivery_state_transitions_and_attempt_count():
 
 
 def test_delivery_can_be_terminally_dead_lettered():
-    pending = WebhookDeliveryRecord(event_id=event().event_id, destination_id="local-receiver")
+    pending = WebhookDeliveryRecord(event_id=event().event_id, destination_id="local-receiver", created_at=NOW, updated_at=NOW)
     sending = pending.transition_to(WebhookDeliveryStatus.IN_PROGRESS, at=NOW)
     dead = sending.transition_to(
         WebhookDeliveryStatus.DEAD_LETTER,

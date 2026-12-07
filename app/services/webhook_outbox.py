@@ -66,6 +66,10 @@ def enqueue_payment_webhook(
         status="pending",
         attempt_count=0,
     )
-    db.add_all([event, delivery])
+    # Flush the referenced immutable event before the delivery row. SQLAlchemy
+    # cannot infer ordering from the scalar FK alone without a relationship.
+    db.add(event)
+    db.flush()
+    db.add(delivery)
     db.flush()
     return event, delivery
