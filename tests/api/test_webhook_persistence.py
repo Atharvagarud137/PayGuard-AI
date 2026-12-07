@@ -152,6 +152,12 @@ def test_authorization_rolls_back_payment_and_outbox_on_outbox_failure(
     from app.services.webhook_outbox import enqueue_payment_webhook as enqueue
 
     original_balance = db_session.get(CardDB, issued_card["card_id"]).balance
+    existing_event_count = db_session.execute(
+        select(func.count()).select_from(WebhookEventDB)
+    ).scalar_one()
+    existing_delivery_count = db_session.execute(
+        select(func.count()).select_from(WebhookDeliveryDB)
+    ).scalar_one()
 
     def fail_after_outbox_flush(*args, **kwargs):
         enqueue(*args, **kwargs)
@@ -181,7 +187,7 @@ def test_authorization_rolls_back_payment_and_outbox_on_outbox_failure(
     ).scalar_one() == 0
     assert db_session.execute(
         select(func.count()).select_from(WebhookEventDB)
-    ).scalar_one() == 0
+    ).scalar_one() == existing_event_count
     assert db_session.execute(
         select(func.count()).select_from(WebhookDeliveryDB)
-    ).scalar_one() == 0
+    ).scalar_one() == existing_delivery_count
