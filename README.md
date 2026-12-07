@@ -6,9 +6,9 @@ PayGuard-AI models a payment lifecycle with FastAPI, PostgreSQL, a React/TypeScr
 
 > **Data boundary:** use synthetic test data only. Do not submit or store real PANs, CVVs/CVCs, cardholder data, payment credentials, or production transaction data.
 
-## Current status (6 December 2026)
+## Current status (7 December 2026)
 
-Days 1–17 are implemented and CI-verified. Day 15's ambiguous-outcome suite passed all three jobs in [CI run #114](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47280125488). Day 16 adds a controlled post-commit interruption test and verifies same-key recovery from a fresh request. Its test-fixture cleanup is verified by [CI run #116](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47491672498): 207 Python unit/API tests passed (2 warnings), 6 dashboard E2E tests passed (3 warnings), and dependency security audits passed. Day 17 adds versioned webhook event envelopes, validated synthetic payloads, PostgreSQL event/delivery records and a constrained delivery lifecycle. CI [#121](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47607442531) passed all three jobs: 221 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency audits. No local test execution is claimed in this scheduled environment.
+Days 1–18 are implemented and CI-verified. Day 15's ambiguous-outcome suite passed all three jobs in [CI run #114](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47280125488). Day 16 adds a controlled post-commit interruption test and verifies same-key recovery from a fresh request. Its test-fixture cleanup is verified by [CI run #116](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47491672498): 207 Python unit/API tests passed (2 warnings), 6 dashboard E2E tests passed (3 warnings), and dependency security audits passed. Day 17 adds versioned webhook event envelopes, validated synthetic payloads, PostgreSQL event/delivery records and a constrained delivery lifecycle. CI [#121](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47607442531) passed all three jobs: 221 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency audits. No local test execution is claimed in this scheduled environment.
 
 | Area | Current state |
 |---|---|
@@ -20,7 +20,7 @@ Days 1–17 are implemented and CI-verified. Day 15's ambiguous-outcome suite pa
 | Security baseline | Shared service/admin API keys, controlled CORS, safe errors, request-size limit, security headers, redaction |
 | Dashboard | React 19 / TypeScript / Vite 8 |
 | Scenario lab | Typed models, versioned PostgreSQL scenario/run snapshots, deterministic runner, assertions, persisted step/assertion evidence, timeline, versioned JSON report and replay metadata implemented. |
-| Webhook model | Versioned event envelope and PostgreSQL event/delivery records; append-only event permissions and constrained delivery-state updates. No outbox, worker, retry scheduler or HTTP receiver yet. |
+| Webhook model | Versioned event envelope and PostgreSQL event/delivery records; append-only event permissions and constrained delivery-state updates. Atomic payment-event outbox persistence is implemented and CI-verified; dispatch worker, retry scheduler and HTTP receiver remain planned. |
 | Failure injection | Authorization-only `POST_COMMIT_RESPONSE_LOSS` surrogate and controlled post-commit interruption/recovery test are CI-verified. The interruption is a test-session seam, not an OS process kill or infrastructure crash. Earlier pre-mutation/pre-commit stages remain future work. |
 | API/unit | CI run #93 passed the Python unit/API job; exact count not exposed in the inspected API metadata |
 | Browser E2E | CI run #110 passed 6 browser E2E tests (2 warnings); local E2E remains unrun |
@@ -59,6 +59,12 @@ The legacy `TIMEOUT` value is raised before payment processing. It is not a mid-
 - Implementation: [`53e1050`](https://github.com/Atharvagarud137/PayGuard-AI/commit/53e1050bd4f2f4be69b1e20e4efddeeeda8b13bc).
 - CI: [run #121](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47607442531) passed all three jobs: 221 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency audits.
 - Limitations: model and persistence only. No outbox, atomic payment-event write, dispatch worker, local receiver, retry scheduler, delivery replay API, endpoint configuration or webhook HTTP route was added. No local test or migration execution was performed; CI is the verification evidence.
+
+## Day 18 atomic webhook outbox (7 December 2026)
+
+Payment authorization (approved or declined), capture, settlement and refund now enqueue a versioned immutable event plus a pending delivery record in the same SQLAlchemy transaction as the payment mutation, audit entry and idempotency result. The outbox helper never commits independently. It flushes the event before its foreign-key-dependent delivery row. A rollback test injects failure after the outbox flush and verifies that payment changes and new outbox rows are rolled back together.
+
+CI [run #125](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47743596204) passed all three jobs: 223 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency audits. No local test execution is claimed. The destination is currently a fixed synthetic identifier; dispatch, HTTP receiver, retry scheduling and delivery replay are not implemented yet.
 
 ## Payment lifecycle
 
