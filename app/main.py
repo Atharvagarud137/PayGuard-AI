@@ -55,6 +55,8 @@ from app.routes.dashboard import router as dashboard_router
 from app.routes.scenario_evidence import router as scenario_evidence_router
 from app.services.audit_service import AuditService
 from app.services.payment_service import PaymentService
+from app.services.webhook_outbox import enqueue_payment_webhook
+from app.domain.webhooks import WebhookEventType
 from app.failure_simulation import validate_simulated_failure
 from app.security import (
     RedactingFilter,
@@ -579,6 +581,14 @@ def authorize_transaction(
             amount=Decimal(str(request.amount)),
             merchant_id=request.merchant_id,
         )
+        enqueue_payment_webhook(
+            db,
+            transaction,
+            WebhookEventType.PAYMENT_DECLINED
+            if transaction.status.value == "DECLINED"
+            else WebhookEventType.PAYMENT_AUTHORIZED,
+            correlation_id=correlation_id,
+        )
 
         if transaction.status.value == "DECLINED":
             response = {
@@ -718,6 +728,12 @@ def capture_transaction(
             transaction_id=transaction_id,
             capture_amount=Decimal(str(request.capture_amount)),
         )
+        enqueue_payment_webhook(
+            db,
+            transaction,
+            WebhookEventType.PAYMENT_CAPTURED,
+            correlation_id=correlation_id,
+        )
 
         response = {
             "transaction_id": transaction.transaction_id,
@@ -828,6 +844,12 @@ def settle_transaction(
             return existing_response
 
         transaction = payment_service.settle(transaction_id)
+        enqueue_payment_webhook(
+            db,
+            transaction,
+            WebhookEventType.PAYMENT_SETTLED,
+            correlation_id=correlation_id,
+        )
 
         record_audit(
             audit_service,
@@ -933,6 +955,12 @@ def refund_transaction(
         transaction, remaining_after = payment_service.refund(
             transaction_id=transaction_id,
             refund_amount=Decimal(str(request.refund_amount)),
+        )
+        enqueue_payment_webhook(
+            db,
+            transaction,
+            WebhookEventType.PAYMENT_REFUNDED,
+            correlation_id=correlation_id,
         )
 
         response = {

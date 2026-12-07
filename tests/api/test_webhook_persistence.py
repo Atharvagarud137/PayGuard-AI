@@ -89,3 +89,99 @@ def test_runtime_webhook_privileges_preserve_event_immutability(db_session):
     assert privileges["delivery_status_update"] is True
     assert privileges["delivery_attempt_update"] is True
     assert privileges["delivery_delete"] is False
+
+
+
+def test_authorization_commits_payment_and_outbox_together(
+        client,
+        issued_card,
+        db_session,
+):
+    from sqlalchemy import select
+
+    from app.database_models import WebhookDeliveryDB
+
+    response = client.post(
+        "/api/v1/transactions/authorize",
+        json={
+            "card_id": issued_card["card_id"],
+            "amount": "125.00",
+            "merchant_id": "synthetic-merchant",
+        },
+    )
+    assert response.status_code == 200
+    transaction_id = response.json()["transaction_id"]
+
+    event = db_session.execute(
+        select(WebhookEventDB).where(
+            WebhookEventDB.aggregate_id == transaction_id
+        )
+    ).scalar_one()
+    delivery = db_session.execute(
+        select(WebhookDeliveryDB).where(
+            WebhookDeliveryDB.event_id == event.event_id
+        )
+    ).scalar_one()
+
+    assert event.event_type == "payment.authorized"
+    assert event.payload_json == {
+        "transaction_id": transaction_id,
+        "status": "AUTHORIZED",
+        "merchant_id": "synthetic-merchant",
+        "authorized_amount": "125.00",
+        "captured_amount": "0.00",
+        "settled_amount": "0.00",
+        "refunded_amount": "0.00",
+    }
+    assert delivery.destination_id == "local-receiver"
+    assert delivery.status == "pending"
+    assert delivery.attempt_count == 0
+
+
+def test_authorization_rolls_back_payment_and_outbox_on_outbox_failure(
+        client,
+        issued_card,
+        db_session,
+        monkeypatch,
+):
+    from fastapi import HTTPException
+    from sqlalchemy import func, select
+
+    from app import main as main_module
+    from app.database_models import CardDB, TransactionDB, WebhookDeliveryDB
+    from app.services.webhook_outbox import enqueue_payment_webhook as enqueue
+
+    original_balance = db_session.get(CardDB, issued_card["card_id"]).balance
+
+    def fail_after_outbox_flush(*args, **kwargs):
+        enqueue(*args, **kwargs)
+        raise HTTPException(
+            status_code=503,
+            detail="Synthetic outbox persistence failure",
+        )
+
+    monkeypatch.setattr(
+        main_module,
+        "enqueue_payment_webhook",
+        fail_after_outbox_flush,
+    )
+    response = client.post(
+        "/api/v1/transactions/authorize",
+        json={
+            "card_id": issued_card["card_id"],
+            "amount": "125.00",
+            "merchant_id": "synthetic-merchant",
+        },
+    )
+
+    assert response.status_code == 503
+    assert db_session.get(CardDB, issued_card["card_id"]).balance == original_balance
+    assert db_session.execute(
+        select(func.count()).select_from(TransactionDB)
+    ).scalar_one() == 0
+    assert db_session.execute(
+        select(func.count()).select_from(WebhookEventDB)
+    ).scalar_one() == 0
+    assert db_session.execute(
+        select(func.count()).select_from(WebhookDeliveryDB)
+    ).scalar_one() == 0
