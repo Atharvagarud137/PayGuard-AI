@@ -48,7 +48,7 @@ def synthetic_receiver():
         server.server_close()
 
 
-def _pending_delivery(db_session):
+def _pending_delivery(db_session, destination_id="test-receiver"):
     event_id = str(uuid4())
     event = WebhookEventDB(
         event_id=event_id,
@@ -66,7 +66,7 @@ def _pending_delivery(db_session):
     delivery = WebhookDeliveryDB(
         delivery_id=str(uuid4()),
         event_id=event_id,
-        destination_id="local-receiver",
+        destination_id=destination_id,
         status="pending",
         attempt_count=0,
     )
@@ -88,13 +88,14 @@ def test_worker_posts_event_and_persists_successful_delivery(
     summary = dispatch_pending_deliveries(
         db_session,
         receiver_url=synthetic_receiver,
+        destination_id="test-receiver",
         batch_size=5,
     )
 
     db_session.refresh(delivery)
     assert summary.claimed == 1
     assert summary.delivered == 1
-    assert summary.dead_lettered == 0
+    assert summary.retryable == 0
     assert delivery.status == WebhookDeliveryStatus.DELIVERED.value
     assert delivery.attempt_count == 1
     assert delivery.last_attempt_at is not None
@@ -109,7 +110,7 @@ def test_worker_posts_event_and_persists_successful_delivery(
     assert received["payload"]["payload"]["amount"] == "25.00"
 
 
-def test_worker_persists_non_success_response_without_retrying(
+def test_worker_persists_retryable_failure_for_day_20_policy(
     db_session,
     synthetic_receiver,
 ):
@@ -121,23 +122,29 @@ def test_worker_persists_non_success_response_without_retrying(
     summary = dispatch_pending_deliveries(
         db_session,
         receiver_url=synthetic_receiver,
+        destination_id="test-receiver",
     )
 
     db_session.refresh(delivery)
     assert summary.claimed == 1
     assert summary.delivered == 0
-    assert summary.dead_lettered == 1
-    assert delivery.status == WebhookDeliveryStatus.DEAD_LETTER.value
+    assert summary.retryable == 1
+    assert delivery.status == WebhookDeliveryStatus.RETRYABLE.value
     assert delivery.attempt_count == 1
     assert delivery.last_error == "receiver returned HTTP 503"
+    assert delivery.next_attempt_at is not None
     assert delivery.delivered_at is None
 
 
 def test_worker_does_not_dispatch_without_local_receiver_configuration(db_session):
     _, delivery = _pending_delivery(db_session)
 
-    with pytest.raises(ValueError, match="local webhook receiver"):
-        dispatch_pending_deliveries(db_session, receiver_url="https://example.com/webhook")
+    with pytest.raises(ValueError, match="loopback URL"):
+        dispatch_pending_deliveries(
+            db_session,
+            receiver_url="https://example.com/webhook",
+            destination_id="test-receiver",
+        )
 
     db_session.refresh(delivery)
     assert delivery.status == "pending"
@@ -156,11 +163,31 @@ def test_receiver_url_rejects_non_local_or_ambiguous_targets(url):
         validate_local_receiver_url(url)
 
 
+def test_worker_does_not_dispatch_other_destinations(db_session, synthetic_receiver):
+    from app.domain.webhooks import WebhookDeliveryStatus
+
+    _, unrelated = _pending_delivery(db_session, destination_id="another-receiver")
+    _, target = _pending_delivery(db_session, destination_id="test-receiver")
+
+    summary = dispatch_pending_deliveries(
+        db_session,
+        receiver_url=synthetic_receiver,
+        destination_id="test-receiver",
+    )
+
+    db_session.refresh(unrelated)
+    db_session.refresh(target)
+    assert summary.claimed == 1
+    assert target.status == WebhookDeliveryStatus.DELIVERED.value
+    assert unrelated.status == WebhookDeliveryStatus.PENDING.value
+
+
 def test_worker_validates_batch_size_before_claiming(db_session):
     _pending_delivery(db_session)
     with pytest.raises(ValueError, match="batch_size"):
         dispatch_pending_deliveries(
             db_session,
             receiver_url="http://127.0.0.1:9001/webhooks",
+            destination_id="test-receiver",
             batch_size=0,
         )
