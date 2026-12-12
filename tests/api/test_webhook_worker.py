@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
-from threading import Thread
+from threading import Event, Thread
 from uuid import uuid4
 
 import pytest
@@ -16,7 +16,9 @@ from app.services.webhook_worker import (
 
 class _SyntheticReceiver(BaseHTTPRequestHandler):
     received = []
-    response_status = 202
+    response_statuses = [202]
+    response_gate = None
+    accepted_event = None
 
     def do_POST(self):
         length = int(self.headers.get("Content-Length", "0"))
@@ -26,9 +28,19 @@ class _SyntheticReceiver(BaseHTTPRequestHandler):
             "event_id": self.headers.get("X-PayGuard-Event-ID"),
             "event_type": self.headers.get("X-PayGuard-Event-Type"),
         })
-        self.send_response(self.__class__.response_status)
-        self.send_header("Content-Length", "0")
-        self.end_headers()
+        if self.__class__.accepted_event is not None:
+            self.__class__.accepted_event.set()
+        gate = self.__class__.response_gate
+        if gate is not None:
+            gate.wait(timeout=5)
+        statuses = self.__class__.response_statuses
+        status = statuses.pop(0) if len(statuses) > 1 else statuses[0]
+        try:
+            self.send_response(status)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     def log_message(self, format, *args):
         return
@@ -37,7 +49,9 @@ class _SyntheticReceiver(BaseHTTPRequestHandler):
 @pytest.fixture
 def synthetic_receiver():
     _SyntheticReceiver.received = []
-    _SyntheticReceiver.response_status = 202
+    _SyntheticReceiver.response_statuses = [202]
+    _SyntheticReceiver.response_gate = None
+    _SyntheticReceiver.accepted_event = None
     server = ThreadingHTTPServer(("127.0.0.1", 0), _SyntheticReceiver)
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -265,3 +279,95 @@ def test_worker_validates_batch_size_before_claiming(db_session):
             db_session, receiver_url="http://127.0.0.1:9001/webhooks",
             destination_id="test-receiver", batch_size=0,
         )
+
+
+
+def test_duplicate_acceptance_after_lost_ack_is_visible_on_retry(db_session, synthetic_receiver):
+    """An accepted event with a failed acknowledgement can be delivered again."""
+    _, delivery = _pending_delivery(db_session)
+    _SyntheticReceiver.response_statuses = [503, 202]
+    first_time = datetime.now(timezone.utc) + timedelta(seconds=1)
+
+    first = dispatch_pending_deliveries(
+        db_session, receiver_url=synthetic_receiver, destination_id="test-receiver",
+        initial_backoff_seconds=1, clock=lambda: first_time,
+    )
+    db_session.refresh(delivery)
+    due_at = delivery.next_attempt_at
+    assert first.claimed == 1 and first.retryable == 1
+    assert delivery.status == "retryable"
+
+    second = dispatch_pending_deliveries(
+        db_session, receiver_url=synthetic_receiver, destination_id="test-receiver",
+        clock=lambda: due_at + timedelta(microseconds=1),
+    )
+    db_session.refresh(delivery)
+    assert second.delivered == 1
+    assert delivery.status == "delivered"
+    assert delivery.attempt_count == 2
+    assert len(_SyntheticReceiver.received) == 2
+    assert _SyntheticReceiver.received[0]["event_id"] == _SyntheticReceiver.received[1]["event_id"]
+    assert _SyntheticReceiver.received[0]["payload"] == _SyntheticReceiver.received[1]["payload"]
+
+
+def test_delayed_receiver_ack_is_not_recorded_as_delivered_early(db_session, synthetic_receiver):
+    """A gate delays the acknowledgement without sleep-based timing guesses."""
+    _, delivery = _pending_delivery(db_session)
+    _SyntheticReceiver.response_gate = Event()
+    _SyntheticReceiver.accepted_event = Event()
+    result = {}
+    completed = Event()
+
+    def dispatch():
+        try:
+            result["summary"] = dispatch_pending_deliveries(
+                db_session, receiver_url=synthetic_receiver, destination_id="test-receiver"
+            )
+        except Exception as exc:
+            result["error"] = exc
+        finally:
+            completed.set()
+
+    thread = Thread(target=dispatch, daemon=True)
+    thread.start()
+    assert _SyntheticReceiver.accepted_event.wait(timeout=2)
+    assert not completed.is_set()
+    _SyntheticReceiver.response_gate.set()
+    thread.join(timeout=2)
+
+    assert not thread.is_alive()
+    assert "error" not in result
+    assert result["summary"].delivered == 1
+    db_session.refresh(delivery)
+    assert delivery.status == "delivered"
+    assert delivery.attempt_count == 1
+
+
+def test_persistent_receiver_failure_dead_letters_without_extra_attempt(db_session, synthetic_receiver):
+    _, delivery = _pending_delivery(db_session)
+    _SyntheticReceiver.response_statuses = [503]
+    now = datetime.now(timezone.utc) + timedelta(seconds=1)
+
+    first = dispatch_pending_deliveries(
+        db_session, receiver_url=synthetic_receiver, destination_id="test-receiver",
+        max_attempts=2, initial_backoff_seconds=1, clock=lambda: now,
+    )
+    db_session.refresh(delivery)
+    due_at = delivery.next_attempt_at
+    assert first.retryable == 1
+
+    second = dispatch_pending_deliveries(
+        db_session, receiver_url=synthetic_receiver, destination_id="test-receiver",
+        max_attempts=2, clock=lambda: due_at + timedelta(microseconds=1),
+    )
+    db_session.refresh(delivery)
+    assert second.dead_lettered == 1
+    assert delivery.status == "dead_letter"
+    assert delivery.attempt_count == 2
+
+    third = dispatch_pending_deliveries(
+        db_session, receiver_url=synthetic_receiver, destination_id="test-receiver",
+        max_attempts=2, clock=lambda: due_at + timedelta(days=1),
+    )
+    assert third.claimed == 0
+    assert len(_SyntheticReceiver.received) == 2
