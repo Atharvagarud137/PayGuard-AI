@@ -122,7 +122,7 @@ def test_worker_persists_retryable_failure_with_backoff(db_session, synthetic_re
     from app.domain.webhooks import WebhookDeliveryStatus
 
     _, delivery = _pending_delivery(db_session)
-    _SyntheticReceiver.response_status = 503
+    _SyntheticReceiver.response_statuses = [503]
     base_time = datetime.now(timezone.utc) + timedelta(seconds=1)
     summary = dispatch_pending_deliveries(
         db_session, receiver_url=synthetic_receiver,
@@ -142,7 +142,7 @@ def test_worker_persists_retryable_failure_with_backoff(db_session, synthetic_re
 
 def test_worker_does_not_retry_before_next_attempt_time(db_session, synthetic_receiver):
     _, delivery = _pending_delivery(db_session)
-    _SyntheticReceiver.response_status = 503
+    _SyntheticReceiver.response_statuses = [503]
     base_time = datetime.now(timezone.utc) + timedelta(seconds=1)
     dispatch_pending_deliveries(
         db_session, receiver_url=synthetic_receiver,
@@ -151,7 +151,7 @@ def test_worker_does_not_retry_before_next_attempt_time(db_session, synthetic_re
     )
     db_session.refresh(delivery)
     due_at = delivery.next_attempt_at
-    _SyntheticReceiver.response_status = 202
+    _SyntheticReceiver.response_statuses = [202]
 
     early = dispatch_pending_deliveries(
         db_session, receiver_url=synthetic_receiver,
@@ -179,7 +179,7 @@ def test_worker_dead_letters_after_maximum_total_attempts(db_session, synthetic_
     from app.domain.webhooks import WebhookDeliveryStatus
 
     _, delivery = _pending_delivery(db_session)
-    _SyntheticReceiver.response_status = 503
+    _SyntheticReceiver.response_statuses = [503]
     base_time = datetime.now(timezone.utc) + timedelta(seconds=1)
     first = dispatch_pending_deliveries(
         db_session, receiver_url=synthetic_receiver,
