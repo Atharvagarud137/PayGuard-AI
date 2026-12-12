@@ -6,9 +6,9 @@ PayGuard-AI models a payment lifecycle with FastAPI, PostgreSQL, a React/TypeScr
 
 > **Data boundary:** use synthetic test data only. Do not submit or store real PANs, CVVs/CVCs, cardholder data, payment credentials, or production transaction data.
 
-## Current status (9 December 2026)
+## Current status (12 December 2026)
 
-Days 1–19 are implemented and CI-verified. Day 15's ambiguous-outcome suite passed all three jobs in [CI run #114](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47280125488). Day 16 adds a controlled post-commit interruption test and verifies same-key recovery from a fresh request. Its test-fixture cleanup is verified by [CI run #116](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47491672498): 207 Python unit/API tests passed (2 warnings), 6 dashboard E2E tests passed (3 warnings), and dependency security audits passed. Day 17 adds versioned webhook event envelopes, validated synthetic payloads, PostgreSQL event/delivery records and a constrained delivery lifecycle. CI [#121](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47607442531) passed all three jobs: 221 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency audits. Day 19 is verified by CI [run #129](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/48222283212): 235 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency security audits passed. No local tests or migrations were run for Day 19.
+Days 1–20 are implemented and CI-verified. Day 15's ambiguous-outcome suite passed all three jobs in [CI run #114](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47280125488). Day 16 adds a controlled post-commit interruption test and verifies same-key recovery from a fresh request. Its test-fixture cleanup is verified by [CI run #116](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47491672498): 207 Python unit/API tests passed (2 warnings), 6 dashboard E2E tests passed (3 warnings), and dependency security audits passed. Day 17 adds versioned webhook event envelopes, validated synthetic payloads, PostgreSQL event/delivery records and a constrained delivery lifecycle. CI [#121](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47607442531) passed all three jobs: 221 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency audits. Day 19 is verified by CI [run #129](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/48222283212): 235 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency security audits passed. No local tests or migrations were run for Days 19–20; CI provided the verification evidence.
 
 | Area | Current state |
 |---|---|
@@ -20,7 +20,7 @@ Days 1–19 are implemented and CI-verified. Day 15's ambiguous-outcome suite pa
 | Security baseline | Shared service/admin API keys, controlled CORS, safe errors, request-size limit, security headers, redaction |
 | Dashboard | React 19 / TypeScript / Vite 8 |
 | Scenario lab | Typed models, versioned PostgreSQL scenario/run snapshots, deterministic runner, assertions, persisted step/assertion evidence, timeline, versioned JSON report and replay metadata implemented. |
-| Webhook reliability | Versioned immutable event envelopes, atomic payment/outbox persistence, destination-scoped dispatch worker, loopback-only receiver configuration, and persisted delivery outcomes. Retry backoff, bounded attempts, in-progress recovery and delivery replay remain future work. |
+| Webhook reliability | Versioned immutable event envelopes, atomic payment/outbox persistence, destination-scoped dispatch worker, loopback-only receiver configuration, persisted delivery outcomes, capped exponential retry backoff, due-time eligibility and bounded attempts with dead-letter transition. Stale in-progress recovery and delivery replay remain future work. |
 | Failure injection | Authorization-only `POST_COMMIT_RESPONSE_LOSS` surrogate and controlled post-commit interruption/recovery test are CI-verified. The interruption is a test-session seam, not an OS process kill or infrastructure crash. Earlier pre-mutation/pre-commit stages remain future work. |
 | API/unit | CI run #93 passed the Python unit/API job; exact count not exposed in the inspected API metadata |
 | Browser E2E | CI run #110 passed 6 browser E2E tests (2 warnings); local E2E remains unrun |
@@ -79,6 +79,17 @@ CI [run #125](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/477435
 - CI: [run #129](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/48222283212) passed all three jobs: **235 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency security audits**. Python syntax compilation, Alembic validation, migration application and runtime privilege setup also passed.
 - Corrections: run #128 exposed that the initial worker selected pending rows for every destination and tests depended on an empty outbox. The worker now filters by destination and tests use isolated destination IDs. Failed first attempts remain retryable rather than terminally dead-lettered. Run #128 is a failed historical run, not a verification pass; run #129 is the successful gate.
 - Limitations: no local tests or migrations were run. The receiver is synthetic and loopback-only. The receiver itself does not persist receipts. If the worker stops after the receiver accepts but before the delivery outcome commits, the row may remain `in_progress`; automatic lease recovery is not implemented. This is not an exactly-once delivery guarantee. Retry scheduling/backoff and stale in-progress recovery remain future work.
+
+
+## Day 20 bounded webhook retry policy (12 December 2026)
+
+The one-shot webhook worker now supports persisted, due-time retry scheduling with capped exponential backoff. Defaults are a 30-second initial delay, a 15-minute cap and five total HTTP attempts; configuration is validated before a delivery row is claimed. Retryable records are selected only when `next_attempt_at` is due. A successful 2xx response becomes `delivered`; a failed attempt at the configured limit becomes terminal `dead_letter`. Other failures remain `retryable` with sanitized error details and a persisted next-attempt timestamp.
+
+- A timezone-aware injectable clock makes retry eligibility and attempt progression deterministic in tests.
+- Tests cover exponential delay and cap, invalid policy configuration, no early retry, successful due retry, bounded attempt count and terminal dead-letter persistence.
+- Implementation: [`0ae1ecd`](https://github.com/Atharvagarud137/PayGuard-AI/commit/0ae1ecd1a862f816ba770efc9d4af17657f6aee4).
+- CI [#131](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/48978816951) passed all three jobs: **245 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency security audits**. The Python job passed syntax compilation, Alembic validation/migration application and runtime DB privilege setup. The audit reported no known Python vulnerabilities and zero npm vulnerabilities.
+- Limitations: no local tests or migrations were run. There is no jitter, replay API, stale `in_progress` lease recovery or always-running scheduler. The worker remains a one-shot batch process and must be invoked periodically by an external scheduler.
 
 ## Payment lifecycle
 
@@ -228,16 +239,16 @@ The report is generated from persisted evidence and does not execute payment ope
 
 ## Current limitations and roadmap
 
-- Days 1–12: completed foundational scenario storage, runner, assertion/evidence persistence, timeline, JSON reporting, replay metadata and authorization post-commit response-loss injection (CI #110 passed).
-- Day 13: API-backed same-key retry scenario and persisted evidence integration added; CI verification pending.
-- Days 14–16: conflicting retry, additional supported ambiguous outcomes and crash/recovery seam.
-- Days 17–22: webhook model, outbox, delivery worker, retries, fault handling, ordering and synthetic signatures.
+- Days 1–20: completed scenario foundations, ambiguous-outcome testing, webhook event/outbox/worker and bounded webhook retry policy; latest Day 20 CI [#131](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/48978816951) passed all three jobs.
+- Days 21–22 (13–14 Dec): webhook duplicate/delay/failure controls, then out-of-order delivery and synthetic signing/verification.
+- Days 23–25 (16–18 Dec): controlled concurrency harness, idempotency races and lifecycle races.
+
 - Days 23–25: controlled concurrency/race scenarios and evidence-grounded reporting.
-- Day 26 (15 Dec): report/evidence improvements and dashboard overview.
-- Day 27 (16 Dec): scenario management UI and CLI integration.
-- Day 28 (17 Dec): synthetic merchant/run workflow, progress and result inspection.
-- Day 29 (18 Dec): dashboard usability/accessibility polish and Vercel staging deployment.
-- Day 30: final deployment and readiness decision.
+- Day 26 (19 Dec): report/evidence improvements and dashboard overview.
+- Day 27 (20 Dec): scenario management UI and CLI integration.
+- Day 28 (21 Dec): synthetic merchant/run workflow, progress and result inspection.
+- Day 29 (22 Dec): dashboard usability/accessibility polish and Vercel staging deployment.
+- Day 30 (23 Dec target): final deployment and readiness decision. 15 Dec is reserved as a recovery buffer before the concurrency track.
 - AI assistance remains deferred until the deterministic reliability foundation is complete.
 
 No PCI DSS compliance, production payment capability, regulatory certification, or unrestricted exactly-once processing is claimed.
