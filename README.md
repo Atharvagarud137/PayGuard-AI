@@ -319,3 +319,12 @@ A replay request creates a new pending run tied to a source run's exact frozen s
 - Reproducibility tests compare normalized observable results under fixed handlers and clock. They exclude run IDs and timestamps and do not claim seeded or real-payment reproducibility.
 
 CI run #105 passed all three jobs: 196 Python/unit/API tests (1 warning), 6 browser E2E tests (2 warnings), and dependency audits. No local tests were run.
+
+
+## Day 21 webhook fault scenarios (13 December 2026)
+
+Day 21 adds deterministic fault coverage for webhook delivery behavior. The worker tests now exercise a receiver that accepts an event but returns a failed acknowledgement, causing a retry to deliver the same event ID and payload again; a controllable acknowledgement gate that delays the receiver response; and persistent receiver failures that reach the configured dead-letter limit without extra attempts.
+
+The duplicate-acceptance test makes the delivery semantics explicit: retrying after an ambiguous acknowledgement can produce duplicate delivery. This is at-least-once behavior, not exactly-once delivery. Consumers need idempotent handling keyed by the stable event ID. The delayed-ack test uses synchronization events rather than arbitrary sleep-based timing.
+
+CI run [#134](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/48979348614) passed all required jobs: 248 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency audits with no known Python vulnerabilities and zero npm vulnerabilities. No local test execution was performed; GitHub Actions is the verification evidence.

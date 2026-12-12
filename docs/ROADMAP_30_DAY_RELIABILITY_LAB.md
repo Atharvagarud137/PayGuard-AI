@@ -342,3 +342,14 @@ The 30-day plan now focuses on scenario definitions, deterministic assertions, e
 - **Terminal behavior:** once the configured total-attempt limit is reached, another failed attempt transitions the record to `dead_letter` and clears `next_attempt_at`. A successful 2xx response transitions to `delivered`. Non-2xx and HTTP transport failures share the same bounded retry policy; error details remain sanitized.
 - **Deterministic evidence:** an injectable timezone-aware clock verifies that a retry is not claimed early, becomes eligible at its due time, increments the attempt count, follows capped exponential delays, and dead-letters after the maximum attempt count. Configuration validation occurs before any row is claimed.
 - **Limitations:** no local tests or migrations were run. CI is the verification evidence. This increment does not add automatic recovery for deliveries stranded in `in_progress`, delivery replay, jitter, or an always-running scheduler. The worker remains a one-shot batch process; schedule it externally for periodic dispatch.
+
+
+## Day 21 webhook fault scenarios (13 December 2026)
+
+- **Status:** Complete after CI verification.
+- **Implementation commits:** `5d8cd58e06a788bd4bb8380268b97f1d41a0a7ec` and `028a789492df52e70a4d3206d90615622c1c98b2`.
+- **CI:** [run #134](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/48979348614) passed all three required jobs: **248 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency security audits**. Python syntax, Alembic validation, migration application and runtime DB privilege setup passed. The audit reported no known Python vulnerabilities and zero npm vulnerabilities.
+- **Duplicate-delivery evidence:** a synthetic receiver accepts an event but responds with HTTP 503; after the retry becomes due, it receives the same event ID and identical payload again, then acknowledges it. This explicitly demonstrates at-least-once delivery and the need for consumer-side idempotency. It does not claim exactly-once delivery.
+- **Delayed-ack evidence:** a thread event gates the receiver acknowledgement. The test confirms the worker has not completed delivery before the acknowledgement is released, without relying on arbitrary sleeps.
+- **Failed-delivery evidence:** repeated HTTP 503 responses move the delivery to `dead_letter` after the configured total-attempt limit; a subsequent worker pass does not claim it again.
+- **Limitations:** no local tests or migrations were run. Fault controls are deterministic test receiver behavior, not a production-facing fault-injection API. Automatic recovery for deliveries stranded in `in_progress` remains out of scope.
