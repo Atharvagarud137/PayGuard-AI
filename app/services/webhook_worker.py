@@ -1,18 +1,19 @@
-"""Single-pass dispatcher for the synthetic webhook outbox.
+"""Bounded webhook dispatcher with exponential retry scheduling.
 
-This worker handles first delivery attempts only. Retry scheduling and bounded
-backoff are Day 20 scope. Failed first attempts are marked retryable with an
-immediately eligible timestamp; this worker does not pick them up again.
+All deliveries target an explicitly configured loopback receiver. HTTP I/O is
+performed outside database row-lock transactions. Retry timing is deterministic
+and persisted on each delivery row; the worker only claims retries that are due.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import os
+from typing import Callable
 from urllib.parse import urlsplit
 
 import httpx
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
@@ -25,6 +26,33 @@ class DispatchSummary:
     claimed: int
     delivered: int
     retryable: int
+    dead_lettered: int
+
+
+def calculate_retry_delay(
+    attempt_count: int,
+    *,
+    initial_backoff_seconds: float = 30.0,
+    max_backoff_seconds: float = 900.0,
+) -> float:
+    """Return capped exponential delay after the just-failed attempt."""
+    if not isinstance(attempt_count, int) or isinstance(attempt_count, bool) or attempt_count < 1:
+        raise ValueError("attempt_count must be a positive integer")
+    if (
+        isinstance(initial_backoff_seconds, bool)
+        or not isinstance(initial_backoff_seconds, (int, float))
+        or initial_backoff_seconds <= 0
+    ):
+        raise ValueError("initial_backoff_seconds must be positive")
+    if (
+        isinstance(max_backoff_seconds, bool)
+        or not isinstance(max_backoff_seconds, (int, float))
+        or max_backoff_seconds < initial_backoff_seconds
+    ):
+        raise ValueError("max_backoff_seconds must be at least initial_backoff_seconds")
+    # Avoid constructing an enormous integer for corrupt/high attempt counts.
+    exponent = min(attempt_count - 1, 30)
+    return min(float(initial_backoff_seconds) * (2 ** exponent), float(max_backoff_seconds))
 
 
 def validate_local_receiver_url(value: str) -> str:
@@ -76,15 +104,19 @@ def _apply_record(row: WebhookDeliveryDB, record: WebhookDeliveryRecord) -> None
     row.last_error = record.last_error
 
 
-def _claim_one(db: Session, destination_id: str):
-    """Claim one pending delivery for this destination, then commit before HTTP I/O."""
+def _claim_one(db: Session, destination_id: str, *, now: datetime):
+    """Claim one pending/due retry for this destination, then commit before HTTP I/O."""
+    eligible = or_(
+        WebhookDeliveryDB.status == WebhookDeliveryStatus.PENDING.value,
+        and_(
+            WebhookDeliveryDB.status == WebhookDeliveryStatus.RETRYABLE.value,
+            WebhookDeliveryDB.next_attempt_at <= now,
+        ),
+    )
     statement = (
         select(WebhookDeliveryDB, WebhookEventDB)
         .join(WebhookEventDB, WebhookEventDB.event_id == WebhookDeliveryDB.event_id)
-        .where(
-            WebhookDeliveryDB.status == WebhookDeliveryStatus.PENDING.value,
-            WebhookDeliveryDB.destination_id == destination_id,
-        )
+        .where(eligible, WebhookDeliveryDB.destination_id == destination_id)
         .order_by(WebhookDeliveryDB.created_at, WebhookDeliveryDB.delivery_id)
         .limit(1)
         .with_for_update(of=WebhookDeliveryDB, skip_locked=True)
@@ -96,7 +128,11 @@ def _claim_one(db: Session, destination_id: str):
 
     delivery, event = result
     record = _record_from_row(delivery)
-    attempted_at = max(datetime.now(timezone.utc), record.updated_at)
+    attempted_at = max(
+        now,
+        record.updated_at,
+        record.next_attempt_at or record.updated_at,
+    )
     in_progress = record.transition_to(
         WebhookDeliveryStatus.IN_PROGRESS,
         at=attempted_at,
@@ -122,26 +158,42 @@ def _persist_outcome(
     *,
     delivered: bool,
     error: str | None = None,
-) -> None:
+    completed_at: datetime,
+    max_attempts: int,
+    initial_backoff_seconds: float,
+    max_backoff_seconds: float,
+) -> WebhookDeliveryStatus:
     delivery = db.get(WebhookDeliveryDB, delivery_id)
     if delivery is None:
         raise RuntimeError("Claimed webhook delivery no longer exists")
     record = _record_from_row(delivery)
-    completed_at = max(datetime.now(timezone.utc), record.updated_at)
+    completed_at = max(completed_at, record.updated_at)
     if delivered:
         next_record = record.transition_to(
             WebhookDeliveryStatus.DELIVERED,
             at=completed_at,
         )
+    elif record.attempt_count >= max_attempts:
+        next_record = record.transition_to(
+            WebhookDeliveryStatus.DEAD_LETTER,
+            at=completed_at,
+            error=error or "receiver request failed",
+        )
     else:
+        delay = calculate_retry_delay(
+            record.attempt_count,
+            initial_backoff_seconds=initial_backoff_seconds,
+            max_backoff_seconds=max_backoff_seconds,
+        )
         next_record = record.transition_to(
             WebhookDeliveryStatus.RETRYABLE,
             at=completed_at,
             error=error or "receiver request failed",
-            next_attempt_at=completed_at,
+            next_attempt_at=completed_at + timedelta(seconds=delay),
         )
     _apply_record(delivery, next_record)
     db.commit()
+    return next_record.status
 
 
 def dispatch_pending_deliveries(
@@ -151,12 +203,16 @@ def dispatch_pending_deliveries(
     destination_id: str = "local-receiver",
     batch_size: int = 10,
     timeout_seconds: float = 5.0,
+    max_attempts: int = 5,
+    initial_backoff_seconds: float = 30.0,
+    max_backoff_seconds: float = 900.0,
+    clock: Callable[[], datetime] | None = None,
 ) -> DispatchSummary:
-    """Dispatch a bounded batch for one destination to a configured local receiver.
+    """Dispatch pending and due retries with bounded exponential backoff.
 
-    A delivery is committed as in_progress before network I/O. The HTTP request
-    is outside the database transaction; the final outcome is committed
-    separately. This avoids holding row locks while waiting on the receiver.
+    max_attempts counts total HTTP attempts, including the first delivery. Once
+    exhausted, the record transitions to dead_letter. A clock can be injected
+    for deterministic tests; production defaults to UTC wall-clock time.
     """
     if not isinstance(destination_id, str) or not destination_id or len(destination_id) > 128:
         raise ValueError("destination_id must contain 1 to 128 characters")
@@ -164,13 +220,25 @@ def dispatch_pending_deliveries(
         raise ValueError("batch_size must be between 1 and 100")
     if isinstance(timeout_seconds, bool) or not isinstance(timeout_seconds, (int, float)) or not 0 < timeout_seconds <= 30:
         raise ValueError("timeout_seconds must be greater than 0 and at most 30")
+    if not isinstance(max_attempts, int) or isinstance(max_attempts, bool) or not 1 <= max_attempts <= 10:
+        raise ValueError("max_attempts must be between 1 and 10")
+    # Validate retry parameters before claiming any database rows.
+    calculate_retry_delay(
+        1,
+        initial_backoff_seconds=initial_backoff_seconds,
+        max_backoff_seconds=max_backoff_seconds,
+    )
     configured_url = receiver_url or os.getenv("PAYGUARD_WEBHOOK_RECEIVER_URL")
     target = validate_local_receiver_url(configured_url or "")
+    now_fn = clock or (lambda: datetime.now(timezone.utc))
 
-    claimed = delivered = retryable = 0
+    claimed = delivered = retryable = dead_lettered = 0
     with httpx.Client(timeout=httpx.Timeout(timeout_seconds), follow_redirects=False) as client:
         while claimed < batch_size:
-            claimed_delivery = _claim_one(db, destination_id)
+            now = now_fn()
+            if now.tzinfo is None or now.utcoffset() is None:
+                raise ValueError("clock must return timezone-aware datetimes")
+            claimed_delivery = _claim_one(db, destination_id, now=now)
             if claimed_delivery is None:
                 break
             delivery, envelope = claimed_delivery
@@ -186,31 +254,43 @@ def dispatch_pending_deliveries(
                     },
                 )
                 if 200 <= response.status_code < 300:
-                    _persist_outcome(db, delivery.delivery_id, delivered=True)
+                    outcome = _persist_outcome(
+                        db, delivery.delivery_id, delivered=True,
+                        completed_at=now_fn(), max_attempts=max_attempts,
+                        initial_backoff_seconds=initial_backoff_seconds,
+                        max_backoff_seconds=max_backoff_seconds,
+                    )
                     delivered += 1
                 else:
-                    _persist_outcome(
-                        db,
-                        delivery.delivery_id,
-                        delivered=False,
+                    outcome = _persist_outcome(
+                        db, delivery.delivery_id, delivered=False,
                         error=f"receiver returned HTTP {response.status_code}",
+                        completed_at=now_fn(), max_attempts=max_attempts,
+                        initial_backoff_seconds=initial_backoff_seconds,
+                        max_backoff_seconds=max_backoff_seconds,
                     )
-                    retryable += 1
+                    if outcome == WebhookDeliveryStatus.DEAD_LETTER:
+                        dead_lettered += 1
+                    else:
+                        retryable += 1
             except httpx.HTTPError as exc:
-                # Do not persist exception text: it can contain a URL or other
-                # configuration detail. Retry/backoff is deliberately Day 20.
-                _persist_outcome(
-                    db,
-                    delivery.delivery_id,
-                    delivered=False,
+                outcome = _persist_outcome(
+                    db, delivery.delivery_id, delivered=False,
                     error=f"receiver request failed ({type(exc).__name__})",
+                    completed_at=now_fn(), max_attempts=max_attempts,
+                    initial_backoff_seconds=initial_backoff_seconds,
+                    max_backoff_seconds=max_backoff_seconds,
                 )
-                retryable += 1
+                if outcome == WebhookDeliveryStatus.DEAD_LETTER:
+                    dead_lettered += 1
+                else:
+                    retryable += 1
 
     return DispatchSummary(
         claimed=claimed,
         delivered=delivered,
         retryable=retryable,
+        dead_lettered=dead_lettered,
     )
 
 
@@ -219,6 +299,9 @@ def run_worker_once(
     receiver_url: str | None = None,
     destination_id: str = "local-receiver",
     batch_size: int = 10,
+    max_attempts: int = 5,
+    initial_backoff_seconds: float = 30.0,
+    max_backoff_seconds: float = 900.0,
 ) -> DispatchSummary:
     """Open one database session and dispatch one bounded batch."""
     with SessionLocal() as db:
@@ -227,6 +310,9 @@ def run_worker_once(
             receiver_url=receiver_url,
             destination_id=destination_id,
             batch_size=batch_size,
+            max_attempts=max_attempts,
+            initial_backoff_seconds=initial_backoff_seconds,
+            max_backoff_seconds=max_backoff_seconds,
         )
 
 
@@ -235,7 +321,7 @@ def main() -> None:
     print(
         "Webhook dispatch complete: "
         f"claimed={summary.claimed}, delivered={summary.delivered}, "
-        f"retryable={summary.retryable}"
+        f"retryable={summary.retryable}, dead_lettered={summary.dead_lettered}"
     )
 
 
