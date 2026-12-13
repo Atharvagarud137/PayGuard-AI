@@ -1,7 +1,6 @@
 from datetime import datetime, timezone, timedelta
 from uuid import uuid4
 
-from app.database_models import WebhookDeliveryDB, WebhookEventDB
 from app.services.webhook_worker import dispatch_pending_deliveries
 from app.services.webhook_signing import canonical_event_bytes, sign_webhook, verify_webhook_signature
 from tests.api.test_webhook_worker import _pending_delivery, _SyntheticReceiver, synthetic_receiver
@@ -27,34 +26,53 @@ def test_worker_sends_signature_over_canonical_event_body(db_session, synthetic_
 
 
 def test_worker_delivers_events_in_occurred_at_order(db_session, synthetic_receiver):
-    from tests.api.test_webhook_worker import _pending_delivery, _SyntheticReceiver
-    later, later_delivery = _pending_delivery(db_session)
-    earlier, earlier_delivery = _pending_delivery(db_session)
-    earlier.occurred_at = datetime.now(timezone.utc) - timedelta(minutes=5)
-    later.occurred_at = datetime.now(timezone.utc)
-    db_session.flush()
-    first = dispatch_pending_deliveries(db_session, receiver_url=synthetic_receiver, destination_id="test-receiver", batch_size=1)
+    now = datetime.now(timezone.utc)
+    later, _ = _pending_delivery(
+        db_session, occurred_at=now, aggregate_id="ordering-aggregate"
+    )
+    earlier, _ = _pending_delivery(
+        db_session,
+        occurred_at=now - timedelta(minutes=5),
+        aggregate_id="ordering-aggregate",
+    )
+    first = dispatch_pending_deliveries(
+        db_session, receiver_url=synthetic_receiver,
+        destination_id="test-receiver", batch_size=1,
+    )
     assert first.delivered == 1
     assert _SyntheticReceiver.received[-1]["event_id"] == str(earlier.event_id)
-    second = dispatch_pending_deliveries(db_session, receiver_url=synthetic_receiver, destination_id="test-receiver", batch_size=1)
+    second = dispatch_pending_deliveries(
+        db_session, receiver_url=synthetic_receiver,
+        destination_id="test-receiver", batch_size=1,
+    )
     assert second.delivered == 1
     assert _SyntheticReceiver.received[-1]["event_id"] == str(later.event_id)
 
 
 def test_unfinished_earlier_event_blocks_later_event_for_same_aggregate(db_session, synthetic_receiver):
-    from tests.api.test_webhook_worker import _pending_delivery, _SyntheticReceiver
-    earlier, earlier_delivery = _pending_delivery(db_session)
-    later, later_delivery = _pending_delivery(db_session)
-    later.aggregate_id = earlier.aggregate_id
-    later.aggregate_type = earlier.aggregate_type
-    later.occurred_at = earlier.occurred_at + timedelta(seconds=1)
-    # The earlier event's failed delivery remains retryable, so later event is held.
+    now = datetime.now(timezone.utc)
+    aggregate_id = "blocked-ordering-aggregate"
+    _, earlier_delivery = _pending_delivery(
+        db_session,
+        occurred_at=now,
+        aggregate_id=aggregate_id,
+    )
+    _pending_delivery(
+        db_session,
+        occurred_at=now + timedelta(seconds=1),
+        aggregate_id=aggregate_id,
+    )
+    # A terminally failed earlier event blocks later events to preserve order.
     earlier_delivery.status = "dead_letter"
     earlier_delivery.attempt_count = 1
-    earlier_delivery.last_attempt_at = datetime.now(timezone.utc)
-    earlier_delivery.updated_at = earlier_delivery.last_attempt_at
+    earlier_delivery.last_attempt_at = now
+    earlier_delivery.updated_at = now
     earlier_delivery.last_error = "synthetic terminal failure"
     db_session.flush()
-    summary = dispatch_pending_deliveries(db_session, receiver_url=synthetic_receiver, destination_id="test-receiver", batch_size=5)
+    summary = dispatch_pending_deliveries(
+        db_session, receiver_url=synthetic_receiver,
+        destination_id="test-receiver", batch_size=5,
+    )
     assert summary.claimed == 0
     assert _SyntheticReceiver.received == []
+}
