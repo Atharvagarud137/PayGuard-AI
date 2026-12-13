@@ -13,12 +13,13 @@ from typing import Callable
 from urllib.parse import urlsplit
 
 import httpx
-from sqlalchemy import and_, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy import and_, exists, or_, select
+from sqlalchemy.orm import Session, aliased
 
 from app.database import SessionLocal
 from app.database_models import WebhookDeliveryDB, WebhookEventDB
 from app.domain.webhooks import WebhookDeliveryRecord, WebhookDeliveryStatus
+from app.services.webhook_signing import canonical_event_bytes, sign_webhook
 
 
 @dataclass(frozen=True)
@@ -113,11 +114,31 @@ def _claim_one(db: Session, destination_id: str, *, now: datetime):
             WebhookDeliveryDB.next_attempt_at <= now,
         ),
     )
+    prior_delivery = aliased(WebhookDeliveryDB)
+    prior_event = aliased(WebhookEventDB)
+    earlier_unfinished = exists(
+        select(1)
+        .select_from(prior_delivery)
+        .join(prior_event, prior_event.event_id == prior_delivery.event_id)
+        .where(
+            prior_delivery.destination_id == destination_id,
+            prior_event.aggregate_type == WebhookEventDB.aggregate_type,
+            prior_event.aggregate_id == WebhookEventDB.aggregate_id,
+            or_(
+                prior_event.occurred_at < WebhookEventDB.occurred_at,
+                and_(
+                    prior_event.occurred_at == WebhookEventDB.occurred_at,
+                    prior_event.event_id < WebhookEventDB.event_id,
+                ),
+            ),
+            prior_delivery.status != WebhookDeliveryStatus.DELIVERED.value,
+        )
+    )
     statement = (
         select(WebhookDeliveryDB, WebhookEventDB)
         .join(WebhookEventDB, WebhookEventDB.event_id == WebhookDeliveryDB.event_id)
-        .where(eligible, WebhookDeliveryDB.destination_id == destination_id)
-        .order_by(WebhookDeliveryDB.created_at, WebhookDeliveryDB.delivery_id)
+        .where(eligible, WebhookDeliveryDB.destination_id == destination_id, ~earlier_unfinished)
+        .order_by(WebhookEventDB.occurred_at, WebhookEventDB.event_id, WebhookDeliveryDB.delivery_id)
         .limit(1)
         .with_for_update(of=WebhookDeliveryDB, skip_locked=True)
     )
@@ -229,6 +250,11 @@ def dispatch_pending_deliveries(
         max_backoff_seconds=max_backoff_seconds,
     )
     configured_url = receiver_url or os.getenv("PAYGUARD_WEBHOOK_RECEIVER_URL")
+    signing_secret = os.getenv("PAYGUARD_WEBHOOK_SIGNING_SECRET")
+    if not signing_secret and os.getenv("PAYGUARD_ENV") == "test":
+        signing_secret = "payguard-synthetic-ci-signing-key-v1"
+    if not signing_secret or len(signing_secret.encode("utf-8")) < 16:
+        raise ValueError("PAYGUARD_WEBHOOK_SIGNING_SECRET must contain at least 16 bytes")
     target = validate_local_receiver_url(configured_url or "")
     now_fn = clock or (lambda: datetime.now(timezone.utc))
 
@@ -244,13 +270,15 @@ def dispatch_pending_deliveries(
             delivery, envelope = claimed_delivery
             claimed += 1
             try:
+                body = canonical_event_bytes(envelope)
                 response = client.post(
                     target,
-                    json=envelope,
+                    content=body,
                     headers={
                         "Content-Type": "application/json",
                         "X-PayGuard-Event-ID": envelope["event_id"],
                         "X-PayGuard-Event-Type": envelope["event_type"],
+                        "X-PayGuard-Signature": sign_webhook(body, signing_secret),
                     },
                 )
                 if 200 <= response.status_code < 300:

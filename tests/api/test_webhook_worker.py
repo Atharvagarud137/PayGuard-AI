@@ -27,6 +27,7 @@ class _SyntheticReceiver(BaseHTTPRequestHandler):
             "payload": payload,
             "event_id": self.headers.get("X-PayGuard-Event-ID"),
             "event_type": self.headers.get("X-PayGuard-Event-Type"),
+            "signature": self.headers.get("X-PayGuard-Signature"),
         })
         if self.__class__.accepted_event is not None:
             self.__class__.accepted_event.set()
