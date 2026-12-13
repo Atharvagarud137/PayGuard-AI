@@ -6,9 +6,9 @@ PayGuard-AI models a payment lifecycle with FastAPI, PostgreSQL, a React/TypeScr
 
 > **Data boundary:** use synthetic test data only. Do not submit or store real PANs, CVVs/CVCs, cardholder data, payment credentials, or production transaction data.
 
-## Current status (12 December 2026)
+## Current status (13 December 2026)
 
-Days 1–20 are implemented and CI-verified. Day 15's ambiguous-outcome suite passed all three jobs in [CI run #114](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47280125488). Day 16 adds a controlled post-commit interruption test and verifies same-key recovery from a fresh request. Its test-fixture cleanup is verified by [CI run #116](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47491672498): 207 Python unit/API tests passed (2 warnings), 6 dashboard E2E tests passed (3 warnings), and dependency security audits passed. Day 17 adds versioned webhook event envelopes, validated synthetic payloads, PostgreSQL event/delivery records and a constrained delivery lifecycle. CI [#121](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47607442531) passed all three jobs: 221 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency audits. Day 19 is verified by CI [run #129](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/48222283212): 235 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency security audits passed. No local tests or migrations were run for Days 19–20; CI provided the verification evidence.
+Days 1–22 are implemented and CI-verified. Day 22 adds deterministic webhook ordering controls and HMAC-SHA256 signing/verification. The final verification gate is [CI run #142](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49079927347): **254 Python unit/API tests passed (1 warning), dashboard E2E passed, and dependency security audit passed**. The webhook ordering/signature implementation and its limitations are recorded below and in the reliability roadmap. CI is the verification evidence; no local test or migration run is claimed for Day 22.
 
 | Area | Current state |
 |---|---|
@@ -90,6 +90,17 @@ The one-shot webhook worker now supports persisted, due-time retry scheduling wi
 - Implementation: [`0ae1ecd`](https://github.com/Atharvagarud137/PayGuard-AI/commit/0ae1ecd1a862f816ba770efc9d4af17657f6aee4).
 - CI [#131](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/48978816951) passed all three jobs: **245 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency security audits**. The Python job passed syntax compilation, Alembic validation/migration application and runtime DB privilege setup. The audit reported no known Python vulnerabilities and zero npm vulnerabilities.
 - Limitations: no local tests or migrations were run. There is no jitter, replay API, stale `in_progress` lease recovery or always-running scheduler. The worker remains a one-shot batch process and must be invoked periodically by an external scheduler.
+
+## Day 22 webhook ordering and signature verification (13 December 2026)
+
+- Webhook delivery selection is ordered by event `occurred_at`, then `event_id`, with delivery identity providing deterministic ordering for otherwise equivalent candidates.
+- A later event for the same aggregate and destination is held while an earlier event has not reached `delivered`. A dead-lettered earlier event therefore blocks later events rather than silently violating order.
+- The worker signs the canonical JSON event body with HMAC-SHA256 and sends the `X-PayGuard-Signature` header. Canonical serialization sorts object keys, uses compact separators and UTF-8, and rejects non-finite JSON numbers.
+- The receiver verifies the signature against the raw request body before parsing/validating the event. Signature comparison uses a constant-time comparison. The signing secret is configured with `PAYGUARD_WEBHOOK_SIGNING_SECRET`; the synthetic fallback key is restricted to `PAYGUARD_ENV=test`.
+- Tests cover canonical serialization, tampering and invalid signatures, signature transmission, `occurred_at` ordering, and blocking later events when an earlier delivery is unfinished/dead-lettered.
+- Implementation commits: [`1a44411`](https://github.com/Atharvagarud137/PayGuard-AI/commit/1a44411df00ad666961dd57245d23b71f77e2d9a), [`3468fc1`](https://github.com/Atharvagarud137/PayGuard-AI/commit/3468fc17b491fd6481873e8e784fef4f8d0325a6), [`fb8e66b`](https://github.com/Atharvagarud137/PayGuard-AI/commit/fb8e66b00916e6fbdcd29f3b283a61a61c6e1638), [`c5ea719`](https://github.com/Atharvagarud137/PayGuard-AI/commit/c5ea719ed6261104225c27f94206daa8e739fc4e), [`8932df2`](https://github.com/Atharvagarud137/PayGuard-AI/commit/8932df2d8b94b12fa1169ca39428ad242646d14c), and final test correction [`059fba3`](https://github.com/Atharvagarud137/PayGuard-AI/commit/059fba3bf15bf2b5d93135442bd79a68849eec10).
+- CI: [run #142](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49079927347) passed all three required jobs: **254 Python unit/API tests (1 warning), dashboard E2E tests, and dependency security audits**.
+- Limitations: ordering is based on producer-supplied `occurred_at` timestamps, not independently established causal order. A dead-lettered earlier event blocks later events until operational intervention; an automated redrive/recovery workflow is not implemented. HMAC authenticates possession of the shared secret but does not provide payload encryption or replay prevention. No exactly-once delivery guarantee is claimed.
 
 ## Payment lifecycle
 
@@ -239,8 +250,8 @@ The report is generated from persisted evidence and does not execute payment ope
 
 ## Current limitations and roadmap
 
-- Days 1–21: completed scenario foundations, ambiguous-outcome testing, webhook event/outbox/worker, bounded retry policy and deterministic webhook fault scenarios. Latest main CI [#135](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/48979515811) passed all three required jobs.
-- Day 22 (14 Dec): next milestone is out-of-order delivery controls and synthetic signing/verification; not yet implemented.
+- Days 1–22: completed scenario foundations, ambiguous-outcome testing, webhook event/outbox/worker, bounded retry policy, deterministic webhook fault scenarios, ordering controls and HMAC signature verification. Latest verified implementation CI [#142](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49079927347) passed all three required jobs.
+- Day 22: complete. Next milestone is the controlled concurrency harness on Day 23 (16 Dec).
 - Days 23–25 (16–18 Dec): controlled concurrency harness, idempotency races and lifecycle races.
 
 - Days 23–25: controlled concurrency/race scenarios and evidence-grounded reporting.
