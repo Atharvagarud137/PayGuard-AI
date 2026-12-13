@@ -4,6 +4,7 @@ from uuid import uuid4
 from app.database_models import WebhookDeliveryDB, WebhookEventDB
 from app.services.webhook_worker import dispatch_pending_deliveries
 from app.services.webhook_signing import canonical_event_bytes, sign_webhook, verify_webhook_signature
+from tests.api.test_webhook_worker import _pending_delivery, _SyntheticReceiver, synthetic_receiver
 
 
 def test_hmac_signature_is_canonical_and_tamper_evident():
@@ -17,7 +18,6 @@ def test_hmac_signature_is_canonical_and_tamper_evident():
 
 
 def test_worker_sends_signature_over_canonical_event_body(db_session, synthetic_receiver):
-    from tests.api.test_webhook_worker import _pending_delivery, _SyntheticReceiver
     event, _ = _pending_delivery(db_session)
     dispatch_pending_deliveries(db_session, receiver_url=synthetic_receiver, destination_id="test-receiver")
     received = _SyntheticReceiver.received[0]
