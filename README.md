@@ -239,8 +239,8 @@ The report is generated from persisted evidence and does not execute payment ope
 
 ## Current limitations and roadmap
 
-- Days 1–20: completed scenario foundations, ambiguous-outcome testing, webhook event/outbox/worker and bounded webhook retry policy; latest Day 20 CI [#131](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/48978816951) passed all three jobs.
-- Days 21–22 (13–14 Dec): webhook duplicate/delay/failure controls, then out-of-order delivery and synthetic signing/verification.
+- Days 1–21: completed scenario foundations, ambiguous-outcome testing, webhook event/outbox/worker, bounded retry policy and deterministic webhook fault scenarios. Latest main CI [#135](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/48979515811) passed all three required jobs.
+- Day 22 (14 Dec): next milestone is out-of-order delivery controls and synthetic signing/verification; not yet implemented.
 - Days 23–25 (16–18 Dec): controlled concurrency harness, idempotency races and lifecycle races.
 
 - Days 23–25: controlled concurrency/race scenarios and evidence-grounded reporting.
