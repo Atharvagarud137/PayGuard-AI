@@ -75,4 +75,3 @@ def test_unfinished_earlier_event_blocks_later_event_for_same_aggregate(db_sessi
     )
     assert summary.claimed == 0
     assert _SyntheticReceiver.received == []
-}
