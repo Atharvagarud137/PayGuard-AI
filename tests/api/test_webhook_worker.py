@@ -64,20 +64,22 @@ def synthetic_receiver():
         server.server_close()
 
 
-def _pending_delivery(db_session, destination_id="test-receiver"):
+def _pending_delivery(
+    db_session, destination_id="test-receiver", *, occurred_at=None, aggregate_id=None,
+):
     event_id = str(uuid4())
     event = WebhookEventDB(
         event_id=event_id,
         event_type="payment.authorized",
         schema_version=1,
         aggregate_type="payment_transaction",
-        aggregate_id=str(uuid4()),
+        aggregate_id=aggregate_id or str(uuid4()),
         payload_json={
             "transaction_id": str(uuid4()),
             "status": "AUTHORIZED",
             "amount": "25.00",
         },
-        occurred_at=datetime.now(timezone.utc),
+        occurred_at=occurred_at or datetime.now(timezone.utc),
     )
     delivery = WebhookDeliveryDB(
         delivery_id=str(uuid4()),
