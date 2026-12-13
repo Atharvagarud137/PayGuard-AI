@@ -63,10 +63,11 @@ def test_unfinished_earlier_event_blocks_later_event_for_same_aggregate(db_sessi
         aggregate_id=aggregate_id,
     )
     # A terminally failed earlier event blocks later events to preserve order.
+    earlier_attempt_at = max(now, earlier_delivery.created_at) + timedelta(microseconds=1)
     earlier_delivery.status = "dead_letter"
     earlier_delivery.attempt_count = 1
-    earlier_delivery.last_attempt_at = now
-    earlier_delivery.updated_at = now
+    earlier_delivery.last_attempt_at = earlier_attempt_at
+    earlier_delivery.updated_at = earlier_attempt_at
     earlier_delivery.last_error = "synthetic terminal failure"
     db_session.flush()
     summary = dispatch_pending_deliveries(
