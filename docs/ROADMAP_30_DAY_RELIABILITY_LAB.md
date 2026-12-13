@@ -52,7 +52,7 @@ Run reproducible payment failure scenarios—including ambiguous outcomes, retry
 | 19 | 9 Dec | Webhook worker | Worker dispatch and configurable local receiver | Complete; CI run [#129](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/48222283212) passed 235 Python unit/API tests, 6 dashboard E2E tests and dependency audits |
 | 20 | 12 Dec | Retry policy | Bounded exponential backoff, due-time retry selection, maximum total attempts and dead-letter transition | Complete; CI run [#131](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/48978816951) passed 245 Python unit/API tests, 6 dashboard E2E tests and dependency audits |
 | 21 | 13 Dec | Webhook fault scenarios | Duplicate, delayed and failed delivery controls | Deterministic webhook scenario tests |
-| 22 | 14 Dec | Ordering/signature | Out-of-order delivery and synthetic signing/verification | Ordering and invalid-signature tests |
+| 22 | 14 Dec | Ordering/signature | Out-of-order delivery and synthetic signing/verification | **Complete:** ordering, signature and blocking tests; CI run [#142](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49079927347) passed all required jobs |
 | 23 | 16 Dec | Concurrency harness | Barrier-controlled parallel execution and parameters | Harness reproducible without timing guesses |
 | 24 | 17 Dec | Idempotency races | Concurrent duplicate/conflicting-key scenario tests | Invariant assertions, evidence timeline |
 | 25 | 18 Dec | Lifecycle races | Capture/refund races and invariant validation | Amount/state invariants hold in tested cases |
@@ -355,3 +355,16 @@ The 30-day plan now focuses on scenario definitions, deterministic assertions, e
 - **Delayed-ack evidence:** a thread event gates the receiver acknowledgement. The test confirms the worker has not completed delivery before the acknowledgement is released, without relying on arbitrary sleeps.
 - **Failed-delivery evidence:** repeated HTTP 503 responses move the delivery to `dead_letter` after the configured total-attempt limit; a subsequent worker pass does not claim it again.
 - **Limitations:** no local tests or migrations were run. Fault controls are deterministic test receiver behavior, not a production-facing fault-injection API. Automatic recovery for deliveries stranded in `in_progress` remains out of scope.
+
+
+## Day 22 webhook ordering and signature verification (13 December 2026; complete)
+
+- **Status:** Complete after CI verification.
+- **Implementation:** webhook delivery candidates are ordered by event `occurred_at`, then `event_id`; delivery identity provides deterministic ordering for otherwise equivalent candidates. A later event for the same aggregate and destination is not eligible while an earlier event remains undelivered.
+- **Dead-letter behavior:** a dead-lettered earlier event continues to block later events for that aggregate/destination. This preserves ordering rather than silently skipping an event, but currently requires operational intervention; automated redrive/recovery is not implemented.
+- **Signing:** the worker signs canonical event JSON with HMAC-SHA256 and sends `X-PayGuard-Signature`. Canonical serialization sorts keys, uses compact separators and UTF-8, and rejects non-finite numbers.
+- **Verification:** the receiver verifies the signature over the raw request body before JSON/schema validation. Signature comparison uses `hmac.compare_digest`. The configured secret is `PAYGUARD_WEBHOOK_SIGNING_SECRET`; a synthetic fallback key is available only when `PAYGUARD_ENV=test`.
+- **Tests:** canonical serialization and signature validity; body tampering and invalid signatures; worker signature header; occurred-at ordering; and blocking a later event when an earlier delivery is dead-lettered.
+- **Implementation commits:** `1a44411df00ad666961dd57245d23b71f77e2d9a`, `3468fc17b491fd6481873e8e784fef4f8d0325a6`, `fb8e66b00916e6fbdcd29f3b283a61a61c6e1638`, `c5ea719ed6261104225c27f94206daa8e739fc4e`, `8932df2d8b94b12fa1169ca39428ad242646d14c`, and final test correction `059fba3bf15bf2b5d93135442bd79a68849eec10`.
+- **CI:** [run #142](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49079927347) passed all three required jobs: **254 Python unit/API tests (1 warning), dashboard E2E tests, and dependency security audits**.
+- **Limitations:** ordering trusts producer-supplied `occurred_at` timestamps and does not establish causal order independently. HMAC proves possession of the shared secret but does not encrypt payloads or prevent replay. No exactly-once delivery guarantee is claimed. A dead-lettered event blocks later events until operational intervention; no automated redrive workflow is included.
