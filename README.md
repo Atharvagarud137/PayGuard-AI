@@ -6,9 +6,9 @@ PayGuard-AI models a payment lifecycle with FastAPI, PostgreSQL, a React/TypeScr
 
 > **Data boundary:** use synthetic test data only. Do not submit or store real PANs, CVVs/CVCs, cardholder data, payment credentials, or production transaction data.
 
-## Current status (13 December 2026)
+## Current status (14 December 2026)
 
-Days 1–23 are implemented and CI-verified. Day 23's controlled concurrency harness passed [CI run #145](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49211869523): **264 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency security audits passed**. Day 22 adds deterministic webhook ordering controls and HMAC-SHA256 signing/verification. The final verification gate is [CI run #142](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49079927347): **254 Python unit/API tests passed (1 warning), dashboard E2E passed, and dependency security audit passed**. The webhook ordering/signature implementation and its limitations are recorded below and in the reliability roadmap. CI is the verification evidence; no local test or migration run is claimed for Day 22.
+Days 1–23 are implemented and CI-verified. Day 23's controlled concurrency harness passed [CI run #145](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49211869523): **264 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency security audits passed**. Day 22 adds deterministic webhook ordering controls and HMAC-SHA256 signing/verification. Day 22's verification is recorded in [CI run #142](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49079927347). The documentation closure commit and current repository head are verified by [CI run #146](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49212063005): **264 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency security audits passed**. The webhook ordering/signature implementation and its limitations are recorded below and in the reliability roadmap. CI is the verification evidence; no local test or migration run is claimed for Day 22.
 
 | Area | Current state |
 |---|---|
@@ -22,9 +22,9 @@ Days 1–23 are implemented and CI-verified. Day 23's controlled concurrency har
 | Scenario lab | Typed models, versioned PostgreSQL scenario/run snapshots, deterministic runner, assertions, persisted step/assertion evidence, timeline, versioned JSON report and replay metadata implemented. |
 | Webhook reliability | Versioned immutable event envelopes, atomic payment/outbox persistence, destination-scoped dispatch worker, loopback-only receiver configuration, persisted delivery outcomes, capped exponential retry backoff, due-time eligibility and bounded attempts with dead-letter transition. Stale in-progress recovery and delivery replay remain future work. |
 | Failure injection | Authorization-only `POST_COMMIT_RESPONSE_LOSS` surrogate and controlled post-commit interruption/recovery test are CI-verified. The interruption is a test-session seam, not an OS process kill or infrastructure crash. Earlier pre-mutation/pre-commit stages remain future work. |
-| API/unit | CI run #93 passed the Python unit/API job; exact count not exposed in the inspected API metadata |
-| Browser E2E | CI run #110 passed 6 browser E2E tests (2 warnings); local E2E remains unrun |
-| Dependency audits | Python and JavaScript audits passed in CI run #110 |
+| API/unit | Latest verified CI run #146: 264 passed (1 warning) |
+| Browser E2E | Latest verified CI run #146: 6 passed (2 warnings); local E2E remains unrun |
+| Dependency audits | Latest verified CI run #146: Python and JavaScript audits passed; no known Python vulnerabilities and zero npm vulnerabilities |
 | AI RCA / test generation | Planned, not implemented |
 | OpenTelemetry / metrics | Not implemented |
 | Distributed rate limiting | Not implemented; deployment gateway/reverse proxy responsibility |
@@ -258,16 +258,14 @@ The report is generated from persisted evidence and does not execute payment ope
 
 ## Current limitations and roadmap
 
-- Days 1–22: completed scenario foundations, ambiguous-outcome testing, webhook event/outbox/worker, bounded retry policy, deterministic webhook fault scenarios, ordering controls and HMAC signature verification. Latest verified implementation CI [#142](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49079927347) passed all three required jobs.
-- Day 22: complete. Next milestone is the controlled concurrency harness on Day 23 (16 Dec).
-- Days 23–25 (16–18 Dec): controlled concurrency harness, idempotency races and lifecycle races.
-
-- Days 23–25: controlled concurrency/race scenarios and evidence-grounded reporting.
+- Days 1–23: complete through the controlled concurrency harness. Day 23 implementation passed [CI #145](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49211869523); the README/roadmap documentation closure passed [CI #146](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49212063005).
+- Day 24 (17 Dec): concurrent duplicate/conflicting idempotency-key race scenarios.
+- Day 25 (18 Dec): lifecycle races and payment invariant validation.
 - Day 26 (19 Dec): report/evidence improvements and dashboard overview.
 - Day 27 (20 Dec): scenario management UI and CLI integration.
 - Day 28 (21 Dec): synthetic merchant/run workflow, progress and result inspection.
 - Day 29 (22 Dec): dashboard usability/accessibility polish and Vercel staging deployment.
-- Day 30 (23 Dec target): final deployment and readiness decision. 15 Dec is reserved as a recovery buffer before the concurrency track.
+- Day 30 (23 Dec target): final deployment and readiness decision. 15–16 Dec are available as recovery/preparation buffer after Day 23 was brought forward.
 - AI assistance remains deferred until the deterministic reliability foundation is complete.
 
 No PCI DSS compliance, production payment capability, regulatory certification, or unrestricted exactly-once processing is claimed.
@@ -276,7 +274,7 @@ No PCI DSS compliance, production payment capability, regulatory certification, 
 
 PayGuard-AI's product direction is now to test how integrations behave under reproducible failure conditions, rather than expand the simulated gateway as an end in itself. The simulator remains infrastructure inside the lab.
 
-The planned capabilities include controlled ambiguous outcomes (such as commit followed by response loss), retry/idempotency testing, durable webhook simulation, concurrency/race testing, deterministic assertions, structured evidence, replay and exportable reports. Scenario definitions, storage and the basic in-memory runner are implemented; the remaining capabilities are still roadmap items. AI analysis is deferred until the deterministic runner and evidence pipeline are mature.
+Implemented capabilities include controlled ambiguous outcomes, retry/idempotency tests, durable webhook simulation, bounded retry scheduling, ordering/signature verification, controlled concurrency tests, deterministic assertions, structured evidence, replay metadata and exportable reports. Remaining roadmap work includes expanded idempotency/lifecycle race scenarios, reporting/UI improvements, CLI, sample integration, deployment and final readiness review. AI analysis remains deferred until the deterministic reliability foundation is complete.
 
 **This pivot is a roadmap, not a claim that these features already exist.** The current implementation remains the synthetic payment lifecycle and reliability foundation described above.
 
