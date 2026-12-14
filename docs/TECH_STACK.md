@@ -1,6 +1,6 @@
 # PayGuard-AI technology stack
 
-**Status date: 20 November 2026.** Version ranges below come from the repository manifests. CI versions are noted separately; dependencies are not all pinned to one exact patch release.
+**Status date: 14 December 2026.** Version ranges below come from the repository manifests. CI versions are noted separately; dependencies are not all pinned to one exact patch release.
 
 ## Backend and persistence
 
@@ -61,11 +61,12 @@ The dashboard has overview, cards and transaction views. Its API client currentl
 | pip-audit | Python dependency vulnerability audit | Implemented in CI |
 | npm audit | Dashboard dependency vulnerability audit | Implemented in CI |
 
-The latest verified CI run is [run #44243773973](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/44243773973), on 18 November 2026:
+The latest verified CI run for the current documentation commit is [run #146](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49212063005), on 14 December 2026:
 
-- Python unit/API: 143 passed, 1 warning.
+- Python unit/API: 264 passed, 1 warning.
 - Playwright E2E: 6 passed, 2 warnings.
-- Python and JavaScript dependency audits: passed; no known vulnerabilities reported.
+- Python dependency audit: passed; no known vulnerabilities reported.
+- JavaScript `npm audit`: passed; zero vulnerabilities reported.
 
 Warnings include the Starlette TestClient/httpx deprecation, a pytest fixture deprecation, Node dependency deprecations and GitHub Actions Node-runtime deprecation notices.
 
@@ -84,15 +85,15 @@ Use `requirements.txt` and `dashboard/package-lock.json` as the authoritative de
 No PCI DSS compliance, production payment capability or regulatory certification is claimed.
 
 
-## Target stack additions (planned; not implemented)
+## Remaining stack additions (planned; not implemented)
 
 | Component | Intended use | Status |
 |---|---|---|
-| Scenario schema/model | Typed definitions, steps and assertions | Planned |
-| Scenario runner | Orchestration and run lifecycle | Planned |
-| Structured evidence/report schema | Timeline, assertions and exports | Planned |
-| Durable webhook worker/outbox | Simulated event delivery and retries | Planned |
-| Concurrency harness | Controlled race testing | Planned |
+| Scenario schema/model | Typed definitions, steps and assertions | Implemented |
+| Scenario runner | Orchestration and run lifecycle | Implemented; caller-injected handlers |
+| Structured evidence/report schema | Timeline, assertions and exports | Implemented for persisted evidence and versioned JSON reports |
+| Durable webhook worker/outbox | Simulated event delivery, bounded retries, ordering and signing | Implemented; stale in-progress recovery and automated redrive remain open |
+| Concurrency harness | Barrier-controlled indexed workers, bounded waits and Event-coordinated race staging | Implemented in test suite (`tests/concurrency.py`); test-only, not application runtime code |
 | CLI | Run/list/replay/export scenarios | Planned |
 | Sample merchant integration | End-to-end observable integration target | Planned |
 | Docker Compose | One-command local setup | Planned |
