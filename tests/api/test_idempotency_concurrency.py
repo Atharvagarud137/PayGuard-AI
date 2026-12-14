@@ -333,9 +333,9 @@ def test_concurrent_duplicate_settlements_execute_once(
         first_settled_at = first["settled_at"]
         second_settled_at = second["settled_at"]
         if hasattr(first_settled_at, "isoformat"):
-            first_settled_at = first_settled_at.isoformat()
+            first_settled_at = first_settled_at.isoformat().replace("+00:00", "Z")
         if hasattr(second_settled_at, "isoformat"):
-            second_settled_at = second_settled_at.isoformat()
+            second_settled_at = second_settled_at.isoformat().replace("+00:00", "Z")
         assert first_settled_at == second_settled_at
 
         with Session(test_engine) as db:
