@@ -1,6 +1,6 @@
 # PayGuard-AI test strategy
 
-**Status date: 6 December 2026.**
+**Status date: 14 December 2026.**
 
 ## Testing objective
 
@@ -17,14 +17,14 @@ Validate payment lifecycle correctness, persistence, transaction atomicity, conc
 
 ## Latest verified CI evidence
 
-GitHub Actions [run #121](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47607442531) for Day 17 completed successfully across all three jobs. Run #101 remains the Day 9 report-artifact verification; runs #99 and #100 remain the Day 8 checks; run #80 remains the Day 3 schema evidence.
+GitHub Actions [run #146](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49212063005) for the Day 23 documentation closure completed successfully across all three jobs. The Day 23 implementation itself passed [run #145](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49211869523). Earlier runs remain historical evidence for their respective increments.
 
 | CI job | Result |
 |---|---|
-| Python unit and API | Day 17 run #121: 221 passed, 1 warning |
-| Dashboard Playwright E2E | Day 17 run #121: 6 passed, 2 warnings |
-| Python dependency audit | Passed in run #121 |
-| JavaScript dependency audit | Passed in run #121 |
+| Python unit and API | Day 23 run #146: 264 passed, 1 warning |
+| Dashboard Playwright E2E | Day 23 run #146: 6 passed, 2 warnings |
+| Python dependency audit | Passed in run #146; no known vulnerabilities |
+| JavaScript dependency audit | Passed in run #146; zero npm vulnerabilities |
 
 The run completed all three CI jobs. Warnings remain: Starlette's TestClient/httpx deprecation, pytest fixture deprecation, Node dependency deprecations and GitHub Actions Node-runtime notices.
 
@@ -226,3 +226,8 @@ The tests do not cover HTTP dispatch, receiver behavior, retry scheduling/backof
 The API race tests share a test-only runner that starts indexed workers behind one barrier. Worker count and synchronization timeout are explicit parameters; results are returned in worker-index order. An optional caller-thread callback supports staged race setup using Events. Authorization, capture and refund lifecycle race tests use the shared barrier. Concurrent duplicate idempotency tests pause the first payment operation and coordinate the second key-claim attempt with Events; they no longer poll PostgreSQL lock tables with a fixed sleep interval. The helper is not application runtime code and does not change payment locking or transaction behavior.
 
 Unit coverage validates multi-worker release, stable result ordering, callback timing, invalid worker counts/timeouts and worker exception propagation. PostgreSQL integration tests continue to assert persisted balance, transaction, lifecycle-event, audit and idempotency invariants. All synchronization waits are bounded; a test worker must still use bounded waits for any worker-local operation because Python threads cannot be forcibly terminated safely.
+
+
+## Day 23 CI evidence
+
+The Day 23 implementation CI [run #145](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49211869523) and the documentation closure CI [run #146](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49212063005) both passed all three jobs. Each recorded 264 Python unit/API tests passed (1 warning), 6 dashboard E2E tests passed (2 warnings), and successful Python/JavaScript dependency audits. The shared `tests/concurrency.py` harness uses a barrier to release indexed workers together, bounded waits and an optional caller-thread callback. API tests use it for authorization/capture/refund lifecycle races and Event-coordinated duplicate-idempotency races. The harness is test-only; it does not change production locking or transaction semantics. It replaces fixed-interval PostgreSQL lock polling in the duplicate-request tests.
