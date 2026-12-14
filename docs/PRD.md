@@ -1,6 +1,6 @@
 # PayGuard-AI product requirements
 
-**Status date: 20 November 2026.**
+**Status date: 14 December 2026.**
 
 ## Product overview
 
@@ -21,7 +21,8 @@ It is not a payment processor and does not connect to real card networks, banks,
 | API/unit automation | Implemented | Pytest |
 | Browser automation | Implemented | Playwright Chromium |
 | Security baseline | Implemented | Shared API keys, CORS, safe errors, redaction, request-size/header controls |
-| CI and dependency checks | Implemented | GitHub Actions run #39 passed |
+| CI and dependency checks | Implemented | Latest verified run #146: 264 Python unit/API tests, 6 dashboard E2E tests and dependency audits passed |
+| Controlled concurrency harness | Implemented in test suite | Barrier-controlled indexed workers and Event-coordinated race staging; verified in CI #145/#146 |
 | AI RCA and test generation | Planned | No AI pipeline is implemented |
 | Production deployment / PCI DSS compliance | Not claimed | Significant controls and independent assessment remain outside scope |
 
@@ -157,3 +158,8 @@ Real payments or payment-network integration; real card data; PCI claims; produc
 All features remain planned until implemented and tested. Scenario results must be deterministic where declared, reproducible from recorded metadata, and accompanied by explicit assertions and evidence. AI output, if later introduced, must distinguish observations from hypotheses and remain advisory.
 
 See [30-day roadmap](ROADMAP_30_DAY_RELIABILITY_LAB.md) for daily tasks and gates. README must record significant milestones and CI evidence.
+
+
+## Current milestone status (14 December 2026)
+
+Days 1–23 of the 30-day reliability roadmap are complete. Day 23 delivered a reusable test-only concurrency harness with bounded synchronization, integrated into authorization, capture, refund and duplicate-idempotency race tests. CI run [#146](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49212063005) passed 264 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and both dependency audits. Day 24 remains scheduled for 17 December and focuses on expanded idempotency races; Day 25 remains scheduled for 18 December and focuses on lifecycle races. AI remains deferred.
