@@ -2,7 +2,7 @@
 
 **Plan begins:** 20 November 2026 (Day 1)  
 **Planning window (revised recovery target):** 20 November–23 December 2026  
-**Delivery model:** One meaningful, verified direct commit to `main` per working day. Recovery schedule revised on 12 December 2026 after the webhook milestone slip; quality gates and acceptance criteria are unchanged.  
+**Delivery model:** One meaningful, verified direct commit to `main` per working day. Recovery schedule revised on 12 December 2026 after the webhook milestone slip; Day 23 was subsequently brought forward to 14 December at the user's request. Quality gates and acceptance criteria are unchanged.  
 **Working assumption:** roughly 2–3 hours on weekdays, longer sessions on weekends where practical.
 
 ## Product direction
@@ -62,7 +62,7 @@ Run reproducible payment failure scenarios—including ambiguous outcomes, retry
 | 29 | 22 Dec | UI polish, Docker Compose and deployment | Responsive/accessibility polish, empty/loading/error states, filters and run-history UX; one-command local stack, setup/troubleshooting and Vercel dashboard staging | Fresh-start setup verified; dashboard staging verified if backend is separately reachable; no secrets baked in |
 | 30 | 23 Dec | Release/readiness | Full verification, security review, docs, demo scenarios and public-readiness decision | CI evidence, known limitations, release/no-release decision |
 
-**Recovery buffer:** 15 December is reserved for CI recovery or catch-up if Days 20–22 overrun. Day 23 resumes the daily cadence on 16 December; Day 30 is targeted for 23 December. Dates are targets, not permission to skip acceptance criteria.
+**Schedule update (14 December 2026):** Day 23 was completed two days ahead of its original 16 December target. The original 15–16 December recovery window is now available for CI recovery, preparation or catch-up. Day 24 remains scheduled for 17 December, Day 25 for 18 December, and Day 30 remains targeted for 23 December. Dates are targets, not permission to skip acceptance criteria.
 
 ## LinkedIn milestone tracking (deferred until plan completion)
 
