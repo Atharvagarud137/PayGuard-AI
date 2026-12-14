@@ -8,7 +8,7 @@ PayGuard-AI models a payment lifecycle with FastAPI, PostgreSQL, a React/TypeScr
 
 ## Current status (13 December 2026)
 
-Days 1–22 are implemented and CI-verified; Day 23's controlled concurrency harness is in progress. Day 22 adds deterministic webhook ordering controls and HMAC-SHA256 signing/verification. The final verification gate is [CI run #142](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49079927347): **254 Python unit/API tests passed (1 warning), dashboard E2E passed, and dependency security audit passed**. The webhook ordering/signature implementation and its limitations are recorded below and in the reliability roadmap. CI is the verification evidence; no local test or migration run is claimed for Day 22.
+Days 1–23 are implemented and CI-verified. Day 23's controlled concurrency harness passed [CI run #145](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49211869523): **264 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency security audits passed**. Day 22 adds deterministic webhook ordering controls and HMAC-SHA256 signing/verification. The final verification gate is [CI run #142](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49079927347): **254 Python unit/API tests passed (1 warning), dashboard E2E passed, and dependency security audit passed**. The webhook ordering/signature implementation and its limitations are recorded below and in the reliability roadmap. CI is the verification evidence; no local test or migration run is claimed for Day 22.
 
 | Area | Current state |
 |---|---|
@@ -102,9 +102,13 @@ The one-shot webhook worker now supports persisted, due-time retry scheduling wi
 - CI: [run #142](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49079927347) passed all three required jobs: **254 Python unit/API tests (1 warning), dashboard E2E tests, and dependency security audits**.
 - Limitations: ordering is based on producer-supplied `occurred_at` timestamps, not independently established causal order. A dead-lettered earlier event blocks later events until operational intervention; an automated redrive/recovery workflow is not implemented. HMAC authenticates possession of the shared secret but does not provide payload encryption or replay prevention. No exactly-once delivery guarantee is claimed.
 
-## Day 23 controlled concurrency harness (14 December 2026)
+## Day 23 controlled concurrency harness (14 December 2026; complete)
 
 The API concurrency tests now share a reusable barrier-controlled runner with configurable worker count and bounded synchronization timeouts. Worker functions receive stable indexes, begin only after all workers reach a common start gate, and return results in index order. An optional caller-thread callback coordinates staged race tests with Events. The authorization, capture and refund lifecycle races use this harness; idempotency duplicate-request tests use the same start gate and Event-based overlap coordination instead of polling PostgreSQL lock tables with fixed sleep intervals. Unit tests cover synchronized release, indexed result ordering, callback timing, invalid parameters and worker exception propagation. Existing PostgreSQL integration assertions continue to verify persisted payment invariants. Synthetic test records only; no payment-service runtime behavior was changed.
+
+- Implementation commit: [`da17902`](https://github.com/Atharvagarud137/PayGuard-AI/commit/da179020d13c0bb2c99f098a6567405cdeaad83d).
+- CI: [run #145](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49211869523) passed all three required jobs: **264 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency security audits**. Python audit reported no known vulnerabilities; npm audit reported zero vulnerabilities.
+- Limitations: this is a test-only synchronization utility, not a runtime concurrency controller. Python worker threads cannot be forcibly terminated, so worker-local blocking operations must use their own bounded waits. No production payment behavior or database locking implementation was changed.
 
 ## Payment lifecycle
 
