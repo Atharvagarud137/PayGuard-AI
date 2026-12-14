@@ -1,6 +1,4 @@
-from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
-from threading import Barrier
 from uuid import uuid4
 
 import pytest
@@ -38,6 +36,7 @@ from app.repositories.postgres_transaction_repository import (
     PostgresTransactionRepository,
 )
 from app.services.payment_service import PaymentService
+from tests.concurrency import run_concurrently
 
 
 def test_authorization_rolls_back_all_payment_writes_when_idempotency_fails(
@@ -219,11 +218,9 @@ def test_concurrent_authorizations_cannot_overdraw_one_card(test_engine):
     factory = _session_factory(test_engine)
     card_id = str(uuid4())
     _seed_card(factory, card_id, Decimal("1000.00"))
-    start_together = Barrier(2)
 
     def authorize(_):
         with factory() as db:
-            start_together.wait(timeout=10)
             service = PaymentService(
                 PostgresTransactionRepository(db),
                 PostgresCardRepository(db),
@@ -237,8 +234,11 @@ def test_concurrent_authorizations_cannot_overdraw_one_card(test_engine):
             return transaction.status.value
 
     try:
-        with ThreadPoolExecutor(max_workers=2) as executor:
-            statuses = list(executor.map(authorize, range(2)))
+        statuses = run_concurrently(
+            authorize,
+            worker_count=2,
+            timeout=10,
+        )
 
         assert statuses.count(TransactionStatus.AUTHORIZED.value) == 1
         assert statuses.count(TransactionStatus.DECLINED.value) == 1
@@ -303,11 +303,9 @@ def test_concurrent_captures_apply_only_one_lifecycle_transition(test_engine):
         PostgresTransactionRepository(db).add(transaction)
         db.commit()
 
-    start_together = Barrier(2)
 
     def capture(_):
         with factory() as db:
-            start_together.wait(timeout=10)
             service = PaymentService(
                 PostgresTransactionRepository(db),
                 PostgresCardRepository(db),
@@ -324,8 +322,11 @@ def test_concurrent_captures_apply_only_one_lifecycle_transition(test_engine):
                 return "REJECTED"
 
     try:
-        with ThreadPoolExecutor(max_workers=2) as executor:
-            outcomes = list(executor.map(capture, range(2)))
+        outcomes = run_concurrently(
+            capture,
+            worker_count=2,
+            timeout=10,
+        )
 
         assert outcomes.count("CAPTURED") == 1
         assert outcomes.count("REJECTED") == 1
@@ -390,11 +391,9 @@ def test_concurrent_refunds_cannot_exceed_settled_amount(test_engine):
         PostgresTransactionRepository(db).add(transaction)
         db.commit()
 
-    start_together = Barrier(2)
 
     def refund(_):
         with factory() as db:
-            start_together.wait(timeout=10)
             service = PaymentService(
                 PostgresTransactionRepository(db),
                 PostgresCardRepository(db),
@@ -411,8 +410,11 @@ def test_concurrent_refunds_cannot_exceed_settled_amount(test_engine):
                 return "REJECTED"
 
     try:
-        with ThreadPoolExecutor(max_workers=2) as executor:
-            outcomes = list(executor.map(refund, range(2)))
+        outcomes = run_concurrently(
+            refund,
+            worker_count=2,
+            timeout=10,
+        )
 
         assert outcomes.count(
             TransactionStatus.PARTIALLY_REFUNDED.value

@@ -8,7 +8,7 @@ PayGuard-AI models a payment lifecycle with FastAPI, PostgreSQL, a React/TypeScr
 
 ## Current status (13 December 2026)
 
-Days 1–22 are implemented and CI-verified. Day 22 adds deterministic webhook ordering controls and HMAC-SHA256 signing/verification. The final verification gate is [CI run #142](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49079927347): **254 Python unit/API tests passed (1 warning), dashboard E2E passed, and dependency security audit passed**. The webhook ordering/signature implementation and its limitations are recorded below and in the reliability roadmap. CI is the verification evidence; no local test or migration run is claimed for Day 22.
+Days 1–22 are implemented and CI-verified; Day 23's controlled concurrency harness is in progress. Day 22 adds deterministic webhook ordering controls and HMAC-SHA256 signing/verification. The final verification gate is [CI run #142](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49079927347): **254 Python unit/API tests passed (1 warning), dashboard E2E passed, and dependency security audit passed**. The webhook ordering/signature implementation and its limitations are recorded below and in the reliability roadmap. CI is the verification evidence; no local test or migration run is claimed for Day 22.
 
 | Area | Current state |
 |---|---|
@@ -101,6 +101,10 @@ The one-shot webhook worker now supports persisted, due-time retry scheduling wi
 - Implementation commits: [`1a44411`](https://github.com/Atharvagarud137/PayGuard-AI/commit/1a44411df00ad666961dd57245d23b71f77e2d9a), [`3468fc1`](https://github.com/Atharvagarud137/PayGuard-AI/commit/3468fc17b491fd6481873e8e784fef4f8d0325a6), [`fb8e66b`](https://github.com/Atharvagarud137/PayGuard-AI/commit/fb8e66b00916e6fbdcd29f3b283a61a61c6e1638), [`c5ea719`](https://github.com/Atharvagarud137/PayGuard-AI/commit/c5ea719ed6261104225c27f94206daa8e739fc4e), [`8932df2`](https://github.com/Atharvagarud137/PayGuard-AI/commit/8932df2d8b94b12fa1169ca39428ad242646d14c), and final test correction [`059fba3`](https://github.com/Atharvagarud137/PayGuard-AI/commit/059fba3bf15bf2b5d93135442bd79a68849eec10).
 - CI: [run #142](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49079927347) passed all three required jobs: **254 Python unit/API tests (1 warning), dashboard E2E tests, and dependency security audits**.
 - Limitations: ordering is based on producer-supplied `occurred_at` timestamps, not independently established causal order. A dead-lettered earlier event blocks later events until operational intervention; an automated redrive/recovery workflow is not implemented. HMAC authenticates possession of the shared secret but does not provide payload encryption or replay prevention. No exactly-once delivery guarantee is claimed.
+
+## Day 23 controlled concurrency harness (14 December 2026)
+
+The API concurrency tests now share a reusable barrier-controlled runner with configurable worker count and bounded synchronization timeouts. Worker functions receive stable indexes, begin only after all workers reach a common start gate, and return results in index order. An optional caller-thread callback coordinates staged race tests with Events. The authorization, capture and refund lifecycle races use this harness; idempotency duplicate-request tests use the same start gate and Event-based overlap coordination instead of polling PostgreSQL lock tables with fixed sleep intervals. Unit tests cover synchronized release, indexed result ordering, callback timing, invalid parameters and worker exception propagation. Existing PostgreSQL integration assertions continue to verify persisted payment invariants. Synthetic test records only; no payment-service runtime behavior was changed.
 
 ## Payment lifecycle
 

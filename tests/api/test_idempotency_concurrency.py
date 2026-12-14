@@ -1,11 +1,8 @@
-from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
-from threading import Event
-from time import monotonic, sleep
+from threading import Event, Lock
 from uuid import uuid4
 
-import pytest
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.database_models import (
@@ -35,6 +32,10 @@ from app.repositories.postgres_transaction_repository import (
     PostgresTransactionRepository,
 )
 from app.services.payment_service import PaymentService
+from app.repositories.postgres_idempotency_repository import (
+    PostgresIdempotencyRepository,
+)
+from tests.concurrency import run_concurrently
 
 
 def _seed_payment_state(engine, stage: str) -> tuple[str, str | None]:
@@ -80,41 +81,21 @@ def _seed_payment_state(engine, stage: str) -> tuple[str, str | None]:
     return card_id, transaction_id
 
 
-def _wait_for_advisory_lock(engine, timeout: float = 10.0) -> None:
-    deadline = monotonic() + timeout
-    statement = text(
-        """
-        SELECT count(*)
-        FROM pg_locks
-        WHERE locktype = 'advisory'
-          AND granted = false
-        """
-    )
-
-    with Session(engine) as db:
-        while monotonic() < deadline:
-            waiting = db.execute(statement).scalar_one()
-            if waiting:
-                return
-            sleep(0.02)
-
-    raise AssertionError(
-        "The duplicate request did not wait on the PostgreSQL "
-        "idempotency advisory lock."
-    )
-
-
 def _run_concurrent_duplicate_requests(
         engine,
         monkeypatch,
         *,
         service_method: str,
         request_factory,
-        idempotency_key: str,
 ):
     first_operation_entered = Event()
+    second_claim_attempting = Event()
     release_first_operation = Event()
+    claim_counter_lock = Lock()
+    claim_count = 0
+
     original_method = getattr(PaymentService, service_method)
+    original_claim = PostgresIdempotencyRepository.claim
 
     def pause_first_operation(self, *args, **kwargs):
         first_operation_entered.set()
@@ -122,13 +103,19 @@ def _run_concurrent_duplicate_requests(
             raise TimeoutError("Timed out waiting to release first request")
         return original_method(self, *args, **kwargs)
 
-    monkeypatch.setattr(
-        PaymentService,
-        service_method,
-        pause_first_operation,
-    )
+    def observe_claim(self, key):
+        nonlocal claim_count
+        with claim_counter_lock:
+            claim_count += 1
+            current_claim = claim_count
+        if current_claim == 2:
+            second_claim_attempting.set()
+        return original_claim(self, key)
 
-    def send_request():
+    monkeypatch.setattr(PaymentService, service_method, pause_first_operation)
+    monkeypatch.setattr(PostgresIdempotencyRepository, "claim", observe_claim)
+
+    def send_request(_worker_index):
         with Session(
                 engine,
                 autoflush=False,
@@ -136,26 +123,24 @@ def _run_concurrent_duplicate_requests(
         ) as db:
             return request_factory(db)
 
-    with ThreadPoolExecutor(max_workers=2) as executor:
-        first = executor.submit(send_request)
-        second = None
-
+    def release_after_overlap_is_established():
         try:
             assert first_operation_entered.wait(timeout=10), (
                 "The first request did not reach the payment operation."
             )
-
-            second = executor.submit(send_request)
-            _wait_for_advisory_lock(engine)
+            assert second_claim_attempting.wait(timeout=10), (
+                "The second request did not attempt the same idempotency key "
+                "while the first operation was paused."
+            )
         finally:
-            # Always release the first transaction before the executor waits
-            # for worker shutdown, including when the lock assertion fails.
             release_first_operation.set()
 
-        first_result = first.result(timeout=20)
-        assert second is not None
-        second_result = second.result(timeout=20)
-        return first_result, second_result
+    return run_concurrently(
+        send_request,
+        worker_count=2,
+        timeout=20,
+        after_start=release_after_overlap_is_established,
+    )
 
 def _cleanup_payment_state(engine, card_id: str, key: str) -> None:
     with Session(engine) as db:
@@ -230,7 +215,6 @@ def test_concurrent_duplicate_authorizations_execute_once(
             monkeypatch,
             service_method="authorize",
             request_factory=request_factory,
-            idempotency_key=key,
         )
 
         assert first["transaction_id"] == second["transaction_id"]
@@ -286,7 +270,6 @@ def test_concurrent_duplicate_captures_execute_once(
             monkeypatch,
             service_method="capture",
             request_factory=request_factory,
-            idempotency_key=key,
         )
 
         assert first["transaction_id"] == second["transaction_id"]
@@ -342,7 +325,6 @@ def test_concurrent_duplicate_settlements_execute_once(
             monkeypatch,
             service_method="settle",
             request_factory=request_factory,
-            idempotency_key=key,
         )
 
         assert first["transaction_id"] == second["transaction_id"]
@@ -402,7 +384,6 @@ def test_concurrent_duplicate_refunds_execute_once(
             monkeypatch,
             service_method="refund",
             request_factory=request_factory,
-            idempotency_key=key,
         )
 
         assert first["transaction_id"] == second["transaction_id"]

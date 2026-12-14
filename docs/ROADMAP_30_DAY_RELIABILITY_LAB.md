@@ -53,7 +53,7 @@ Run reproducible payment failure scenarios—including ambiguous outcomes, retry
 | 20 | 12 Dec | Retry policy | Bounded exponential backoff, due-time retry selection, maximum total attempts and dead-letter transition | Complete; CI run [#131](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/48978816951) passed 245 Python unit/API tests, 6 dashboard E2E tests and dependency audits |
 | 21 | 13 Dec | Webhook fault scenarios | Duplicate, delayed and failed delivery controls | Deterministic webhook scenario tests |
 | 22 | 14 Dec | Ordering/signature | Out-of-order delivery and synthetic signing/verification | **Complete:** ordering, signature and blocking tests; CI run [#142](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49079927347) passed all required jobs |
-| 23 | 16 Dec | Concurrency harness | Barrier-controlled parallel execution and parameters | Harness reproducible without timing guesses |
+| 23 | 14 Dec (brought forward from 16 Dec) | Concurrency harness | Barrier-controlled parallel execution and parameters | **Implementation committed; CI verification pending.** Reusable indexed worker harness, bounded timeouts, Event-coordinated duplicate-request races and unit coverage |
 | 24 | 17 Dec | Idempotency races | Concurrent duplicate/conflicting-key scenario tests | Invariant assertions, evidence timeline |
 | 25 | 18 Dec | Lifecycle races | Capture/refund races and invariant validation | Amount/state invariants hold in tested cases |
 | 26 | 19 Dec | Evidence/report improvements and dashboard foundation | Failure classification, run summary, reproduction metadata, dashboard overview and report presentation | Reports explain assertion failures using facts; dashboard summarizes recent runs, statuses and evidence clearly |

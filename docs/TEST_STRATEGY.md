@@ -219,3 +219,10 @@ The webhook unit suite validates the typed/versioned event envelope, JSON-object
 PostgreSQL integration tests verify event/delivery persistence, one delivery per event/destination, and least-privilege runtime access: event rows are read/insert only; delivery state columns are selectively updatable; deletes and broad table updates are denied. Migration `009_webhook_event_model` is applied in CI before tests. CI run [#121](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47607442531) passed all three jobs: 221 Python unit/API tests (1 warning), 6 browser E2E tests (2 warnings) and dependency audits. No local tests or migration execution were performed.
 
 The tests do not cover HTTP dispatch, receiver behavior, retry scheduling/backoff, signing, duplicate delivery handling or outbox atomicity; those are later roadmap increments.
+
+
+## Day 23 controlled concurrency harness
+
+The API race tests share a test-only runner that starts indexed workers behind one barrier. Worker count and synchronization timeout are explicit parameters; results are returned in worker-index order. An optional caller-thread callback supports staged race setup using Events. Authorization, capture and refund lifecycle race tests use the shared barrier. Concurrent duplicate idempotency tests pause the first payment operation and coordinate the second key-claim attempt with Events; they no longer poll PostgreSQL lock tables with a fixed sleep interval. The helper is not application runtime code and does not change payment locking or transaction behavior.
+
+Unit coverage validates multi-worker release, stable result ordering, callback timing, invalid worker counts/timeouts and worker exception propagation. PostgreSQL integration tests continue to assert persisted balance, transaction, lifecycle-event, audit and idempotency invariants. All synchronization waits are bounded; a test worker must still use bounded waits for any worker-local operation because Python threads cannot be forcibly terminated safely.
