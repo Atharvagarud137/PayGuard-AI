@@ -330,10 +330,13 @@ def test_concurrent_duplicate_settlements_execute_once(
         assert first["transaction_id"] == second["transaction_id"]
         first_status = getattr(first["status"], "value", first["status"])
         assert first_status == second["status"]
-        assert (
-            first["settled_at"].isoformat().replace("+00:00", "Z")
-            == second["settled_at"]
-        )
+        first_settled_at = first["settled_at"]
+        second_settled_at = second["settled_at"]
+        if hasattr(first_settled_at, "isoformat"):
+            first_settled_at = first_settled_at.isoformat()
+        if hasattr(second_settled_at, "isoformat"):
+            second_settled_at = second_settled_at.isoformat()
+        assert first_settled_at == second_settled_at
 
         with Session(test_engine) as db:
             transaction = db.get(TransactionDB, transaction_id)
