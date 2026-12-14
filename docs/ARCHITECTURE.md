@@ -1,6 +1,6 @@
 # PayGuard-AI architecture
 
-**Status date: 6 December 2026.** This document reflects the current PostgreSQL implementation and the Day 2 least-privilege database role split. AI workflows, production deployment hardening and distributed operations remain future work.
+**Status date: 14 December 2026.** This document reflects the current PostgreSQL implementation, least-privilege database role split, scenario/evidence subsystem, webhook outbox/worker/retry/ordering/signature controls, and Day 23 test-only concurrency harness. AI workflows, production deployment hardening and distributed operations remain future work.
 
 ## System boundary
 
@@ -154,7 +154,7 @@ Scenario Definition -> Scenario Runner -> Execution Engine
                             Future advisory AI analysis
 ```
 
-### Planned boundaries
+### Scenario-lab boundaries
 - **Scenario schema:** typed, validated definitions; no arbitrary user code execution.
 - **Runner:** orchestration, lifecycle and recorded execution metadata.
 - **Execution engine:** deterministic step execution and controlled synchronization.
@@ -162,12 +162,12 @@ Scenario Definition -> Scenario Runner -> Execution Engine
 - **Assertion engine:** deterministic assertions against observable results and evidence.
 - **Evidence:** run ID, scenario/version, step sequence, timestamps, request/operation identifiers, observed state, assertion outcomes and sanitized metadata.
 - **Webhook subsystem:** durable event/outbox record and worker, delivery attempt tracking, bounded retries and dead-letter state.
-- **Concurrency harness:** barrier-controlled concurrent operations and invariant checks.
+- **Concurrency harness:** implemented as a test-only barrier-controlled indexed worker runner with bounded synchronization and Event-coordinated staged races. It is used by API tests for authorization, capture, refund and duplicate-idempotency races; it does not alter production payment locking or transaction behavior.
 - **Reports/replay:** machine-readable result format, reproduction metadata and export.
 - **AI:** future advisory consumer of structured evidence; no direct control of payment mutations or runner execution.
 
-### Planned persistence and consistency considerations
-Scenario definition/version, run state, step results, assertions and evidence need explicit retention and migration design. Payment state changes and corresponding simulated webhook/outbox events should commit atomically. Workers must tolerate retries and duplicate execution through durable job state and idempotent handling. These designs are not implemented yet and will be validated in incremental ADRs/tests.
+### Persistence and consistency considerations
+Scenario definitions/versions, run state, step results, assertions, timelines and report artifacts are persisted through PostgreSQL migrations and repositories. Payment state changes and corresponding simulated webhook/outbox events commit atomically for supported mutation paths. Webhook delivery uses durable state, bounded retries, ordering controls and HMAC signatures. Stale in-progress delivery recovery and automated replay/redrive remain future work.
 
 ### Design constraints
 Keep a modular monolith; do not introduce microservices, Kubernetes or a distributed broker without demonstrated need. Keep synthetic data. Do not claim universal exactly-once processing. Record reproducibility parameters and distinguish deterministic from nondeterministic inputs.
@@ -211,3 +211,8 @@ PostgreSQL migration `009_webhook_event_model` creates `webhook_events` and `web
 Delivery states are `pending`, `in_progress`, `delivered`, `retryable` and `dead_letter`. The typed domain record validates allowed transitions and increments the attempt count on entry to `in_progress`. This is a model-level transition contract; persistence orchestration and worker execution are later increments.
 
 **Not implemented on Day 17:** transactional outbox integration with payment writes, delivery worker, HTTP receiver, retry/backoff scheduling, endpoint configuration, signing, replay or webhook routes. Day 18 introduces the atomic outbox. CI run [#121](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/47607442531) passed all three jobs: 221 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), dependency audits passed. Local tests and migration execution were not performed.
+
+
+## Day 23 concurrency verification update (14 December 2026)
+
+The test suite now uses `tests/concurrency.py` as a reusable, test-only barrier-controlled runner. It starts indexed workers behind a shared gate, enforces bounded synchronization/result waits, returns results in worker-index order and supports an optional caller-thread callback for Event-coordinated race staging. Authorization, capture and refund lifecycle races plus concurrent duplicate idempotency requests use the harness. It does not change production transaction boundaries, row locks or advisory-lock semantics. Implementation CI [#145](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49211869523) passed 264 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings) and dependency audits. Documentation commit CI [#146](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49212063005) passed the same gates.
