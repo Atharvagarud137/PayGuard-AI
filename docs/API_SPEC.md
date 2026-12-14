@@ -1,6 +1,6 @@
 # API_SPEC.md — PayGuard AI Mock Payment Gateway
 
-**Reviewed: 20 November 2026.** This API contract is descriptive; runtime-generated OpenAPI in development/test is authoritative. Database migrations run under a dedicated migration role; API execution uses the restricted runtime role.
+**Reviewed: 14 December 2026.** This API contract is descriptive; runtime-generated OpenAPI in development/test is authoritative. Database migrations run under a dedicated migration role; API execution uses the restricted runtime role.
 
 ## Purpose
 
@@ -1463,3 +1463,8 @@ Day 9 verification: CI run [#101](https://github.com/Atharvagarud137/PayGuard-AI
 - The replay run contains `replay_of_run_id` and is bound to the source run's exact frozen scenario snapshot and digest. Replay lineage is stored on the run record and surfaced in run evidence/report metadata.
 - Unknown source runs return 404. Sources without terminal persisted evidence return 409.
 - This endpoint creates metadata only. It does not invoke payment handlers. The caller executes the pending replay record with injected handlers using the deterministic replay helper, then submits terminal evidence through the existing evidence endpoint. CI #105 passed all three jobs (196 Python/unit/API tests, 6 E2E tests, dependency audits). No local tests were run.
+
+
+## Reliability implementation note (14 December 2026)
+
+The API's existing payment mutation transaction boundaries, PostgreSQL row locks and idempotency-key advisory locking are covered by PostgreSQL integration tests. The Day 23 concurrency harness is test-only and does not add an API endpoint or change request/response contracts. CI run [#146](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49212063005) passed 264 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings) and dependency audits. This document remains a descriptive contract; runtime OpenAPI is authoritative for exact endpoint schemas.
