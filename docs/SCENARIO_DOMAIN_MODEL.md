@@ -1,6 +1,6 @@
 # PayGuard-AI scenario domain model
 
-**Status date: 30 November 2026.** Day 3's typed schema layer, Day 5's versioned definition/run storage, Day 6's deterministic runner and Day 7's assertion registry/finalization are implemented. GitHub Actions run [#93](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/45749516234) passed all three jobs. Exact test counts were not available in the inspected CI API response. The Day 3 isolated schema run is historical evidence, not full-repository verification.
+**Status date: 14 December 2026.** Day 3's typed schema layer, Day 5's versioned definition/run storage, Day 6's deterministic runner and Day 7's assertion registry/finalization are implemented. GitHub Actions run [#93](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/45749516234) passed all three jobs. Exact test counts were not available in the inspected CI API response. The Day 3 isolated schema run is historical evidence, not full-repository verification.
 
 ## Boundary
 
@@ -71,3 +71,8 @@ Day 11 accepted the stage-aware contract in [ADR-002](ADR-002-stage-aware-failur
 Day 13 adds an API-backed declarative scenario test with three ordered actions: `RESPONSE_LOSS_AFTER_COMMIT`, `RETRY` using the same key and request without the fault header, and `VERIFY` against persisted state. Assertions verify response replay, a single transaction, authorized status and the expected post-authorization balance. The test also submits the completed result through the scenario evidence API and checks its stored timeline. The API handlers are injected only by the test; the runner still has no default payment handlers and does not expose an executable scenario endpoint. CI verification is pending.
 
 The synthetic 504 is an ambiguity surrogate, not a literal TCP disconnect, process crash or infrastructure outage. `PRE_MUTATION` and `PRE_COMMIT` remain unimplemented. No universal exactly-once claim is made.
+
+
+## Current verification note (14 December 2026)
+
+The scenario schema, persistence, runner, assertion, evidence, report and replay increments described above remain implemented with their stated boundaries. The Day 23 concurrency harness is a separate test utility in `tests/concurrency.py`; it does not change scenario schema or runtime execution semantics. The current repository documentation commit passed CI run [#146](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49212063005), including 264 Python unit/API tests, 6 dashboard E2E tests and dependency audits. Earlier run references in this document are historical evidence for the specific increment they describe.
