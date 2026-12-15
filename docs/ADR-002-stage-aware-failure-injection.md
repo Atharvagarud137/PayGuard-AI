@@ -82,4 +82,4 @@ The repository audit completed the two stages originally deferred after Day 12:
 - `POST_COMMIT_RESPONSE_LOSS` remains after the successful commit and still requires a non-empty idempotency key.
 - All three stages are authorization-only, allowlisted, rejected for other operations and disabled outside development/test.
 
-PostgreSQL API tests assert unchanged card balance and no committed transaction, idempotency record, audit event or webhook event for both rollback stages. The next CI run is the verification gate for this follow-up.
+PostgreSQL API tests assert unchanged card balance and no committed transaction, idempotency record, audit event or webhook event for both rollback stages. GitHub Actions [run #164](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49458469378) verified all three stages and the rollback invariants; the Python/API suite passed 275 tests.

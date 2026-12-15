@@ -14,7 +14,7 @@ The schema module itself does not execute actions or invoke payment APIs. Scenar
 - **ScenarioStepDefinition:** stable step ID, one of the declared actions, inert scalar parameters and dependencies on earlier steps.
 - **ScenarioAssertionDefinition:** stable assertion ID, one of the declared assertion kinds, typed expected value and optional target step.
 
-Actions currently represented in the schema are `authorize`, `capture`, `settle`, `refund`, `response_loss_after_commit`, `retry` and `verify`. Assertion kinds are `step_status`, `transaction_status`, `idempotency_replay`, `transaction_count`, `amount_invariant` and `audit_integrity`. These enum values are accepted action identifiers. The Day 6 runner dispatches only to handlers explicitly injected by its caller; the enum does not grant default implementations or permit arbitrary code.
+Actions currently represented in the schema are `authorize`, `capture`, `settle`, `refund`, `response_loss_after_commit`, `retry` and `verify`. Assertion kinds are `step_status`, `transaction_status`, `idempotency_replay`, `transaction_count`, `amount_invariant` and `audit_integrity`. These enum values are accepted action identifiers. The Day 6 runner dispatches only to handlers explicitly injected by its caller; the enum does not grant default implementations or permit arbitrary code. Payment mutation and response-loss steps validate their required/allowed parameter fields, non-empty identifiers and positive finite Decimal amounts with at most two fractional places.
 
 ## Run/result schemas
 

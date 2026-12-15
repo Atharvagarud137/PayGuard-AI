@@ -15,18 +15,19 @@ Validate payment lifecycle correctness, persistence, transaction atomicity, conc
 | Browser E2E | `tests/e2e` | Dashboard rendering, cards, transactions and lifecycle inspection |
 | Dependency audit | GitHub Actions | Python and JavaScript dependency vulnerability checks |
 
-## Latest verified pre-audit CI evidence
+## Latest verified implementation CI evidence
 
-GitHub Actions [run #163](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49456637912) completed successfully on the then-current `main` commit across all three jobs.
+GitHub Actions [run #164](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49458469378) completed successfully on the repository-wide audit implementation commit across all three jobs.
 
-| CI job | Result |
+| CI check | Result |
 |---|---|
-| Python unit and API | 265 passed, 1 warning |
+| Python unit and API | 275 passed, 1 warning |
 | Dashboard Playwright E2E | 6 passed, 2 warnings |
+| Dashboard Oxlint | 0 warnings, 0 errors |
 | Python dependency audit | Passed; no known vulnerabilities |
 | JavaScript dependency audit | Passed; zero npm vulnerabilities |
 
-The repository audit adds scenario action-parameter contract tests, authorization PRE_MUTATION/PRE_COMMIT rollback tests, and an Oxlint CI step. Those additions must pass the next full workflow before being considered verified. Historical failed runs are retained as immutable GitHub records; corrected commits have later successful runs and are tracked in the roadmap audit.
+The Python suite includes action-specific scenario contract tests and PostgreSQL rollback tests for authorization PRE_MUTATION and PRE_COMMIT stages. The E2E job also builds the dashboard and applies migrations/least-privilege grants. Remaining warnings are non-blocking Starlette/httpx and pytest fixture deprecations plus transitive Node dependency deprecations. The GitHub Actions Node 20 runtime warning was removed by upgrading to Node 24-compatible actions.
 
 ## Runtime privilege-boundary tests
 

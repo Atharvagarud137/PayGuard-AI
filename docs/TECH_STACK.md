@@ -61,14 +61,15 @@ The dashboard has overview, cards and transaction views. Its API client currentl
 | pip-audit | Python dependency vulnerability audit | Implemented in CI |
 | npm audit | Dashboard dependency vulnerability audit | Implemented in CI |
 
-The latest verified pre-audit CI baseline is [run #163](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49456637912), on 15 December 2026:
+The latest verified implementation run is [run #164](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49458469378), on 15 December 2026:
 
-- Python unit/API: 265 passed, 1 warning.
+- Python unit/API: 275 passed, 1 warning.
 - Playwright E2E: 6 passed, 2 warnings.
+- Dashboard Oxlint: 0 warnings and 0 errors.
 - Python dependency audit: passed; no known vulnerabilities reported.
 - JavaScript `npm audit`: passed; zero vulnerabilities reported.
 
-Warnings include the Starlette TestClient/httpx deprecation, a pytest fixture deprecation and transitive Node dependency deprecations. The subsequent CI maintenance update moves the workflow actions to Node 24-compatible releases.
+Remaining non-blocking warnings are the Starlette TestClient/httpx deprecation, a pytest fixture deprecation and transitive Node dependency deprecations. The workflow actions now use Node 24-compatible releases; the previous GitHub Actions Node 20 runtime warning is gone.
 
 ## Not currently implemented
 
