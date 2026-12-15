@@ -2,6 +2,7 @@ from decimal import Decimal
 from threading import Event, Lock
 from uuid import uuid4
 
+from fastapi import HTTPException
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
@@ -418,4 +419,107 @@ def test_concurrent_duplicate_refunds_execute_once(
             key,
         )
     finally:
+        _cleanup_payment_state(test_engine, card_id, key)
+
+
+def test_concurrent_conflicting_refunds_allow_only_one_request(
+        test_engine,
+        monkeypatch,
+):
+    card_id, transaction_id = _seed_payment_state(test_engine, "refund")
+    key = f"concurrent-conflicting-refund-{uuid4()}"
+    first_operation_entered = Event()
+    second_claim_attempting = Event()
+    release_first_operation = Event()
+    claim_counter_lock = Lock()
+    claim_count = 0
+
+    original_refund = PaymentService.refund
+    original_claim = PostgresIdempotencyRepository.claim
+
+    def pause_first_refund(self, *args, **kwargs):
+        first_operation_entered.set()
+        if not release_first_operation.wait(timeout=15):
+            raise TimeoutError("Timed out waiting to release first refund")
+        return original_refund(self, *args, **kwargs)
+
+    def observe_claim(self, idempotency_key):
+        nonlocal claim_count
+        with claim_counter_lock:
+            claim_count += 1
+            if claim_count == 2:
+                second_claim_attempting.set()
+        return original_claim(self, idempotency_key)
+
+    monkeypatch.setattr(PaymentService, "refund", pause_first_refund)
+    monkeypatch.setattr(
+        PostgresIdempotencyRepository, "claim", observe_claim
+    )
+
+    def send_request(worker_index):
+        amount = Decimal("100.00") if worker_index == 0 else Decimal("200.00")
+        with Session(
+                test_engine,
+                autoflush=False,
+                expire_on_commit=False,
+        ) as db:
+            try:
+                response = refund_transaction(
+                    transaction_id=transaction_id,
+                    request=RefundRequest(refund_amount=amount),
+                    x_simulate_failure=None,
+                    idempotency_key=key,
+                    correlation_id=None,
+                    db=db,
+                )
+                return {"status_code": 200, "amount": amount, "body": response}
+            except HTTPException as exc:
+                return {"status_code": exc.status_code, "detail": exc.detail}
+
+    def release_after_conflict_is_contending():
+        try:
+            assert first_operation_entered.wait(timeout=10), (
+                "The first refund did not reach the payment operation."
+            )
+            assert second_claim_attempting.wait(timeout=10), (
+                "The conflicting request did not contend for the same key."
+            )
+        finally:
+            release_first_operation.set()
+
+    try:
+        first, second = run_concurrently(
+            send_request,
+            worker_count=2,
+            timeout=20,
+            after_start=release_after_conflict_is_contending,
+        )
+        outcomes = [first, second]
+        successful = [item for item in outcomes if item["status_code"] == 200]
+        conflicts = [item for item in outcomes if item["status_code"] == 409]
+
+        assert len(successful) == 1
+        assert len(conflicts) == 1
+        assert conflicts[0]["detail"] == (
+            "Idempotency-Key has already been used for a different request"
+        )
+
+        with Session(test_engine) as db:
+            transaction = db.get(TransactionDB, transaction_id)
+            refund_events = db.scalar(
+                select(func.count())
+                .select_from(TransactionEventDB)
+                .where(
+                    TransactionEventDB.transaction_id == transaction_id,
+                    TransactionEventDB.status == "PARTIALLY_REFUNDED",
+                )
+            )
+
+        assert transaction is not None
+        assert transaction.status == "PARTIALLY_REFUNDED"
+        assert transaction.refunded_amount == successful[0]["amount"]
+        assert refund_events == 1
+        _assert_one_replay_record_and_audit(test_engine, transaction_id, key)
+    finally:
+        release_first_operation.set()
         _cleanup_payment_state(test_engine, card_id, key)
