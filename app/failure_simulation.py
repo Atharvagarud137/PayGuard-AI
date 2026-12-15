@@ -7,7 +7,10 @@ LEGACY_FAILURES = {
     "INVALID_RESPONSE": (500, "Simulated invalid response"),
 }
 
+PRE_MUTATION = "PRE_MUTATION"
+PRE_COMMIT = "PRE_COMMIT"
 POST_COMMIT_RESPONSE_LOSS = "POST_COMMIT_RESPONSE_LOSS"
+_AUTHORIZATION_STAGES = frozenset({PRE_MUTATION, PRE_COMMIT, POST_COMMIT_RESPONSE_LOSS})
 
 
 def validate_simulated_failure(
@@ -16,10 +19,10 @@ def validate_simulated_failure(
         enabled: bool,
         operation: str,
         idempotency_key: str | None,
-) -> bool:
-    """Validate a fixed failure value; return True for deferred post-commit loss."""
+) -> str | None:
+    """Validate a fixed fault value and return its authorization stage, if any."""
     if value is None or not value.strip():
-        return False
+        return None
 
     if not enabled:
         raise HTTPException(
@@ -32,16 +35,15 @@ def validate_simulated_failure(
         status_code, detail = LEGACY_FAILURES[failure]
         raise HTTPException(status_code=status_code, detail=detail)
 
-    if failure == POST_COMMIT_RESPONSE_LOSS:
+    if failure in _AUTHORIZATION_STAGES:
         if operation != "authorize":
             raise HTTPException(
                 status_code=422,
-                detail=(
-                    "POST_COMMIT_RESPONSE_LOSS is supported only for "
-                    "authorization"
-                ),
+                detail=f"{failure} is supported only for authorization",
             )
-        if not idempotency_key or not idempotency_key.strip():
+        if failure == POST_COMMIT_RESPONSE_LOSS and (
+            not idempotency_key or not idempotency_key.strip()
+        ):
             raise HTTPException(
                 status_code=422,
                 detail=(
@@ -49,7 +51,7 @@ def validate_simulated_failure(
                     "Idempotency-Key"
                 ),
             )
-        return True
+        return failure
 
     raise HTTPException(
         status_code=422,

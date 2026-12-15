@@ -299,8 +299,8 @@ def check_simulated_failure(
         *,
         operation: str = "unknown",
         idempotency_key: Optional[str] = None,
-) -> bool:
-    """Validate a requested fault and return True for deferred post-commit loss."""
+) -> Optional[str]:
+    """Validate a requested fault and return its supported authorization stage."""
     return validate_simulated_failure(
         x_simulate_failure,
         enabled=(
@@ -552,7 +552,7 @@ def authorize_transaction(
 ) -> dict:
     """Authorize a payment against an active card."""
     correlation_id = get_correlation_id(correlation_id)
-    post_commit_response_loss = check_simulated_failure(
+    failure_stage = check_simulated_failure(
         x_simulate_failure,
         operation="authorize",
         idempotency_key=idempotency_key,
@@ -575,6 +575,12 @@ def authorize_transaction(
         if existing_response is not None:
             db.rollback()
             return existing_response
+
+        if failure_stage == "PRE_MUTATION":
+            raise HTTPException(
+                status_code=504,
+                detail="Simulated failure before authorization mutation",
+            )
 
         transaction = payment_service.authorize(
             card_id=request.card_id,
@@ -626,8 +632,14 @@ def authorize_transaction(
             response,
             idempotency_repository,
         )
+        if failure_stage == "PRE_COMMIT":
+            raise HTTPException(
+                status_code=500,
+                detail="Simulated failure before authorization commit",
+            )
+
         db.commit()
-        if post_commit_response_loss:
+        if failure_stage == "POST_COMMIT_RESPONSE_LOSS":
             raise HTTPException(
                 status_code=504,
                 detail="Simulated response loss after authorization commit",

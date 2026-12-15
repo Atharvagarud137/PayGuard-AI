@@ -1,6 +1,6 @@
 # PayGuard-AI test strategy
 
-**Status date: 14 December 2026.**
+**Status date: 15 December 2026.**
 
 ## Testing objective
 
@@ -15,18 +15,18 @@ Validate payment lifecycle correctness, persistence, transaction atomicity, conc
 | Browser E2E | `tests/e2e` | Dashboard rendering, cards, transactions and lifecycle inspection |
 | Dependency audit | GitHub Actions | Python and JavaScript dependency vulnerability checks |
 
-## Latest verified CI evidence
+## Latest verified pre-audit CI evidence
 
-GitHub Actions [run #146](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49212063005) for the Day 23 documentation closure completed successfully across all three jobs. The Day 23 implementation itself passed [run #145](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49211869523). Earlier runs remain historical evidence for their respective increments.
+GitHub Actions [run #163](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49456637912) completed successfully on the then-current `main` commit across all three jobs.
 
 | CI job | Result |
 |---|---|
-| Python unit and API | Day 23 run #146: 264 passed, 1 warning |
-| Dashboard Playwright E2E | Day 23 run #146: 6 passed, 2 warnings |
-| Python dependency audit | Passed in run #146; no known vulnerabilities |
-| JavaScript dependency audit | Passed in run #146; zero npm vulnerabilities |
+| Python unit and API | 265 passed, 1 warning |
+| Dashboard Playwright E2E | 6 passed, 2 warnings |
+| Python dependency audit | Passed; no known vulnerabilities |
+| JavaScript dependency audit | Passed; zero npm vulnerabilities |
 
-The run completed all three CI jobs. Warnings remain: Starlette's TestClient/httpx deprecation, pytest fixture deprecation, Node dependency deprecations and GitHub Actions Node-runtime notices.
+The repository audit adds scenario action-parameter contract tests, authorization PRE_MUTATION/PRE_COMMIT rollback tests, and an Oxlint CI step. Those additions must pass the next full workflow before being considered verified. Historical failed runs are retained as immutable GitHub records; corrected commits have later successful runs and are tracked in the roadmap audit.
 
 ## Runtime privilege-boundary tests
 

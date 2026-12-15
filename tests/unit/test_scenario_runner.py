@@ -31,8 +31,8 @@ def test_order_and_context():
 
 def test_missing_handler_fails_and_skips_dependency():
     result=ScenarioRunner({},clock=lambda:NOW).run(scenario([
-        ScenarioStepDefinition(step_id="first",action=ScenarioAction.AUTHORIZE),
-        ScenarioStepDefinition(step_id="second",action=ScenarioAction.CAPTURE,depends_on=["first"]),
+        ScenarioStepDefinition(step_id="first",action=ScenarioAction.AUTHORIZE,parameters={"card_id":"synthetic-card","amount":Decimal("1.00"),"merchant_id":"synthetic-merchant"}),
+        ScenarioStepDefinition(step_id="second",action=ScenarioAction.CAPTURE,parameters={"transaction_id":"synthetic-transaction","capture_amount":Decimal("1.00")},depends_on=["first"]),
     ]))
     assert result.step_results[0].status==ScenarioStepStatus.FAILED
     assert result.step_results[1].status==ScenarioStepStatus.SKIPPED
@@ -45,7 +45,7 @@ def test_failure_skips_dependents_but_independent_step_runs():
     },clock=lambda:NOW).run(scenario([
         ScenarioStepDefinition(step_id="first",action=ScenarioAction.VERIFY),
         ScenarioStepDefinition(step_id="dependent",action=ScenarioAction.RETRY,depends_on=["first"]),
-        ScenarioStepDefinition(step_id="independent",action=ScenarioAction.SETTLE),
+        ScenarioStepDefinition(step_id="independent",action=ScenarioAction.SETTLE,parameters={"transaction_id":"synthetic-transaction"}),
     ]))
     assert result.step_results[0].status==ScenarioStepStatus.FAILED
     assert result.step_results[0].error=="RuntimeError: step handler failed"

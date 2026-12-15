@@ -1,6 +1,6 @@
 # PayGuard-AI product requirements
 
-**Status date: 14 December 2026.**
+**Status date: 15 December 2026.**
 
 ## Product overview
 
@@ -21,7 +21,7 @@ It is not a payment processor and does not connect to real card networks, banks,
 | API/unit automation | Implemented | Pytest |
 | Browser automation | Implemented | Playwright Chromium |
 | Security baseline | Implemented | Shared API keys, CORS, safe errors, redaction, request-size/header controls |
-| CI and dependency checks | Implemented | Latest verified run #146: 264 Python unit/API tests, 6 dashboard E2E tests and dependency audits passed |
+| CI and dependency checks | Implemented | Latest verified pre-audit run #163: 265 Python unit/API tests, 6 dashboard E2E tests and dependency audits passed |
 | Controlled concurrency harness | Implemented in test suite | Barrier-controlled indexed workers and Event-coordinated race staging; verified in CI #145/#146 |
 | AI RCA and test generation | Planned | No AI pipeline is implemented |
 | Production deployment / PCI DSS compliance | Not claimed | Significant controls and independent assessment remain outside scope |

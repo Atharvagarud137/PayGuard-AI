@@ -1,6 +1,6 @@
 # PayGuard-AI technology stack
 
-**Status date: 14 December 2026.** Version ranges below come from the repository manifests. CI versions are noted separately; dependencies are not all pinned to one exact patch release.
+**Status date: 15 December 2026.** Version ranges below come from the repository manifests. CI versions are noted separately; dependencies are not all pinned to one exact patch release.
 
 ## Backend and persistence
 
@@ -13,7 +13,7 @@
 | SQLAlchemy | ORM and database sessions | Implemented (`>=2.0,<3.0`) |
 | psycopg 3 | PostgreSQL driver | Implemented (`>=3.2,<4.0`) |
 | PostgreSQL | Durable payment, event, audit and idempotency state | Implemented; CI uses PostgreSQL 16 |
-| Alembic | Schema migrations | Implemented; current migration head is `005_audit_reference_without_fk` |
+| Alembic | Schema migrations | Implemented; current migration head is `009_webhook_event_model` |
 | python-dotenv | Environment configuration dependency | Present in requirements |
 
 The backend is a modular monolith. Payment services depend on repository interfaces; the active API wiring uses PostgreSQL repositories.
@@ -45,7 +45,7 @@ Not implemented: per-user identity/RBAC, tenant isolation, key rotation/revocati
 | React | UI library | Implemented; package range `^19.2.8` |
 | TypeScript | Frontend language | Implemented; package range `~6.0.2` |
 | Vite | Development server and build | Implemented; package range `^8.3.8` |
-| Oxlint | Dashboard lint script | Configured; not part of the current CI jobs |
+| Oxlint | Dashboard lint script | Configured and enforced in CI |
 | Node.js | Frontend runtime | CI uses Node.js 22 |
 
 The dashboard has overview, cards and transaction views. Its API client currently hardcodes localhost and does not send `X-API-Key`, so it is a local development/test UI, not a production-ready authenticated console.
@@ -61,14 +61,14 @@ The dashboard has overview, cards and transaction views. Its API client currentl
 | pip-audit | Python dependency vulnerability audit | Implemented in CI |
 | npm audit | Dashboard dependency vulnerability audit | Implemented in CI |
 
-The latest verified CI run for the current documentation commit is [run #146](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49212063005), on 14 December 2026:
+The latest verified pre-audit CI baseline is [run #163](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49456637912), on 15 December 2026:
 
-- Python unit/API: 264 passed, 1 warning.
+- Python unit/API: 265 passed, 1 warning.
 - Playwright E2E: 6 passed, 2 warnings.
 - Python dependency audit: passed; no known vulnerabilities reported.
 - JavaScript `npm audit`: passed; zero vulnerabilities reported.
 
-Warnings include the Starlette TestClient/httpx deprecation, a pytest fixture deprecation, Node dependency deprecations and GitHub Actions Node-runtime deprecation notices.
+Warnings include the Starlette TestClient/httpx deprecation, a pytest fixture deprecation and transitive Node dependency deprecations. The subsequent CI maintenance update moves the workflow actions to Node 24-compatible releases.
 
 ## Not currently implemented
 

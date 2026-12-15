@@ -50,10 +50,10 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -110,10 +110,6 @@ jobs:
           GRANT UPDATE (status, attempt_count, updated_at, last_attempt_at, next_attempt_at, delivered_at, last_error)
             ON TABLE public.webhook_deliveries TO payguard_app;
           REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.scenario_definitions FROM payguard_app;
-          REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.webhook_events FROM payguard_app;
-          REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.webhook_deliveries FROM payguard_app;
-          GRANT UPDATE (status, attempt_count, updated_at, last_attempt_at, next_attempt_at, delivered_at, last_error)
-            ON TABLE public.webhook_deliveries TO payguard_app;
           REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.scenario_runs FROM payguard_app;
           REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.scenario_step_evidence FROM payguard_app;
           REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.scenario_assertion_evidence FROM payguard_app;
@@ -159,17 +155,17 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements.txt
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: "22"
           cache: npm
@@ -183,6 +179,10 @@ jobs:
       - name: Install dashboard dependencies
         working-directory: dashboard
         run: npm ci
+
+      - name: Lint dashboard
+        working-directory: dashboard
+        run: npm run lint
 
       - name: Build dashboard
         working-directory: dashboard
@@ -266,10 +266,10 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -279,7 +279,7 @@ jobs:
           pip-audit -r requirements.txt
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: "22"
           cache: npm

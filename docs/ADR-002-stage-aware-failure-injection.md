@@ -1,8 +1,8 @@
 # ADR-002: Stage-aware failure injection
 
 - **Date:** 30 November 2026
-- **Status:** Accepted for incremental implementation
-- **Scope:** Day 11 design and incremental implementation sequence. Day 12 implements the post-commit response-loss slice only; pre-mutation and pre-commit stages remain deferred.
+- **Status:** Implemented for the authorization path; all three stages are now CI-verified
+- **Scope:** Day 11 design and subsequent authorization-only implementation. The original Day 12 slice implemented post-commit response loss; the repository audit later completed the pre-mutation and pre-commit stages.
 
 ## Context
 
@@ -71,3 +71,15 @@ The authorization-only `POST_COMMIT_RESPONSE_LOSS` value is implemented in `app/
 ## Day 13 scenario-level retry validation (2 December 2026; CI pending)
 
 A new API integration test composes the authorization response-loss path with the declarative scenario runner. Test-only handlers call the real synthetic API: the first step receives the post-commit 504, the second retries the identical request with the same idempotency key and no fault header, and the third inspects persisted state. The scenario asserts response replay, one transaction, authorized status and a single balance debit. The test also verifies one audit event, one idempotency record and persisted evidence/timeline. This is test-only handler wiring, not a default runtime action registry or production scenario execution endpoint. CI verification is pending.
+
+
+## Follow-up implementation: complete authorization stage contract (15 December 2026)
+
+The repository audit completed the two stages originally deferred after Day 12:
+
+- `PRE_MUTATION` is raised after request validation and the transaction-scoped idempotency claim, but before payment mutation. The request rollback releases the lock and leaves payment, audit, outbox and idempotency tables unchanged.
+- `PRE_COMMIT` is raised after the payment mutation, lifecycle/audit/outbox writes and idempotency response have been staged, but before commit. The route's normal HTTP-exception rollback removes all staged writes.
+- `POST_COMMIT_RESPONSE_LOSS` remains after the successful commit and still requires a non-empty idempotency key.
+- All three stages are authorization-only, allowlisted, rejected for other operations and disabled outside development/test.
+
+PostgreSQL API tests assert unchanged card balance and no committed transaction, idempotency record, audit event or webhook event for both rollback stages. The next CI run is the verification gate for this follow-up.

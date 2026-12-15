@@ -1,12 +1,12 @@
 # PayGuard-AI scenario domain model
 
-**Status date: 14 December 2026.** Day 3's typed schema layer, Day 5's versioned definition/run storage, Day 6's deterministic runner and Day 7's assertion registry/finalization are implemented. GitHub Actions run [#93](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/45749516234) passed all three jobs. Exact test counts were not available in the inspected CI API response. The Day 3 isolated schema run is historical evidence, not full-repository verification.
+**Status date: 15 December 2026.** Day 3's typed schema layer, Day 5's versioned definition/run storage, Day 6's deterministic runner and Day 7's assertion registry/finalization are implemented. GitHub Actions run [#93](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/45749516234) passed all three jobs. Exact test counts were not available in the inspected CI API response. The Day 3 isolated schema run is historical evidence, not full-repository verification.
 
 ## Boundary
 
 Scenario definitions are declarative data, not executable code. They contain a typed action enum, scalar parameters, ordered dependencies and typed assertions. The schema rejects undeclared model fields, nested parameter values and parameter names commonly used for executable payloads (`script`, `command`, `cmd`, `executable`, `expression`, `eval`, `shell`). These restrictions are a schema boundary, not a substitute for future runner-side validation or security review.
 
-The schema module itself does not execute actions or invoke payment APIs. Scenario persistence and basic execution are provided by separate storage and runner modules; failure injection and report generation remain future work.
+The schema module itself does not execute actions or invoke payment APIs. Scenario persistence and basic execution are provided by separate storage and runner modules; failure injection and report generation are implemented as separate authorization/API and report modules.
 
 ## Definition schemas
 

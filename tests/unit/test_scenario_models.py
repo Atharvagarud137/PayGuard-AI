@@ -34,17 +34,18 @@ def sample_scenario():
             ScenarioStepDefinition(
                 step_id="authorize",
                 action=ScenarioAction.AUTHORIZE,
-                parameters={"amount": Decimal("10.00"), "merchant_id": "synthetic-merchant"},
+                parameters={"card_id": "synthetic-card", "amount": Decimal("10.00"), "merchant_id": "synthetic-merchant"},
             ),
             ScenarioStepDefinition(
                 step_id="inject-loss",
                 action=ScenarioAction.RESPONSE_LOSS_AFTER_COMMIT,
+                parameters={"card_id": "synthetic-card", "amount": Decimal("10.00"), "merchant_id": "synthetic-merchant", "idempotency_key": "synthetic-key"},
                 depends_on=["authorize"],
             ),
             ScenarioStepDefinition(
                 step_id="retry",
                 action=ScenarioAction.RETRY,
-                parameters={"same_key": True},
+                parameters={"idempotency_key": "synthetic-key"},
                 depends_on=["inject-loss"],
             ),
         ],
@@ -250,3 +251,35 @@ def test_assertion_result_requires_observed_value_and_matching_type():
         ScenarioAssertionResult(assertion_id="replayed", status=ScenarioAssertionStatus.PASSED, expected=True)
     with pytest.raises(ValidationError, match="same type"):
         ScenarioAssertionResult(assertion_id="replayed", status=ScenarioAssertionStatus.PASSED, expected=True, observed="true")
+
+@pytest.mark.parametrize(
+    ("action", "parameters"),
+    [
+        (ScenarioAction.AUTHORIZE, {"card_id": "card", "amount": Decimal("1.00")}),
+        (ScenarioAction.CAPTURE, {"transaction_id": "txn"}),
+        (ScenarioAction.SETTLE, {}),
+        (ScenarioAction.REFUND, {"transaction_id": "txn", "refund_amount": Decimal("0.00")}),
+        (ScenarioAction.RESPONSE_LOSS_AFTER_COMMIT, {"card_id": "card", "amount": Decimal("1.00"), "merchant_id": "merchant"}),
+    ],
+)
+def test_payment_action_parameter_contracts_reject_missing_or_invalid_fields(action, parameters):
+    with pytest.raises(ValidationError):
+        ScenarioStepDefinition(step_id="invalid-contract", action=action, parameters=parameters)
+
+
+def test_payment_action_parameter_contract_rejects_unknown_fields():
+    with pytest.raises(ValidationError, match="unsupported fields"):
+        ScenarioStepDefinition(
+            step_id="invalid-extra",
+            action=ScenarioAction.SETTLE,
+            parameters={"transaction_id": "txn", "amount": Decimal("1.00")},
+        )
+
+
+def test_payment_action_parameter_contract_accepts_valid_refund():
+    step = ScenarioStepDefinition(
+        step_id="refund",
+        action=ScenarioAction.REFUND,
+        parameters={"transaction_id": "synthetic-transaction", "refund_amount": Decimal("10.25")},
+    )
+    assert step.parameters["refund_amount"] == Decimal("10.25")

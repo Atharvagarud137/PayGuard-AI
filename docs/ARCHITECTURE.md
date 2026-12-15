@@ -1,6 +1,6 @@
 # PayGuard-AI architecture
 
-**Status date: 14 December 2026.** This document reflects the current PostgreSQL implementation, least-privilege database role split, scenario/evidence subsystem, webhook outbox/worker/retry/ordering/signature controls, and Day 23 test-only concurrency harness. AI workflows, production deployment hardening and distributed operations remain future work.
+**Status date: 15 December 2026.** This document reflects the current PostgreSQL implementation, least-privilege database role split, scenario/evidence subsystem, webhook outbox/worker/retry/ordering/signature controls, and Day 23 test-only concurrency harness, action-specific scenario parameter contracts, and authorization PRE_MUTATION/PRE_COMMIT/POST_COMMIT_RESPONSE_LOSS fault stages. AI workflows, production deployment hardening and distributed operations remain future work.
 
 ## System boundary
 

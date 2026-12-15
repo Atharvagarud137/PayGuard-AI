@@ -1,6 +1,6 @@
 # PayGuard-AI setup guide
 
-**Status date: 14 December 2026.** This guide reflects the PostgreSQL-backed implementation and the current CI workflow.
+**Status date: 15 December 2026.** This guide reflects the PostgreSQL-backed implementation and the current CI workflow.
 
 ## Requirements
 
@@ -232,6 +232,6 @@ The current dashboard is not production-compatible with API-key enforcement beca
 A supported Docker Compose environment is a roadmap item, not available setup currently. The target user experience is a one-command local synthetic lab startup with the API, PostgreSQL, scenario runner/worker and optional dashboard. The Compose design must keep migration ownership separate from runtime privileges, use local synthetic credentials, expose no production secrets and make test reset/failure injection unavailable in production configurations. Until this is delivered and tested, follow the manual setup above.
 
 
-## Latest CI verification (14 December 2026)
+## Latest verified pre-audit CI baseline (15 December 2026)
 
-The latest completed full CI baseline is [GitHub Actions run #146](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49212063005): 264 Python unit/API tests (1 warning), 6 Playwright dashboard E2E tests (2 warnings), and Python/JavaScript dependency audits. The latest documentation-only updates are tracked by [run #155](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49213985434), pending at the time of this review. CI provisions separate PostgreSQL services and applies migrations before the relevant test jobs. This is CI evidence, not a claim that the full suite or migrations were run locally.
+[GitHub Actions run #163](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49456637912) passed all three jobs: 265 Python unit/API tests (1 warning), 6 Playwright dashboard E2E tests (2 warnings), and Python/JavaScript dependency audits. The subsequent audit update adds an explicit dashboard lint step and upgrades workflow actions to Node 24-compatible releases; verify those changes with the next CI run before relying on them. CI provisions separate PostgreSQL services and applies migrations before database-backed tests. This is CI evidence, not a claim that the full suite or migrations were run locally.

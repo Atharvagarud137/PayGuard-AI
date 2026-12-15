@@ -1,6 +1,6 @@
 # API_SPEC.md — PayGuard AI Mock Payment Gateway
 
-**Reviewed: 14 December 2026.** This API contract is descriptive; runtime-generated OpenAPI in development/test is authoritative. Database migrations run under a dedicated migration role; API execution uses the restricted runtime role.
+**Reviewed: 15 December 2026.** This API contract is descriptive; runtime-generated OpenAPI in development/test is authoritative. Database migrations run under a dedicated migration role; API execution uses the restricted runtime role.
 
 ## Purpose
 
@@ -863,6 +863,18 @@ request header.
 The feature exists to provide controlled failure scenarios for reliability testing and the future AI Root Cause Analysis pipeline.
 
 ## Supported Failure Types
+
+For authorization only, the stage-aware values are:
+
+| Value | Injection point | Expected outcome |
+|---|---|---|
+| `PRE_MUTATION` | After idempotency-key claim and before payment mutation | HTTP 504; no payment, audit, outbox or idempotency record is committed |
+| `PRE_COMMIT` | After payment, audit, outbox and idempotency writes are staged but before commit | HTTP 500; the complete request transaction is rolled back |
+| `POST_COMMIT_RESPONSE_LOSS` | Immediately after the successful database commit | HTTP 504; committed state is recovered by retrying the same request with the same idempotency key |
+
+All stage values are allowlisted, reject unsupported operation combinations, and are disabled outside development/test. These are deterministic fault surrogates, not actual network disconnects or process crashes.
+
+## Legacy Failure Types
 
 ### TIMEOUT
 

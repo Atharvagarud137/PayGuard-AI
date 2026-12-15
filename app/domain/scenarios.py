@@ -139,6 +139,44 @@ class ScenarioStepDefinition(ScenarioModel):
                 raise ValueError("dependency identifiers must use the scenario ID format")
         return value
 
+    @model_validator(mode="after")
+    def validate_action_parameter_contract(self):
+        contracts = {
+            ScenarioAction.AUTHORIZE: ({"card_id", "amount", "merchant_id"}, {"card_id", "amount", "merchant_id"}, "amount"),
+            ScenarioAction.CAPTURE: ({"transaction_id", "capture_amount"}, {"transaction_id", "capture_amount"}, "capture_amount"),
+            ScenarioAction.SETTLE: ({"transaction_id"}, {"transaction_id"}, None),
+            ScenarioAction.REFUND: ({"transaction_id", "refund_amount"}, {"transaction_id", "refund_amount"}, "refund_amount"),
+            ScenarioAction.RESPONSE_LOSS_AFTER_COMMIT: ({"card_id", "amount", "merchant_id", "idempotency_key"}, {"card_id", "amount", "merchant_id", "idempotency_key"}, "amount"),
+        }
+        contract = contracts.get(self.action)
+        if contract is None:
+            return self
+        required, allowed, money_field = contract
+        supplied = set(self.parameters)
+        missing = required - supplied
+        unknown = supplied - allowed
+        if missing:
+            raise ValueError(
+                f"{self.action.value} parameters are missing required fields: "
+                + ", ".join(sorted(missing))
+            )
+        if unknown:
+            raise ValueError(
+                f"{self.action.value} parameters contain unsupported fields: "
+                + ", ".join(sorted(unknown))
+            )
+        for field_name in required - ({money_field} if money_field else set()):
+            value = self.parameters[field_name]
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{self.action.value} parameter '{field_name}' must be a non-empty string")
+        if money_field:
+            amount = self.parameters[money_field]
+            if not isinstance(amount, Decimal) or not amount.is_finite() or amount <= 0 or amount.as_tuple().exponent < -2:
+                raise ValueError(f"{self.action.value} parameter '{money_field}' must be a positive Decimal with at most two decimal places")
+        if self.action == ScenarioAction.RESPONSE_LOSS_AFTER_COMMIT and len(self.parameters["idempotency_key"]) > 255:
+            raise ValueError("response-loss idempotency_key must be 255 characters or fewer")
+        return self
+
 
 class ScenarioAssertionDefinition(ScenarioModel):
     assertion_id: str = Field(pattern=_ID_PATTERN)
