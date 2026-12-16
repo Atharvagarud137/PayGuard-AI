@@ -259,7 +259,7 @@ The report is generated from persisted evidence and does not execute payment ope
 ## Current limitations and roadmap
 
 - Days 1–23: implementation milestones complete, including the controlled concurrency harness. Day 23 implementation passed [CI #145](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49211869523); its documentation closure passed [CI #146](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49212063005).
-- Day 24 (17 Dec): still pending; concurrent duplicate/conflicting idempotency-key race scenarios remain the next scheduled milestone.
+- Day 24: complete (15 Dec). PostgreSQL-backed concurrent duplicate-request coverage and a conflicting-refund race using the same key with different payloads. Exactly one conflicting request succeeds; the other returns HTTP 409. Only the winner's mutation, one lifecycle event, one replay record and one audit event persist. Verified by [CI #162](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49456297619) on commit `fb9d1fa`; all three required CI jobs passed.
 - Day 25 (18 Dec target): lifecycle race implementation completed early on 16 Dec. Commit [0aa6cdb](https://github.com/Atharvagarud137/PayGuard-AI/commit/0aa6cdb43e0812ef2fb66f00f37b25af6291c4d7) passed [CI #166](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49710126223): 275 Python unit/API tests, 6 dashboard E2E tests and both dependency audits. All three required jobs passed. The CI reported one Python deprecation warning and two E2E warnings. No local test execution was performed.
 - Day 26 (19 Dec): report/evidence improvements and dashboard overview.
 - Day 27 (20 Dec): scenario management UI and CLI integration.
@@ -276,7 +276,7 @@ The concurrent capture test now races distinct synthetic amounts (600.00 and 700
 
 - **Implementation commit:** [0aa6cdb](https://github.com/Atharvagarud137/PayGuard-AI/commit/0aa6cdb43e0812ef2fb66f00f37b25af6291c4d7).
 - **CI:** [run #166](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49710126223) passed all required jobs: 275 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), Python dependency audit with no known vulnerabilities, and npm audit with zero vulnerabilities. CI also completed syntax validation, Alembic configuration checks, database migrations, dashboard lint and build.
-- **Limitations:** only the tested competing capture/refund cases are established; this is not a universal concurrency or exactly-once guarantee. Tests ran in GitHub Actions, not locally. Day 24 remains pending and must be completed before advancing to Day 26.
+- **Limitations:** only the tested competing capture/refund cases are established; this is not a universal concurrency or exactly-once guarantee. Tests ran in GitHub Actions, not locally. Day 24 is complete and verified by CI #162; Day 25 is independently complete and verified by CI #166.
 
 ## Product pivot: Payment Integration Reliability Lab
 
