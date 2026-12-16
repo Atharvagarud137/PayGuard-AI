@@ -258,17 +258,25 @@ The report is generated from persisted evidence and does not execute payment ope
 
 ## Current limitations and roadmap
 
-- Days 1–23: complete through the controlled concurrency harness. Day 23 implementation passed [CI #145](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49211869523); the README/roadmap documentation closure passed [CI #146](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49212063005).
-- Day 24 (17 Dec): concurrent duplicate/conflicting idempotency-key race scenarios.
-- Day 25 (18 Dec): lifecycle races and payment invariant validation.
+- Days 1–23: implementation milestones complete, including the controlled concurrency harness. Day 23 implementation passed [CI #145](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49211869523); its documentation closure passed [CI #146](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49212063005).
+- Day 24 (17 Dec): still pending; concurrent duplicate/conflicting idempotency-key race scenarios remain the next scheduled milestone.
+- Day 25 (18 Dec target): lifecycle race implementation completed early on 16 Dec. Commit [0aa6cdb](https://github.com/Atharvagarud137/PayGuard-AI/commit/0aa6cdb43e0812ef2fb66f00f37b25af6291c4d7) passed [CI #166](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49710126223): 275 Python unit/API tests, 6 dashboard E2E tests and both dependency audits. All three required jobs passed. The CI reported one Python deprecation warning and two E2E warnings. No local test execution was performed.
 - Day 26 (19 Dec): report/evidence improvements and dashboard overview.
 - Day 27 (20 Dec): scenario management UI and CLI integration.
 - Day 28 (21 Dec): synthetic merchant/run workflow, progress and result inspection.
 - Day 29 (22 Dec): dashboard usability/accessibility polish and Vercel staging deployment.
-- Day 30 (23 Dec target): final deployment and readiness decision. 15–16 Dec are available as recovery/preparation buffer after Day 23 was brought forward.
+- Day 30 (23 Dec target): final deployment and readiness decision. Dates remain targets, not permission to compress acceptance criteria.
 - AI assistance remains deferred until the deterministic reliability foundation is complete.
 
 No PCI DSS compliance, production payment capability, regulatory certification, or unrestricted exactly-once processing is claimed.
+
+## Day 25 lifecycle races (implemented; completed early on 16 December 2026)
+
+The concurrent capture test now races distinct synthetic amounts (600.00 and 700.00) and verifies the persisted captured amount is one permitted outcome and never exceeds the authorized amount. The concurrent refund test races the same distinct synthetic amounts and verifies the persisted refund does not exceed the settled amount and the remaining refundable balance is non-negative. Existing lifecycle-state and event-history assertions remain in place.
+
+- **Implementation commit:** [0aa6cdb](https://github.com/Atharvagarud137/PayGuard-AI/commit/0aa6cdb43e0812ef2fb66f00f37b25af6291c4d7).
+- **CI:** [run #166](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49710126223) passed all required jobs: 275 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), Python dependency audit with no known vulnerabilities, and npm audit with zero vulnerabilities. CI also completed syntax validation, Alembic configuration checks, database migrations, dashboard lint and build.
+- **Limitations:** only the tested competing capture/refund cases are established; this is not a universal concurrency or exactly-once guarantee. Tests ran in GitHub Actions, not locally. Day 24 remains pending and must be completed before advancing to Day 26.
 
 ## Product pivot: Payment Integration Reliability Lab
 
