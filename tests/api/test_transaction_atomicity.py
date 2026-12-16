@@ -304,7 +304,11 @@ def test_concurrent_captures_apply_only_one_lifecycle_transition(test_engine):
         db.commit()
 
 
-    def capture(_):
+    def capture(worker_index):
+        capture_amount = (
+            Decimal("600.00"),
+            Decimal("700.00"),
+        )[worker_index]
         with factory() as db:
             service = PaymentService(
                 PostgresTransactionRepository(db),
@@ -313,7 +317,7 @@ def test_concurrent_captures_apply_only_one_lifecycle_transition(test_engine):
             try:
                 service.capture(
                     transaction_id=transaction_id,
-                    capture_amount=Decimal("700.00"),
+                    capture_amount=capture_amount,
                 )
                 db.commit()
                 return "CAPTURED"
@@ -335,7 +339,11 @@ def test_concurrent_captures_apply_only_one_lifecycle_transition(test_engine):
             persisted = db.get(TransactionDB, transaction_id)
             assert persisted is not None
             assert persisted.status == TransactionStatus.CAPTURED.value
-            assert persisted.captured_amount == Decimal("700.00")
+            assert persisted.captured_amount in {
+                Decimal("600.00"),
+                Decimal("700.00"),
+            }
+            assert persisted.captured_amount <= persisted.authorized_amount
 
             event_statuses = db.execute(
                 select(TransactionEventDB.status)
@@ -392,7 +400,11 @@ def test_concurrent_refunds_cannot_exceed_settled_amount(test_engine):
         db.commit()
 
 
-    def refund(_):
+    def refund(worker_index):
+        refund_amount = (
+            Decimal("600.00"),
+            Decimal("700.00"),
+        )[worker_index]
         with factory() as db:
             service = PaymentService(
                 PostgresTransactionRepository(db),
@@ -401,7 +413,7 @@ def test_concurrent_refunds_cannot_exceed_settled_amount(test_engine):
             try:
                 updated, _remaining = service.refund(
                     transaction_id=transaction_id,
-                    refund_amount=Decimal("700.00"),
+                    refund_amount=refund_amount,
                 )
                 db.commit()
                 return updated.status.value
@@ -428,7 +440,15 @@ def test_concurrent_refunds_cannot_exceed_settled_amount(test_engine):
                 persisted.status
                 == TransactionStatus.PARTIALLY_REFUNDED.value
             )
-            assert persisted.refunded_amount == Decimal("700.00")
+            assert persisted.refunded_amount in {
+                Decimal("600.00"),
+                Decimal("700.00"),
+            }
+            assert persisted.refunded_amount <= persisted.settled_amount
+            assert (
+                persisted.settled_amount - persisted.refunded_amount
+                >= Decimal("0.00")
+            )
 
             event_statuses = db.execute(
                 select(TransactionEventDB.status)
