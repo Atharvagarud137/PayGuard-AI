@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.domain.scenarios import ScenarioRunResult
 from app.repositories.postgres_scenario_repository import PostgresScenarioRepository
-from app.services.scenario_report import ScenarioRunReportV1, build_scenario_run_report
+from app.services.scenario_report import ScenarioRunReportV1, ScenarioRunReportV2, build_scenario_run_report
 
 router = APIRouter(prefix="/api/v1", tags=["Scenario evidence"])
 
@@ -80,9 +80,12 @@ def get_scenario_run_report(run_id: UUID, db: Session = Depends(get_db)):
 
 @router.get("/scenario-run-reports/schema/{version}")
 def get_scenario_report_schema(version: int):
-    if version != 1:
+    if version == 1:
+        schema = ScenarioRunReportV1.model_json_schema()
+    elif version == 2:
+        schema = ScenarioRunReportV2.model_json_schema()
+    else:
         raise HTTPException(status_code=404, detail="Scenario report schema version not found")
-    schema = ScenarioRunReportV1.model_json_schema()
     schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
     return schema
 

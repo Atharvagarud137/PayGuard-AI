@@ -72,8 +72,6 @@ class ScenarioRunReportV1(BaseModel):
     scenario: ScenarioDefinition
     run: ScenarioRun
     summary: ScenarioReportSummary
-    failure_classification: Literal["none", "step_execution_failure", "assertion_failure", "run_execution_failure", "unclassified_failure"]
-    reproduction: ScenarioReproductionMetadata
     step_results: list[ScenarioStepResult] = Field(max_length=50)
     assertion_results: list[ScenarioAssertionResult] = Field(max_length=100)
     timeline: list[ScenarioRunEvent] = Field(max_length=300)
@@ -93,12 +91,20 @@ class ScenarioRunReportV1(BaseModel):
         return self
 
 
+class ScenarioRunReportV2(ScenarioRunReportV1):
+    """Additive report contract for failure classification and reproduction."""
+
+    report_schema_version: Literal[2] = 2
+    failure_classification: Literal["none", "step_execution_failure", "assertion_failure", "run_execution_failure", "unclassified_failure"]
+    reproduction: ScenarioReproductionMetadata
+
+
 def build_scenario_run_report(
     record: ScenarioRunRecord,
     evidence: ScenarioRunResult,
     *,
     generated_at: datetime | None = None,
-) -> ScenarioRunReportV1:
+) -> ScenarioRunReportV2:
     """Create schema-v1 report data from a verified stored run and its evidence."""
     if record.run.run_id != evidence.run.run_id:
         raise ValueError("report evidence run ID does not match the stored run")
@@ -124,7 +130,7 @@ def build_scenario_run_report(
         skipped_assertions=sum(item.status == ScenarioAssertionStatus.SKIPPED for item in evidence.assertion_results),
         duration_ms=duration_ms,
     )
-    return ScenarioRunReportV1(
+    return ScenarioRunReportV2(
         generated_at=generated_at or datetime.now(timezone.utc),
         scenario_storage_schema_version=record.schema_version,
         snapshot_sha256=record.snapshot_sha256,

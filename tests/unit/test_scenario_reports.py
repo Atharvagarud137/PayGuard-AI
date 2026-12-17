@@ -40,7 +40,7 @@ def test_report_summary_and_schema_version_for_passed_run():
         clock=lambda: NOW,
     ).run(scenario)
     report = build_scenario_run_report(build_record(result, scenario), result, generated_at=NOW)
-    assert report.report_schema_version == 1
+    assert report.report_schema_version == 2
     assert report.summary.status.value == "passed"
     assert report.summary.total_steps == report.summary.passed_steps == 1
     assert report.summary.failed_steps == report.summary.skipped_steps == 0

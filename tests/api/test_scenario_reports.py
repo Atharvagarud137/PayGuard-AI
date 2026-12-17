@@ -46,8 +46,11 @@ def test_report_endpoint_returns_versioned_machine_readable_summary(client, db_s
     response = client.get(f"/api/v1/scenario-runs/{run_id}/report")
     assert response.status_code == 200, response.text
     report = response.json()
-    assert report["report_schema_version"] == 1
+    assert report["report_schema_version"] == 2
     assert report["scenario_storage_schema_version"] == 1
+    assert report["failure_classification"] == "none"
+    assert report["reproduction"]["run_id"] == run_id
+    assert report["reproduction"]["snapshot_sha256"] == report["snapshot_sha256"]
     assert report["run"]["run_id"] == run_id
     assert report["summary"]["status"] == "passed"
     assert report["summary"]["total_steps"] == report["summary"]["passed_steps"] == 1
@@ -65,7 +68,10 @@ def test_report_schema_endpoint_is_versioned(client):
     payload = schema.json()
     assert payload["$schema"] == "https://json-schema.org/draft/2020-12/schema"
     assert payload["properties"]["report_schema_version"]["const"] == 1
-    assert client.get("/api/v1/scenario-run-reports/schema/2").status_code == 404
+    latest = client.get("/api/v1/scenario-run-reports/schema/2")
+    assert latest.status_code == 200
+    assert latest.json()["properties"]["report_schema_version"]["const"] == 2
+    assert client.get("/api/v1/scenario-run-reports/schema/3").status_code == 404
 
 
 def test_report_endpoint_distinguishes_missing_and_pending_runs(client, db_session):
