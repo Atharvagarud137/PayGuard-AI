@@ -34,6 +34,32 @@ class ScenarioReportSummary(BaseModel):
     duration_ms: StrictInt = Field(ge=0)
 
 
+class ScenarioReproductionMetadata(BaseModel):
+    """Stable identifiers and timestamps needed to locate/replay stored evidence."""
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    scenario_id: str
+    scenario_version: StrictInt = Field(ge=1)
+    run_id: str
+    replay_of_run_id: str | None = None
+    snapshot_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    created_at: datetime
+    started_at: datetime
+    finished_at: datetime
+
+
+def classify_scenario_failure(status, step_results, assertion_results, failure_reason=None):
+    """Classify only from persisted evidence; do not infer an unverified root cause."""
+    if status != ScenarioRunStatus.FAILED:
+        return "none"
+    if any(item.status == ScenarioStepStatus.FAILED for item in step_results):
+        return "step_execution_failure"
+    if any(item.status == ScenarioAssertionStatus.FAILED for item in assertion_results):
+        return "assertion_failure"
+    if failure_reason:
+        return "run_execution_failure"
+    return "unclassified_failure"
+
+
 class ScenarioRunReportV1(BaseModel):
     """Public report contract. Add new incompatible shapes as a new version."""
 
@@ -46,6 +72,8 @@ class ScenarioRunReportV1(BaseModel):
     scenario: ScenarioDefinition
     run: ScenarioRun
     summary: ScenarioReportSummary
+    failure_classification: Literal["none", "step_execution_failure", "assertion_failure", "run_execution_failure", "unclassified_failure"]
+    reproduction: ScenarioReproductionMetadata
     step_results: list[ScenarioStepResult] = Field(max_length=50)
     assertion_results: list[ScenarioAssertionResult] = Field(max_length=100)
     timeline: list[ScenarioRunEvent] = Field(max_length=300)
@@ -103,6 +131,20 @@ def build_scenario_run_report(
         scenario=evidence.scenario,
         run=evidence.run,
         summary=summary,
+        failure_classification=classify_scenario_failure(
+            evidence.run.status, evidence.step_results,
+            evidence.assertion_results, evidence.run.failure_reason,
+        ),
+        reproduction=ScenarioReproductionMetadata(
+            scenario_id=evidence.run.scenario_id,
+            scenario_version=evidence.run.scenario_version,
+            run_id=str(evidence.run.run_id),
+            replay_of_run_id=None if evidence.run.replay_of_run_id is None else str(evidence.run.replay_of_run_id),
+            snapshot_sha256=record.snapshot_sha256,
+            created_at=evidence.run.created_at,
+            started_at=evidence.run.started_at,
+            finished_at=evidence.run.finished_at,
+        ),
         step_results=evidence.step_results,
         assertion_results=evidence.assertion_results,
         timeline=evidence.events,

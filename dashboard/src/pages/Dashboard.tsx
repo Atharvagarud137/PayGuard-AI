@@ -8,6 +8,7 @@ import {
 import type {
     TransactionStatus,
 } from "../types/payment"
+import ScenarioRunOverview from "../components/ScenarioRunOverview"
 
 const API_BASE_URL = "http://127.0.0.1:8000/api/v1"
 
@@ -552,6 +553,8 @@ export default function Dashboard() {
                     </article>
                 ))}
             </section>
+
+            <ScenarioRunOverview />
 
             <section className="dashboard-grid">
 

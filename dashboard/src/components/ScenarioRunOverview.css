@@ -1,0 +1,18 @@
+.scenario-overview { margin: 0 0 24px; }
+.scenario-run-counts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; padding: 18px; }
+.scenario-run-counts > div { display: flex; flex-direction: column; gap: 5px; padding: 12px; border: 1px solid #202632; border-radius: 8px; background: #11151d; }
+.scenario-run-counts strong { color: #f4f5f7; font-size: 20px; }
+.scenario-run-counts span, .scenario-run-main span, .scenario-run-meta { color: #89919f; font-size: 11px; }
+.scenario-overview-state { padding: 18px; color: #89919f; font-size: 12px; }
+.scenario-overview-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #ff9b9b; }
+.scenario-run-list { padding: 0 18px 12px; }
+.scenario-run-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid #202632; }
+.scenario-run-main { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.scenario-run-main strong { color: #e7e9ee; font-size: 12px; }
+.scenario-run-meta { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 9px; text-align: right; }
+.scenario-run-status, .scenario-run-report-ready { padding: 4px 7px; border-radius: 5px; background: #202632; color: #c4cad4; text-transform: capitalize; }
+.scenario-run-status.status-passed { color: #71d8a8; background: #14291f; }
+.scenario-run-status.status-failed { color: #ff9999; background: #321b20; }
+.scenario-run-classification { color: #e6bd75; text-transform: capitalize; }
+@media (max-width: 900px) { .scenario-run-counts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .scenario-run-row { align-items: flex-start; flex-direction: column; } .scenario-run-meta { justify-content: flex-start; text-align: left; } .scenario-run-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -54,3 +54,7 @@ def test_dashboard_loads(
     ).to_have_text(
         "Operational"
     )
+
+def test_dashboard_shows_scenario_run_overview(dashboard_page: Page):
+    expect(dashboard_page.get_by_role("heading", name="Scenario runs", exact=True)).to_be_visible()
+    expect(dashboard_page.get_by_test_id("scenario-run-overview")).to_be_visible()
