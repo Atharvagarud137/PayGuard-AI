@@ -249,10 +249,11 @@ API endpoints added:
 
 ## JSON report artifact (Day 9 complete)
 
-Terminal scenario evidence can be rendered as a versioned JSON report with summary counts, run and scenario metadata, the frozen-snapshot digest, step/assertion results and ordered timeline. Schema version 1 is exposed as JSON Schema.
+Terminal scenario evidence is rendered as a versioned JSON report with summary counts, deterministic failure classification, reproduction metadata, the frozen-snapshot digest, step/assertion results (including expected and observed values) and ordered timeline. The current report endpoint returns schema v2; schema v1 remains available for compatibility.
 
 - GET /api/v1/scenario-runs/{run_id}/report
 - GET /api/v1/scenario-run-reports/schema/1
+- GET /api/v1/scenario-run-reports/schema/2
 
 The report is generated from persisted evidence and does not execute payment operations. CI run [#101](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/46103670172) passed all three jobs: 192 Python/unit/API tests (1 warning), 6 E2E tests (2 warnings) and dependency audits.
 
@@ -261,7 +262,7 @@ The report is generated from persisted evidence and does not execute payment ope
 - Days 1–23: implementation milestones complete, including the controlled concurrency harness. Day 23 implementation passed [CI #145](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49211869523); its documentation closure passed [CI #146](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49212063005).
 - Day 24: complete (15 Dec). PostgreSQL-backed concurrent duplicate-request coverage and a conflicting-refund race using the same key with different payloads. Exactly one conflicting request succeeds; the other returns HTTP 409. Only the winner's mutation, one lifecycle event, one replay record and one audit event persist. Verified by [CI #162](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49456297619) on commit `fb9d1fa`; all three required CI jobs passed.
 - Day 25 (18 Dec target): lifecycle race implementation completed early on 16 Dec. Commit [0aa6cdb](https://github.com/Atharvagarud137/PayGuard-AI/commit/0aa6cdb43e0812ef2fb66f00f37b25af6291c4d7) passed [CI #166](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49710126223): 275 Python unit/API tests, 6 dashboard E2E tests and both dependency audits. All three required jobs passed. The CI reported one Python deprecation warning and two E2E warnings. No local test execution was performed.
-- Day 26 (19 Dec): report/evidence improvements and dashboard overview.
+- Day 26: complete early on 17 Dec. Evidence-backed scenario-run overview, deterministic failure classification, schema-v2 report reproduction metadata and dashboard empty/loading/error states. Verified by [CI #170](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49991722995): 278 Python unit/API tests (1 warning), 7 dashboard E2E tests (2 warnings), lint/build, migrations and both dependency audits passed.
 - Day 27 (20 Dec): scenario management UI and CLI integration.
 - Day 28 (21 Dec): synthetic merchant/run workflow, progress and result inspection.
 - Day 29 (22 Dec): dashboard usability/accessibility polish and Vercel staging deployment.
@@ -278,11 +279,25 @@ The concurrent capture test now races distinct synthetic amounts (600.00 and 700
 - **CI:** [run #166](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49710126223) passed all required jobs: 275 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), Python dependency audit with no known vulnerabilities, and npm audit with zero vulnerabilities. CI also completed syntax validation, Alembic configuration checks, database migrations, dashboard lint and build.
 - **Limitations:** only the tested competing capture/refund cases are established; this is not a universal concurrency or exactly-once guarantee. Tests ran in GitHub Actions, not locally. Day 24 is complete and verified by CI #162; Day 25 is independently complete and verified by CI #166.
 
+
+## Day 26 evidence/report improvements and dashboard overview (17 December 2026; complete early)
+
+Day 26 adds a PostgreSQL-backed scenario-run overview to the dashboard and improves the persisted-evidence report contract without introducing AI or inferred root-cause claims.
+
+- **Implementation commit:** [`d25cf0d`](https://github.com/Atharvagarud137/PayGuard-AI/commit/d25cf0db8e15e04bdf11fe383b6c88a7a07276c0).
+- **Report compatibility correction:** [`c2b25fa`](https://github.com/Atharvagarud137/PayGuard-AI/commit/c2b25fa4709e676aa886453c85396759a86985a1) keeps the existing schema-v1 report model and JSON Schema endpoint intact, and publishes the enriched current report as schema v2.
+- **API:** `GET /api/v1/dashboard/scenario-runs` returns aggregate counts across persisted run statuses and the ten most recent verified run snapshots. Recent entries include scenario/version, run status and timestamps, replay source, snapshot digest, failure classification, failed step/assertion counts and report availability. Counts are derived from PostgreSQL; no synthetic dashboard metrics are fabricated.
+- **Failure classification:** `step_execution_failure`, `assertion_failure`, `run_execution_failure`, `unclassified_failure` or `none`, based only on persisted step/assertion outcomes and run failure metadata. This is deterministic categorization, not AI root-cause analysis.
+- **Report v2:** adds classification and reproduction metadata (scenario ID/version, run ID, replay source, timestamps and frozen snapshot digest). Existing assertion results continue to carry expected/observed values and messages. Schema v1 remains published at `/api/v1/scenario-run-reports/schema/1`; schema v2 is available at `/api/v1/scenario-run-reports/schema/2`.
+- **Dashboard:** displays total and per-status run counts plus recent run activity, failure categories and report availability. Includes loading, empty, retryable error and refresh states; the overview is responsive and reads from the new API.
+- **CI:** implementation run [#169](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49991492375) and report-versioning run [#170](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49991722995) passed all three required jobs. Final run #170 on commit `c2b25fa`: **278 Python unit/API tests (1 warning), 7 dashboard E2E tests (2 warnings), dashboard lint/build passed, Python and npm dependency audits passed, Python syntax validation and Alembic configuration/migrations passed**.
+- **Limitations:** overview displays aggregate status counts and at most ten recent runs; it is not a full run-history browser. Failure categories describe observed evidence only and do not establish an underlying external cause. The report endpoint returns v2; schema v1 remains available for consumers validating the older contract. Tests and migrations ran in GitHub Actions only; no local execution was performed. Synthetic data only; no production payment processing or PCI claim.
+
 ## Product pivot: Payment Integration Reliability Lab
 
 PayGuard-AI's product direction is now to test how integrations behave under reproducible failure conditions, rather than expand the simulated gateway as an end in itself. The simulator remains infrastructure inside the lab.
 
-Implemented capabilities include controlled ambiguous outcomes, retry/idempotency tests, durable webhook simulation, bounded retry scheduling, ordering/signature verification, controlled concurrency tests, deterministic assertions, structured evidence, replay metadata and exportable reports. Remaining roadmap work includes expanded idempotency/lifecycle race scenarios, reporting/UI improvements, CLI, sample integration, deployment and final readiness review. AI analysis remains deferred until the deterministic reliability foundation is complete.
+Implemented capabilities include controlled ambiguous outcomes, retry/idempotency tests, durable webhook simulation, bounded retry scheduling, ordering/signature verification, controlled concurrency tests, deterministic assertions, structured evidence, replay metadata, versioned reports with deterministic failure classification, and a PostgreSQL-backed scenario-run dashboard overview. Remaining roadmap work includes CLI, scenario library, sample integration, richer run/results UI, deployment and final readiness review. AI analysis remains deferred until the deterministic reliability foundation is complete.
 
 **This pivot is a roadmap, not a claim that these features already exist.** The current implementation remains the synthetic payment lifecycle and reliability foundation described above.
 
