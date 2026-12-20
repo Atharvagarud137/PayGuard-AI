@@ -6,6 +6,7 @@ import Sidebar from "./components/Sidebar"
 import Dashboard from "./pages/Dashboard"
 import Transactions from "./pages/Transactions"
 import Cards from "./pages/Cards"
+import ScenarioLibrary from "./pages/ScenarioLibrary"
 
 import "./App.css"
 
@@ -43,6 +44,8 @@ function App() {
                     "cards" && (
                         <Cards />
                     )}
+
+                {activePage === "scenarios" && <ScenarioLibrary />}
 
                 {activePage ===
                     "ai-insights" && (

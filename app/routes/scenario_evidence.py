@@ -2,6 +2,8 @@
 
 from uuid import UUID
 
+from sqlalchemy import select
+
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy.orm import Session
@@ -9,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.domain.scenarios import ScenarioRunResult
 from app.repositories.postgres_scenario_repository import PostgresScenarioRepository
+from app.database_models import ScenarioDefinitionDB
 from app.services.scenario_report import ScenarioRunReportV1, ScenarioRunReportV2, build_scenario_run_report
 
 router = APIRouter(prefix="/api/v1", tags=["Scenario evidence"])
@@ -103,3 +106,32 @@ def create_scenario_replay(run_id: UUID, db: Session = Depends(get_db)):
         db.rollback()
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     return jsonable_encoder(replay)
+
+
+@router.get("/scenarios")
+def list_scenarios(db: Session = Depends(get_db)):
+    """List immutable scenario identities and their available versions."""
+    rows = db.execute(
+        select(ScenarioDefinitionDB.scenario_id, ScenarioDefinitionDB.name,
+               ScenarioDefinitionDB.description, ScenarioDefinitionDB.tags,
+               ScenarioDefinitionDB.version)
+        .order_by(ScenarioDefinitionDB.scenario_id, ScenarioDefinitionDB.version.desc())
+    ).all()
+    latest = {}
+    for scenario_id, name, description, tags, version in rows:
+        item = latest.setdefault(scenario_id, {
+            "scenario_id": scenario_id, "name": name,
+            "description": description, "tags": list(tags or []), "versions": [],
+        })
+        item["versions"].append(version)
+    return list(latest.values())
+
+
+@router.get("/scenarios/{scenario_id}/versions")
+def list_scenario_versions(scenario_id: str, db: Session = Depends(get_db)):
+    """Return verified immutable versions in ascending order."""
+    repository = PostgresScenarioRepository(db)
+    versions = repository.list_versions(scenario_id)
+    if not versions:
+        raise HTTPException(status_code=404, detail="Scenario not found")
+    return [item.model_dump(mode="json") for item in versions]

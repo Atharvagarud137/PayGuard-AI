@@ -20,6 +20,11 @@ const navigationItems = [
         icon: "▣",
     },
     {
+        id: "scenarios",
+        label: "Scenarios",
+        icon: "▤",
+    },
+    {
         id: "ai-insights",
         label: "AI Insights",
         icon: "✦",

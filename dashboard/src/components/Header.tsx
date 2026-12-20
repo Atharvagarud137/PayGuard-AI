@@ -6,6 +6,7 @@ const pageTitles: Record<string, string> = {
     overview: "Overview",
     transactions: "Transactions",
     cards: "Cards",
+    scenarios: "Scenarios",
     "ai-insights": "AI Insights",
 }
 
@@ -13,6 +14,7 @@ const pageDescriptions: Record<string, string> = {
     overview: "Monitor payment activity and gateway health.",
     transactions: "Inspect payment lifecycle events and transaction states.",
     cards: "Manage mock cards and available balances.",
+    scenarios: "Browse saved scenario definitions and immutable versions.",
     "ai-insights": "Analyze failures and surface intelligent test insights.",
 }
 
