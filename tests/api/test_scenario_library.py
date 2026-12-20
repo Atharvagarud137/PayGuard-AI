@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from app.domain.scenarios import ScenarioAction, ScenarioDefinition, ScenarioStepDefinition
+from app.domain.scenarios import (ScenarioAction, ScenarioAssertionDefinition, ScenarioAssertionKind, ScenarioDefinition, ScenarioStepDefinition)
 from app.repositories.postgres_scenario_repository import PostgresScenarioRepository
 
 
@@ -9,7 +9,7 @@ def _definition():
         scenario_id="library-example", name="Library example", version=1,
         description="Synthetic library fixture", tags=["synthetic", "library"],
         steps=[ScenarioStepDefinition(step_id="inspect", action=ScenarioAction.VERIFY)],
-        assertions=[], created_at=datetime(2026, 12, 20, tzinfo=timezone.utc),
+        assertions=[ScenarioAssertionDefinition(assertion_id="audit-check", kind=ScenarioAssertionKind.AUDIT_INTEGRITY, expected=True)], created_at=datetime(2026, 12, 20, tzinfo=timezone.utc),
     )
 
 
