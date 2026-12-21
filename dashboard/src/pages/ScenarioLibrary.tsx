@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 
 type Scenario = { scenario_id: string; name: string; description?: string | null; tags: string[]; versions: number[] }
 type Definition = { scenario_id: string; name: string; version: number; description?: string | null; tags: string[]; steps: Array<{ step_id: string; action: string; description?: string | null }>; assertions: Array<{ assertion_id: string; kind: string; expected: unknown }> }
-const API = "http://127.0.0.1:8000/api/v1"
+import { API_BASE_URL as API } from "../lib/api"
 
 export default function ScenarioLibrary() {
     const [items, setItems] = useState<Scenario[]>([])
