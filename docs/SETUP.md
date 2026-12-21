@@ -1,6 +1,6 @@
 # PayGuard-AI setup guide
 
-**Status date: 15 December 2026.** This guide reflects the PostgreSQL-backed implementation and the current CI workflow.
+**Status date: 21 December 2026.** This guide reflects the PostgreSQL-backed implementation and the current CI workflow.
 
 ## Requirements
 
@@ -12,7 +12,20 @@
 | npm | Bundled with Node.js | Dashboard dependencies |
 | Playwright Chromium | Installed by Playwright | Browser E2E tests |
 
-A local PostgreSQL server is required for the backend and test suites. The repository does not currently provide a working Docker Compose environment. The tracked Docker files are placeholders, not a supported setup path.
+For the quickest local demonstration, use the Docker Compose workflow below. The manual PostgreSQL setup remains available for development and test work.
+
+## Quick start with Docker Compose
+
+From the repository root:
+
+```powershell
+Copy-Item .env.example .env
+docker compose up --build
+```
+
+Wait for the database health check and API migration command to complete. Open the dashboard at `http://localhost:5173`, API liveness at `http://localhost:8000/`, and local API docs at `http://localhost:8000/docs`. Stop with `docker compose down`; this preserves the named database volume. Use `docker compose down -v` only when intentionally deleting local synthetic data.
+
+The Compose stack is local development only. Change the default database password before using a shared machine, and never expose these ports publicly. The dashboard API client is currently hardcoded to the default local API address and does not send `X-API-Key`; custom API port settings and secured hosted deployments are not supported by this dashboard configuration. Do not put a production key in a browser-visible `VITE_*` variable.
 
 ## Clone and install
 
