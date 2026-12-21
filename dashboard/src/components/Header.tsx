@@ -41,8 +41,8 @@ export default function Header({ activePage }: HeaderProps) {
                 <div className="gateway-health">
                     <span className="status-dot online" />
                     <div>
-                        <span className="health-label">Gateway</span>
-                        <span className="health-value">Operational</span>
+                        <span className="health-label">Environment</span>
+                        <span className="health-value">Local demo</span>
                     </div>
                 </div>
 
