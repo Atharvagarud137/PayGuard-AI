@@ -1,0 +1,10 @@
+.git
+.venv
+venv
+__pycache__
+.pytest_cache
+node_modules
+dashboard/node_modules
+dashboard/dist
+.env
+*.log
