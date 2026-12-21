@@ -1,5 +1,12 @@
 export const config = { runtime: "edge" }
 
+declare const process: {
+    env: {
+        PAYGUARD_API_ORIGIN?: string
+        PAYGUARD_API_KEY?: string
+    }
+}
+
 const BACKEND_PREFIX = "/api/backend"
 
 export default async function handler(request: Request): Promise<Response> {
