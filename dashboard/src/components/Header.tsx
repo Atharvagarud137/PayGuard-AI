@@ -12,12 +12,12 @@ const pageTitles: Record<string, string> = {
 }
 
 const pageDescriptions: Record<string, string> = {
-    overview: "Monitor payment activity and gateway health.",
+    overview: "Inspect the synthetic payment simulator and scenario evidence.",
     transactions: "Inspect payment lifecycle events and transaction states.",
     cards: "Manage mock cards and available balances.",
     scenarios: "Browse saved scenario definitions and immutable versions.",
     "scenario-runs": "Execute the synthetic merchant scenario and inspect run evidence.",
-    "ai-insights": "Analyze failures and surface intelligent test insights.",
+    "ai-insights": "AI-assisted analysis is planned and not currently implemented.",
 }
 
 export default function Header({ activePage }: HeaderProps) {
