@@ -19,7 +19,7 @@ def test_dashboard_loads(
 
     expect(
         dashboard_page.get_by_text(
-            "Monitor payment activity and gateway health.",
+            "Inspect the synthetic payment simulator and scenario evidence.",
             exact=True,
         )
     ).to_be_visible()
