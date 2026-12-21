@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
+import { API_BASE_URL } from "../lib/api"
 import "./ScenarioRunOverview.css"
 
 type ScenarioRun = {
@@ -7,7 +8,6 @@ type ScenarioRun = {
     failed_steps: number; failed_assertions: number; report_available: boolean
 }
 type Overview = { total_runs: number; status_counts: Record<string, number>; recent_runs: ScenarioRun[]; recent_limit: number }
-const API_BASE_URL = "http://127.0.0.1:8000/api/v1"
 const label = (value: string) => value.replaceAll("_", " ")
 
 export default function ScenarioRunOverview() {
