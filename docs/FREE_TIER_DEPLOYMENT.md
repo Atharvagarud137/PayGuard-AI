@@ -65,9 +65,9 @@ Add these environment variables to the Vercel Production environment (and Previe
 | `PAYGUARD_API_ORIGIN` | Render HTTPS service origin, without an API path |
 | `PAYGUARD_API_KEY` | The same service key configured on Render |
 
-These are server-side variables used by `dashboard/api/backend/[...path].ts`. Do not prefix them with `VITE_`; Vite variables are bundled into browser code. Redeploy the Vercel project after adding or changing them.
+These are server-side variables used by the Vercel Routing Middleware in `dashboard/proxy.ts`, configured by `dashboard/vercel.json`. Do not prefix them with `VITE_`; Vite variables are bundled into browser code. Redeploy the Vercel project after adding or changing them.
 
-The dashboard now calls the same-origin Vercel proxy at `/api/backend`. The proxy attaches `X-API-Key` server-side and forwards only GET/POST requests. The browser never receives the service key. The API key still grants broad service access, so this is a shared demo credential, not user authentication or tenant isolation.
+The dashboard now calls the same-origin Vercel Routing Middleware at `/api/backend/*`. The middleware is explicitly matched by `dashboard/vercel.json`, attaches `X-API-Key` server-side, and forwards only GET/POST requests. This uses Vercel Routing Middleware because filesystem catch-all API functions are not supported for this non-Next.js Vite project. The browser never receives the service key. The API key still grants broad service access, so this is a shared demo credential, not user authentication or tenant isolation.
 
 ## 4. Verify the deployment
 
