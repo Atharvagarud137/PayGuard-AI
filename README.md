@@ -22,6 +22,10 @@ The 30-day implementation roadmap is complete. The final CI gate [#182](https://
 - Webhook event/outbox persistence, delivery worker, bounded retry/backoff, ordering and synthetic HMAC signing/verification. Delivery is at-least-once, not exactly-once.
 - Controlled PostgreSQL concurrency tests, scenario library, CLI, dashboard run overview and sample merchant workflow.
 
+## Hosted free-tier demo
+
+A deployment guide for Vercel + Render + Neon is available in [Free-tier hosted demo deployment](docs/FREE_TIER_DEPLOYMENT.md). It uses a server-side Vercel proxy so the service API key is not embedded in browser JavaScript. This remains a synthetic-data portfolio demo, not a production payment service.
+
 ## Local quick start
 
 Requirements: Docker Desktop/Engine with Compose v2.
