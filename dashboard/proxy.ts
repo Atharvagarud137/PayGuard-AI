@@ -70,7 +70,7 @@ export default async function proxy(request: Request): Promise<Response> {
         const upstream = await fetch(upstreamUrl, {
             method: request.method,
             headers,
-            body: request.method === "POST" ? request.body : undefined,
+            body: request.method === "POST" ? await request.arrayBuffer() : undefined,
             cache: "no-store",
         })
 
