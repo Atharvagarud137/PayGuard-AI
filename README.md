@@ -263,7 +263,7 @@ The report is generated from persisted evidence and does not execute payment ope
 - Day 24: complete (15 Dec). PostgreSQL-backed concurrent duplicate-request coverage and a conflicting-refund race using the same key with different payloads. Exactly one conflicting request succeeds; the other returns HTTP 409. Only the winner's mutation, one lifecycle event, one replay record and one audit event persist. Verified by [CI #162](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49456297619) on commit `fb9d1fa`; all three required CI jobs passed.
 - Day 25 (18 Dec target): lifecycle race implementation completed early on 16 Dec. Commit [0aa6cdb](https://github.com/Atharvagarud137/PayGuard-AI/commit/0aa6cdb43e0812ef2fb66f00f37b25af6291c4d7) passed [CI #166](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49710126223): 275 Python unit/API tests, 6 dashboard E2E tests and both dependency audits. All three required jobs passed. The CI reported one Python deprecation warning and two E2E warnings. No local test execution was performed.
 - Day 26: complete early on 17 Dec. Evidence-backed scenario-run overview, deterministic failure classification, schema-v2 report reproduction metadata and dashboard empty/loading/error states. Verified by [CI #170](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49991722995): 278 Python unit/API tests (1 warning), 7 dashboard E2E tests (2 warnings), lint/build, migrations and both dependency audits passed.
-- Day 27 (20 Dec): scenario management UI and CLI integration.
+- Day 27: complete (21 Dec). Scenario library API/UI with search and immutable-version inspection; CLI list/show/run/replay/export; accessible workspace navigation and CLI smoke coverage. Verified by [CI #174](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/50721680006): 283 Python unit/API tests (1 warning), 7 dashboard E2E tests (2 warnings), lint/build, migrations and both dependency audits passed.
 - Day 28 (21 Dec): synthetic merchant/run workflow, progress and result inspection.
 - Day 29 (22 Dec): dashboard usability/accessibility polish and Vercel staging deployment.
 - Day 30 (23 Dec target): final deployment and readiness decision. Dates remain targets, not permission to compress acceptance criteria.
@@ -297,7 +297,7 @@ Day 26 adds a PostgreSQL-backed scenario-run overview to the dashboard and impro
 
 PayGuard-AI's product direction is now to test how integrations behave under reproducible failure conditions, rather than expand the simulated gateway as an end in itself. The simulator remains infrastructure inside the lab.
 
-Implemented capabilities include controlled ambiguous outcomes, retry/idempotency tests, durable webhook simulation, bounded retry scheduling, ordering/signature verification, controlled concurrency tests, deterministic assertions, structured evidence, replay metadata, versioned reports with deterministic failure classification, and a PostgreSQL-backed scenario-run dashboard overview. Remaining roadmap work includes CLI, scenario library, sample integration, richer run/results UI, deployment and final readiness review. AI analysis remains deferred until the deterministic reliability foundation is complete.
+Implemented capabilities include controlled ambiguous outcomes, retry/idempotency tests, durable webhook simulation, bounded retry scheduling, ordering/signature verification, controlled concurrency tests, deterministic assertions, structured evidence, replay metadata, versioned reports with deterministic failure classification, a PostgreSQL-backed scenario-run dashboard overview, scenario library/version browsing and CLI workflows. Remaining roadmap work includes the synthetic sample integration, richer run/results UI, Docker Compose/staging deployment and final readiness review. AI analysis remains deferred until the deterministic reliability foundation is complete.
 
 **This pivot is a roadmap, not a claim that these features already exist.** The current implementation remains the synthetic payment lifecycle and reliability foundation described above.
 
@@ -368,3 +368,15 @@ Day 21 adds deterministic fault coverage for webhook delivery behavior. The work
 The duplicate-acceptance test makes the delivery semantics explicit: retrying after an ambiguous acknowledgement can produce duplicate delivery. This is at-least-once behavior, not exactly-once delivery. Consumers need idempotent handling keyed by the stable event ID. The delayed-ack test uses synchronization events rather than arbitrary sleep-based timing.
 
 CI run [#134](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/48979348614) passed all required jobs: 248 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and dependency audits with no known Python vulnerabilities and zero npm vulnerabilities. No local test execution was performed; GitHub Actions is the verification evidence.
+
+
+## Day 27 scenario library and CLI (21 December 2026; complete)
+
+Day 27 adds a scenario-management surface and command-line workflows to the deterministic reliability lab.
+
+- **Scenario API:** `GET /api/v1/scenarios` lists scenario identities and available immutable versions; `GET /api/v1/scenarios/{scenario_id}/versions` lists stored versions.
+- **Dashboard:** the Scenarios page supports searching scenario IDs, names, descriptions and tags, selecting an immutable version, and inspecting its stored definition. Workspace navigation exposes an accessible label and current-page semantics.
+- **CLI:** `python -m app.cli list`, `show`, `run`, `replay` and `export` support scenario discovery, inspection, caller-injected execution/replay and JSON report export. Execution does not silently create payment handlers; callers must explicitly provide a handler factory.
+- **Commits:** implementation [`5b6cd1d`](https://github.com/Atharvagarud137/PayGuard-AI/commit/5b6cd1da4267f30ab4d8eadc13c4b241081cf8ae); CLI smoke/accessibility follow-up [`c63ea92`](https://github.com/Atharvagarud137/PayGuard-AI/commit/c63ea924b80f33bb35a46c2e7525f4ea6432557e).
+- **CI:** [run #174](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/50721680006) passed all three required jobs: 283 Python unit/API tests (1 warning), 7 dashboard E2E tests (2 warnings), dashboard lint/build, migrations and Python/npm dependency audits.
+- **Limitations:** the current E2E suite does not yet exercise the new Scenario Library page directly; API tests and CLI smoke coverage verify the new backend/CLI paths. Run/replay depend on explicit caller-provided handlers. Tests and migrations ran in GitHub Actions only; no local commands were run. Synthetic data only.
