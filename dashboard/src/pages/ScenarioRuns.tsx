@@ -11,7 +11,7 @@ export default function ScenarioRuns() {
     const [detail, setDetail] = useState<Detail | null>(null)
     const [loading, setLoading] = useState(true)
     const [busy, setBusy] = useState(false)
-    const [error, setError] = useState<string | null>(null)\n    const [query, setQuery] = useState("")\n    const [statusFilter, setStatusFilter] = useState("all")
+    const [error, setError] = useState<string | null>(null)\n    const [query, setQuery] = useState("")\n    const [statusFilter, setStatusFilter] = useState("all")\n    const [query, setQuery] = useState("")\n    const [statusFilter, setStatusFilter] = useState("all")
 
     const load = useCallback(async () => {
         setLoading(true); setError(null)
@@ -76,6 +76,15 @@ export default function ScenarioRuns() {
         })
     }, [overview, query, statusFilter])
 
+    const filteredRuns = useMemo(() => {
+        const term = query.trim().toLowerCase()
+        return (overview?.recent_runs ?? []).filter(run => {
+            const matchesQuery = !term || [run.scenario_name, run.scenario_id, run.run_id].join(" ").toLowerCase().includes(term)
+            const matchesStatus = statusFilter === "all" || run.status === statusFilter
+            return matchesQuery && matchesStatus
+        })
+    }, [overview, query, statusFilter])
+
     const evidence = detail?.evidence as { step_results?: Array<Record<string, unknown>>; assertion_results?: Array<Record<string, unknown>> } | undefined
     return <section className="scenario-runs-page">
         <div className="scenario-library-toolbar">
@@ -91,7 +100,12 @@ export default function ScenarioRuns() {
             <div className="scenario-catalog">
                 <div className="scenario-run-counts"><strong>{overview.total_runs} total runs</strong>{Object.entries(overview.status_counts).map(([status,count]) => <span key={status}>{status}: {count}</span>)}</div>
                 {overview.recent_runs.length === 0 && <p className="scenario-library-state">No runs recorded yet. Run the synthetic merchant scenario to create evidence.</p>}
-                {overview.recent_runs.map(run => <article className="scenario-catalog-item" key={run.run_id}>
+                <div className="scenario-run-filters">
+                    <label>Search runs<input aria-label="Search runs" value={query} onChange={event => setQuery(event.target.value)} placeholder="Scenario, ID or run ID" /></label>
+                    <label>Status<select aria-label="Filter runs by status" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}><option value="all">All statuses</option>{Object.keys(overview.status_counts).sort().map(status => <option key={status} value={status}>{status}</option>)}</select></label>
+                </div>
+                {overview.recent_runs.length > 0 && filteredRuns.length === 0 && <p className="scenario-library-state">No runs match these filters.</p>}
+                {filteredRuns.map(run => <article className="scenario-catalog-item" key={run.run_id}>
                     <h3>{run.scenario_name}</h3><code>{run.run_id}</code>
                     <p>{run.scenario_id} · v{run.scenario_version}</p>
                     <p>Status: <strong>{run.status}</strong></p>
