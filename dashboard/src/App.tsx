@@ -7,6 +7,7 @@ import Dashboard from "./pages/Dashboard"
 import Transactions from "./pages/Transactions"
 import Cards from "./pages/Cards"
 import ScenarioLibrary from "./pages/ScenarioLibrary"
+import ScenarioRuns from "./pages/ScenarioRuns"
 
 import "./App.css"
 
@@ -46,6 +47,8 @@ function App() {
                     )}
 
                 {activePage === "scenarios" && <ScenarioLibrary />}
+
+                {activePage === "scenario-runs" && <ScenarioRuns />}
 
                 {activePage ===
                     "ai-insights" && (

@@ -8,6 +8,7 @@ const navigationItems = [
     { id: "transactions", label: "Transactions", icon: "⇄" },
     { id: "cards", label: "Cards", icon: "▣" },
     { id: "scenarios", label: "Scenarios", icon: "▤" },
+    { id: "scenario-runs", label: "Scenario Runs", icon: "▶" },
     { id: "ai-insights", label: "AI Insights", icon: "✦" },
 ]
 

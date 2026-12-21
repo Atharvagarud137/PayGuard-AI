@@ -68,3 +68,13 @@ def test_scenario_library_navigation_and_empty_state(dashboard_page: Page):
     expect(dashboard_page.get_by_role("heading", name="Scenario library", exact=True)).to_be_visible()
     expect(dashboard_page.get_by_label("Search scenarios")).to_be_visible()
     expect(dashboard_page.get_by_text("No saved scenarios yet.", exact=True)).to_be_visible()
+
+
+def test_sample_merchant_run_and_evidence_flow(dashboard_page: Page):
+    dashboard_page.get_by_role("button", name="Scenario Runs", exact=True).click()
+    expect(dashboard_page.get_by_role("heading", name="Scenario runs", exact=True)).to_be_visible()
+    dashboard_page.get_by_role("button", name="Run sample merchant", exact=True).click()
+    expect(dashboard_page.get_by_text("Sample merchant happy path", exact=True)).to_be_visible()
+    dashboard_page.get_by_role("button", name="Inspect evidence", exact=True).first.click()
+    expect(dashboard_page.get_by_role("heading", name="Ordered timeline", exact=True)).to_be_visible()
+    expect(dashboard_page.get_by_text("request-accepted", exact=True)).to_be_visible()

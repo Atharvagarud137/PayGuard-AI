@@ -7,6 +7,7 @@ const pageTitles: Record<string, string> = {
     transactions: "Transactions",
     cards: "Cards",
     scenarios: "Scenarios",
+    "scenario-runs": "Scenario Runs",
     "ai-insights": "AI Insights",
 }
 
@@ -15,6 +16,7 @@ const pageDescriptions: Record<string, string> = {
     transactions: "Inspect payment lifecycle events and transaction states.",
     cards: "Manage mock cards and available balances.",
     scenarios: "Browse saved scenario definitions and immutable versions.",
+    "scenario-runs": "Execute the synthetic merchant scenario and inspect run evidence.",
     "ai-insights": "Analyze failures and surface intelligent test insights.",
 }
 
