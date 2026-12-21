@@ -103,7 +103,7 @@ AuditService accepts explicit operational fields rather than arbitrary request b
 
 There is no per-user identity, RBAC, tenant isolation, key rotation/revocation workflow, built-in rate limiter, external secret manager, metrics/tracing stack or automated incident response. HTTPS and gateway/reverse-proxy rate limiting must be supplied by deployment infrastructure.
 
-The dashboard API client currently hardcodes `http://localhost:8000/api/v1` and does not attach `X-API-Key`. It therefore works only with a local development/test backend that has no service key configured. It is not production-ready; do not embed a production key in a browser-exposed Vite variable.
+The dashboard uses a same-origin Vercel server-side proxy for hosted deployments. The proxy attaches the service API key from server-only environment variables; never expose it through a browser-visible `VITE_*` variable. The proxy is a thin credential-hiding layer, not user authentication, RBAC, tenant isolation or rate limiting.
 
 The root endpoint is a basic liveness response, not a database readiness check.
 
