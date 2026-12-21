@@ -43,9 +43,9 @@ export default function Sidebar({ activePage, onNavigate }: SidebarProps) {
                 <div className="environment-card">
                     <div className="environment-status">
                         <span className="status-dot online" />
-                        <span>Gateway Online</span>
+                        <span>Local demo</span>
                     </div>
-                    <div className="environment-url">localhost:8000</div>
+                    <div className="environment-url">API: localhost</div>
                 </div>
                 <div className="sidebar-footer">
                     <span>PayGuard AI</span>
