@@ -13,8 +13,6 @@ export default function ScenarioRuns() {
     const [error, setError] = useState<string | null>(null)
     const [query, setQuery] = useState("")
     const [statusFilter, setStatusFilter] = useState("all")
-    const [query, setQuery] = useState("")
-    const [statusFilter, setStatusFilter] = useState("all")
 
     const load = useCallback(async () => {
         setLoading(true); setError(null)
@@ -79,7 +77,6 @@ export default function ScenarioRuns() {
         })
     }, [overview, query, statusFilter])
 
-    const filteredRuns = useMemo(() => {
         const term = query.trim().toLowerCase()
         return (overview?.recent_runs ?? []).filter(run => {
             const matchesQuery = !term || [run.scenario_name, run.scenario_id, run.run_id].join(" ").toLowerCase().includes(term)
