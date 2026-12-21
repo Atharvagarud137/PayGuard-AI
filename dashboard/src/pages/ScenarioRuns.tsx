@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react"\nimport { API_BASE_URL as API } from "../lib/api"
-
-const API = "http://127.0.0.1:8000/api/v1"
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { API_BASE_URL as API } from "../lib/api"
 type Run = { run_id: string; scenario_id: string; scenario_name: string; scenario_version: number; status: string; created_at: string; replay_of_run_id?: string | null; report_available: boolean }
 type Overview = { total_runs: number; status_counts: Record<string, number>; recent_runs: Run[] }
 type Detail = { evidence: Record<string, unknown>; timeline: Array<{ sequence: number; event_type: string; occurred_at: string; step_id?: string; assertion_id?: string; payload: Record<string, unknown> }>; report: Record<string, unknown> }
@@ -11,7 +10,11 @@ export default function ScenarioRuns() {
     const [detail, setDetail] = useState<Detail | null>(null)
     const [loading, setLoading] = useState(true)
     const [busy, setBusy] = useState(false)
-    const [error, setError] = useState<string | null>(null)\n    const [query, setQuery] = useState("")\n    const [statusFilter, setStatusFilter] = useState("all")\n    const [query, setQuery] = useState("")\n    const [statusFilter, setStatusFilter] = useState("all")
+    const [error, setError] = useState<string | null>(null)
+    const [query, setQuery] = useState("")
+    const [statusFilter, setStatusFilter] = useState("all")
+    const [query, setQuery] = useState("")
+    const [statusFilter, setStatusFilter] = useState("all")
 
     const load = useCallback(async () => {
         setLoading(true); setError(null)
