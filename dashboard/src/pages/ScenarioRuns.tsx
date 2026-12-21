@@ -77,13 +77,7 @@ export default function ScenarioRuns() {
         })
     }, [overview, query, statusFilter])
 
-        const term = query.trim().toLowerCase()
-        return (overview?.recent_runs ?? []).filter(run => {
-            const matchesQuery = !term || [run.scenario_name, run.scenario_id, run.run_id].join(" ").toLowerCase().includes(term)
-            const matchesStatus = statusFilter === "all" || run.status === statusFilter
-            return matchesQuery && matchesStatus
-        })
-    }, [overview, query, statusFilter])
+
 
     const evidence = detail?.evidence as { step_results?: Array<Record<string, unknown>>; assertion_results?: Array<Record<string, unknown>> } | undefined
     return <section className="scenario-runs-page">
