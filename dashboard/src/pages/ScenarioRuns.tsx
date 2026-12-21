@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"\nimport { API_BASE_URL as API } from "../lib/api"
 
 const API = "http://127.0.0.1:8000/api/v1"
 type Run = { run_id: string; scenario_id: string; scenario_name: string; scenario_version: number; status: string; created_at: string; replay_of_run_id?: string | null; report_available: boolean }
@@ -11,7 +11,7 @@ export default function ScenarioRuns() {
     const [detail, setDetail] = useState<Detail | null>(null)
     const [loading, setLoading] = useState(true)
     const [busy, setBusy] = useState(false)
-    const [error, setError] = useState<string | null>(null)
+    const [error, setError] = useState<string | null>(null)\n    const [query, setQuery] = useState("")\n    const [statusFilter, setStatusFilter] = useState("all")
 
     const load = useCallback(async () => {
         setLoading(true); setError(null)
@@ -66,6 +66,15 @@ export default function ScenarioRuns() {
         } catch (cause) { setError(cause instanceof Error ? cause.message : "Replay could not be created") }
         finally { setBusy(false) }
     }
+
+    const filteredRuns = useMemo(() => {
+        const term = query.trim().toLowerCase()
+        return (overview?.recent_runs ?? []).filter(run => {
+            const matchesQuery = !term || [run.scenario_name, run.scenario_id, run.run_id].join(" ").toLowerCase().includes(term)
+            const matchesStatus = statusFilter === "all" || run.status === statusFilter
+            return matchesQuery && matchesStatus
+        })
+    }, [overview, query, statusFilter])
 
     const evidence = detail?.evidence as { step_results?: Array<Record<string, unknown>>; assertion_results?: Array<Record<string, unknown>> } | undefined
     return <section className="scenario-runs-page">
