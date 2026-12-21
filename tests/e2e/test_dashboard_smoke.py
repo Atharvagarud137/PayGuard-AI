@@ -58,3 +58,13 @@ def test_dashboard_loads(
 def test_dashboard_shows_scenario_run_overview(dashboard_page: Page):
     expect(dashboard_page.get_by_role("heading", name="Scenario runs", exact=True)).to_be_visible()
     expect(dashboard_page.get_by_test_id("scenario-run-overview")).to_be_visible()
+
+
+def test_scenario_library_navigation_and_empty_state(dashboard_page: Page):
+    scenarios = dashboard_page.get_by_role("button", name="Scenarios", exact=True)
+    expect(scenarios).to_be_visible()
+    scenarios.click()
+
+    expect(dashboard_page.get_by_role("heading", name="Scenario library", exact=True)).to_be_visible()
+    expect(dashboard_page.get_by_label("Search scenarios")).to_be_visible()
+    expect(dashboard_page.get_by_text("No saved scenarios yet.", exact=True)).to_be_visible()
