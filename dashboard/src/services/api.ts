@@ -5,8 +5,7 @@ import type {
     Transaction,
 } from "../types/payment"
 
-const API_BASE_URL =
-    "http://localhost:8000/api/v1"
+const API_BASE_URL = "/api/backend/api/v1"
 
 async function request<T>(
     endpoint: string,
@@ -54,7 +53,7 @@ async function request<T>(
 
 export async function getHealth(): Promise<HealthStatus> {
     const response =
-        await fetch("http://localhost:8000/")
+        await fetch("/api/backend/")
 
     if (!response.ok) {
         throw new Error(
