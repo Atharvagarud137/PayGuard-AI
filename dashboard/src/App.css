@@ -2052,3 +2052,8 @@ select {
 .scenario-detail ol,.scenario-detail ul { padding-left:20px; }
 .scenario-detail li p { margin:3px 0 10px; }
 @media(max-width:800px) { .scenario-library { padding:20px 16px; } .scenario-library-layout { grid-template-columns:1fr; } .scenario-detail { position:static; } .scenario-library-toolbar { align-items:flex-start; } }
+
+.scenario-run-filters { display:grid; grid-template-columns:minmax(0,1fr) minmax(130px,.35fr); gap:10px; margin:4px 0 14px; }
+.scenario-run-filters label { display:flex; flex-direction:column; gap:6px; color:#aab1bd; font-size:11px; }
+.scenario-run-filters input,.scenario-run-filters select { width:100%; min-height:36px; border:1px solid #2a303b; border-radius:7px; background:#11151d; color:#e7e9ee; padding:7px 9px; }
+@media(max-width:520px) { .scenario-run-filters { grid-template-columns:1fr; } }
