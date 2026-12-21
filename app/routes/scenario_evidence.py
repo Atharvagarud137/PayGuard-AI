@@ -9,10 +9,15 @@ from fastapi.encoders import jsonable_encoder
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.domain.scenarios import ScenarioRunResult
+from decimal import Decimal
+
+from app.domain.scenarios import (ScenarioAction, ScenarioAssertionDefinition, ScenarioAssertionKind, ScenarioDefinition, ScenarioRunResult, ScenarioStepDefinition, ScenarioStepStatus)
 from app.repositories.postgres_scenario_repository import PostgresScenarioRepository
 from app.database_models import ScenarioDefinitionDB
 from app.services.scenario_report import ScenarioRunReportV1, ScenarioRunReportV2, build_scenario_run_report
+from app.services.scenario_runner import ScenarioRunner
+from app.services.scenario_replay import replay_scenario
+from app.sample_merchant import build_handlers
 
 router = APIRouter(prefix="/api/v1", tags=["Scenario evidence"])
 
@@ -135,3 +140,74 @@ def list_scenario_versions(scenario_id: str, db: Session = Depends(get_db)):
     if not versions:
         raise HTTPException(status_code=404, detail="Scenario not found")
     return [item.model_dump(mode="json") for item in versions]
+
+
+def _ensure_sample_merchant_scenario(repository: PostgresScenarioRepository) -> None:
+    if repository.get_definition("sample-merchant-happy-path", 1) is not None:
+        return
+    definition = ScenarioDefinition(
+        scenario_id="sample-merchant-happy-path",
+        name="Sample merchant happy path",
+        version=1,
+        description="Validates a synthetic merchant request contract without contacting a payment network.",
+        tags=["sample", "merchant", "synthetic"],
+        steps=[ScenarioStepDefinition(
+            step_id="validate-request",
+            action=ScenarioAction.VERIFY,
+            description="Validate a fixed synthetic merchant request.",
+            parameters={"merchant_id": "sample-merchant-001", "amount": Decimal("42.00"), "currency": "USD"},
+        )],
+        assertions=[ScenarioAssertionDefinition(
+            assertion_id="request-accepted",
+            kind=ScenarioAssertionKind.STEP_STATUS,
+            target_step_id="validate-request",
+            expected=ScenarioStepStatus.PASSED,
+        )],
+    )
+    repository.add_definition(definition)
+
+
+@router.post("/sample-merchant/scenario-runs", status_code=201)
+def run_sample_merchant_scenario(db: Session = Depends(get_db)):
+    """Execute the fixed synthetic merchant contract scenario with built-in safe handlers."""
+    repository = PostgresScenarioRepository(db)
+    try:
+        _ensure_sample_merchant_scenario(repository)
+        record = repository.create_run("sample-merchant-happy-path", 1)
+        db.commit()
+        result = ScenarioRunner(build_handlers()).run(
+            record.scenario, run_id=record.run.run_id, created_at=record.run.created_at
+        )
+        repository.persist_evidence(str(record.run.run_id), result)
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Sample merchant scenario execution failed") from exc
+    return {
+        "run_id": str(result.run.run_id),
+        "status": result.run.status.value,
+        "step_results": [item.model_dump(mode="json") for item in result.step_results],
+        "assertion_results": [item.model_dump(mode="json") for item in result.assertion_results],
+    }
+
+
+@router.post("/sample-merchant/scenario-runs/{run_id}/replay", status_code=201)
+def replay_sample_merchant_scenario(run_id: UUID, db: Session = Depends(get_db)):
+    """Replay a terminal sample-merchant run using its frozen scenario snapshot."""
+    repository = PostgresScenarioRepository(db)
+    try:
+        replay = repository.create_replay_run(str(run_id))
+        db.commit()
+        result = replay_scenario(replay, build_handlers())
+        repository.persist_evidence(str(replay.run.run_id), result)
+        db.commit()
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=404, detail="Source scenario run not found") from exc
+    except RuntimeError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Source run is not eligible for replay") from exc
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Sample merchant replay failed") from exc
+    return {"run_id": str(result.run.run_id), "replay_of_run_id": str(run_id), "status": result.run.status.value}
