@@ -77,4 +77,4 @@ def test_sample_merchant_run_and_evidence_flow(dashboard_page: Page):
     expect(dashboard_page.get_by_text("Sample merchant happy path", exact=True)).to_be_visible()
     dashboard_page.get_by_role("button", name="Inspect evidence", exact=True).first.click()
     expect(dashboard_page.get_by_role("heading", name="Ordered timeline", exact=True)).to_be_visible()
-    expect(dashboard_page.get_by_text("request-accepted · passed", exact=True)).to_be_visible()
+    expect(dashboard_page.get_by_text("request-accepted · passed", exact=True)).to_be_visible()\n    dashboard_page.get_by_label("Search runs").fill("Sample merchant")\n    expect(dashboard_page.get_by_text("Sample merchant happy path", exact=True)).to_be_visible()\n    dashboard_page.get_by_label("Filter runs by status").select_option("passed")\n    expect(dashboard_page.get_by_text("Sample merchant happy path", exact=True)).to_be_visible()\n    dashboard_page.get_by_label("Search runs").fill("does-not-exist")\n    expect(dashboard_page.get_by_text("No runs match these filters.", exact=True)).to_be_visible()
