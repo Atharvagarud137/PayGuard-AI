@@ -119,13 +119,30 @@ export type AuthorizeTransactionResponse = {
     decline_reason?: string | null
 }
 
+export type AuthorizationRequestMetadata = {
+    idempotencyKey: string
+    correlationId: string
+}
+
 export async function authorizeTransaction(
     data: AuthorizeTransactionRequest,
+    metadata?: AuthorizationRequestMetadata,
 ): Promise<AuthorizeTransactionResponse> {
+    const headers: Record<string, string> = {}
+
+    if (metadata?.idempotencyKey) {
+        headers["Idempotency-Key"] = metadata.idempotencyKey
+    }
+
+    if (metadata?.correlationId) {
+        headers["X-Correlation-ID"] = metadata.correlationId
+    }
+
     return request<AuthorizeTransactionResponse>(
         "/transactions/authorize",
         {
             method: "POST",
+            headers,
             body: JSON.stringify(data),
         },
     )
