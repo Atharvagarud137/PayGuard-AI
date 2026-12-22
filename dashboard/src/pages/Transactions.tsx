@@ -670,7 +670,7 @@ export default function Transactions() {
         )
 
         if (
-            !/^\\d+(?:\\.\\d{1,2})?$/.test(amountText) ||
+            !/^\d+(?:\.\d{1,2})?$/.test(amountText) ||
             !Number.isFinite(amount) ||
             amount <= 0
         ) {
