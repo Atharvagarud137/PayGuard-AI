@@ -2057,3 +2057,110 @@ select {
 .scenario-run-filters label { display:flex; flex-direction:column; gap:6px; color:#aab1bd; font-size:11px; }
 .scenario-run-filters input,.scenario-run-filters select { width:100%; min-height:36px; border:1px solid #2a303b; border-radius:7px; background:#11151d; color:#e7e9ee; padding:7px 9px; }
 @media(max-width:520px) { .scenario-run-filters { grid-template-columns:1fr; } }
+
+
+/* ==========================================================================
+   Transaction Authorization Form
+   ========================================================================== */
+
+.transaction-create-panel {
+  margin-bottom: 14px;
+}
+
+.transaction-create-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  padding: 20px;
+}
+
+.transaction-create-form .form-field {
+  min-width: 0;
+}
+
+.transaction-create-form .form-field label {
+  font-size: 10px;
+}
+
+.transaction-create-form .form-field input,
+.transaction-create-form .form-field select {
+  min-height: 42px;
+  font-size: 12px;
+}
+
+.transaction-form-hint {
+  color: #737c8b;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.transaction-form-hint-error {
+  color: #eb7c84;
+}
+
+.transaction-create-footer {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 4px;
+}
+
+.transaction-create-footer p {
+  margin: 0;
+  color: #737c8b;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.transaction-form-feedback {
+  grid-column: 1 / -1;
+  padding: 12px 14px;
+  border: 1px solid #24523f;
+  border-radius: 8px;
+  background: #10231c;
+  color: #65d6a4;
+}
+
+.transaction-form-feedback.error,
+.transaction-form-feedback.declined {
+  border-color: #63313a;
+  background: #241519;
+  color: #ee8991;
+}
+
+.transaction-form-feedback strong {
+  display: block;
+  font-size: 11px;
+}
+
+.transaction-form-feedback p {
+  margin: 5px 0;
+  color: #c2c8d2;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.transaction-form-feedback span {
+  color: #8f98a6;
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 900px) {
+  .transaction-create-form {
+    grid-template-columns: 1fr;
+  }
+
+  .transaction-create-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .transaction-create-footer .action-button {
+    min-height: 42px;
+    width: 100%;
+  }
+}
