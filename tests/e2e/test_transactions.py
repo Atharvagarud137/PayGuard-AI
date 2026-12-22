@@ -1,4 +1,4 @@
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 from tests.e2e.pages.transactions_page import TransactionsPage
 
@@ -101,3 +101,61 @@ def test_authorized_transaction_lifecycle_can_be_opened(
     transactions_page.expect_lifecycle_dialog()
 
     transactions_page.close_lifecycle()
+
+
+def test_user_can_authorize_transaction_from_transactions_ui(
+        dashboard_page: Page,
+        issued_e2e_card: dict,
+):
+    """
+    Verify that a user can authorize a payment from the Transactions UI
+    using an active card and inspect the created transaction.
+    """
+
+    transactions_page = TransactionsPage(dashboard_page)
+    transactions_page.open()
+    transactions_page.expect_page_loaded()
+
+    card_select = dashboard_page.get_by_label(
+        "Active Card",
+        exact=True,
+    )
+    card_select.select_option(
+        issued_e2e_card["card_id"]
+    )
+
+    dashboard_page.get_by_label(
+        "Amount (USD)",
+        exact=True,
+    ).fill("125.50")
+
+    dashboard_page.get_by_label(
+        "Merchant ID",
+        exact=True,
+    ).fill("e2e-ui-merchant-001")
+
+    dashboard_page.get_by_role(
+        "button",
+        name="Authorize Payment",
+        exact=True,
+    ).click()
+
+    authorization_result = dashboard_page.get_by_role(
+        "status"
+    )
+
+    expect(
+        authorization_result
+    ).to_contain_text("Payment authorized")
+
+    expect(
+        transactions_page.lifecycle_dialog
+    ).to_be_visible()
+
+    expect(
+        transactions_page.lifecycle_dialog
+    ).to_contain_text("AUTHORIZED")
+
+    expect(
+        transactions_page.lifecycle_dialog
+    ).to_contain_text("e2e-ui-merchant-001")
