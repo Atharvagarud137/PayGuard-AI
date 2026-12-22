@@ -2164,3 +2164,77 @@ select {
     width: 100%;
   }
 }
+
+
+/* ==========================================================================
+   Transaction Capture and Settlement Actions
+   ========================================================================== */
+
+.transaction-lifecycle-actions {
+  display: grid;
+  gap: 12px;
+  padding: 16px 26px 20px;
+  border-top: 1px solid #1d222c;
+  background: #0f1218;
+}
+
+.transaction-capture-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 14px;
+}
+
+.transaction-capture-form .form-field {
+  min-width: 0;
+}
+
+.transaction-capture-form .form-field label {
+  font-size: 10px;
+}
+
+.transaction-capture-form .form-field input {
+  min-height: 40px;
+}
+
+.transaction-capture-form .action-button,
+.transaction-settle-action .action-button {
+  min-height: 40px;
+}
+
+.transaction-settle-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.transaction-settle-action p {
+  margin: 0;
+  color: #89919e;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.transaction-lifecycle-actions .transaction-form-feedback {
+  grid-column: auto;
+}
+
+@media (max-width: 600px) {
+  .transaction-lifecycle-actions {
+    padding: 14px 16px 18px;
+  }
+
+  .transaction-capture-form,
+  .transaction-settle-action {
+    grid-template-columns: 1fr;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .transaction-capture-form .action-button,
+  .transaction-settle-action .action-button {
+    width: 100%;
+    min-height: 44px;
+  }
+}
