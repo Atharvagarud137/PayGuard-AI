@@ -5,12 +5,19 @@ import {
     useState,
 } from "react"
 
+import type {
+    FormEvent,
+} from "react"
+
 import {
+    authorizeTransaction,
+    getCards,
     getTransactions,
     getTransaction,
 } from "../services/api"
 
 import type {
+    Card,
     Transaction,
     TransactionEvent,
     TransactionStatus,
@@ -329,6 +336,26 @@ export default function Transactions() {
         null,
     )
 
+    const [cards, setCards] = useState<Card[]>([])
+    const [cardsLoading, setCardsLoading] = useState(true)
+    const [cardsError, setCardsError] = useState<string | null>(null)
+    const [selectedCardId, setSelectedCardId] = useState("")
+    const [authorizationAmount, setAuthorizationAmount] = useState("")
+    const [merchantId, setMerchantId] = useState("")
+    const [authorizationSubmitting, setAuthorizationSubmitting] = useState(false)
+    const [authorizationError, setAuthorizationError] = useState<string | null>(null)
+    const [authorizationFeedback, setAuthorizationFeedback] = useState<{
+        kind: "success" | "declined"
+        message: string
+        transactionId: string
+    } | null>(null)
+    const [idempotencyKey, setIdempotencyKey] = useState(
+        () => crypto.randomUUID(),
+    )
+    const [correlationId, setCorrelationId] = useState(
+        () => crypto.randomUUID(),
+    )
+
     const [
         loading,
         setLoading,
@@ -486,6 +513,127 @@ export default function Transactions() {
         )
 
     /* ----------------------------------------------------------------------
+       Load cards available for authorization
+       ---------------------------------------------------------------------- */
+
+    const loadCards = useCallback(async () => {
+        try {
+            setCardsLoading(true)
+            setCardsError(null)
+
+            const data = await getCards()
+            const availableCards = Array.isArray(data) ? data : []
+            setCards(availableCards)
+
+            const activeCards = availableCards.filter(
+                (card) => card.status === "ACTIVE",
+            )
+
+            setSelectedCardId((current) =>
+                activeCards.some((card) => card.card_id === current)
+                    ? current
+                    : activeCards[0]?.card_id ?? "",
+            )
+        } catch (err) {
+            setCardsError(
+                err instanceof Error
+                    ? err.message
+                    : "Unable to load active cards.",
+            )
+        } finally {
+            setCardsLoading(false)
+        }
+    }, [])
+
+    useEffect(() => {
+        void loadCards()
+    }, [loadCards])
+
+    /* ----------------------------------------------------------------------
+       Authorize a new transaction
+       ---------------------------------------------------------------------- */
+
+    const handleAuthorize = async (
+        event: FormEvent<HTMLFormElement>,
+    ) => {
+        event.preventDefault()
+        setAuthorizationError(null)
+        setAuthorizationFeedback(null)
+
+        const amountText = authorizationAmount.trim()
+        const amount = Number(amountText)
+        const normalizedMerchantId = merchantId.trim()
+
+        if (!selectedCardId) {
+            setAuthorizationError("Select an active card before authorizing a payment.")
+            return
+        }
+
+        if (
+            !/^\\d+(?:\\.\\d{1,2})?$/.test(amountText) ||
+            !Number.isFinite(amount) ||
+            amount <= 0
+        ) {
+            setAuthorizationError("Enter a valid amount greater than zero with up to two decimal places.")
+            return
+        }
+
+        if (!normalizedMerchantId) {
+            setAuthorizationError("Merchant ID is required.")
+            return
+        }
+
+        try {
+            setAuthorizationSubmitting(true)
+
+            const response = await authorizeTransaction(
+                {
+                    card_id: selectedCardId,
+                    amount,
+                    merchant_id: normalizedMerchantId,
+                },
+                {
+                    idempotencyKey,
+                    correlationId,
+                },
+            )
+
+            const declined = response.status === "DECLINED"
+
+            setAuthorizationFeedback({
+                kind: declined ? "declined" : "success",
+                message: declined
+                    ? response.decline_reason || "The payment was declined."
+                    : `Authorization approved for ${formatCurrency(
+                        response.authorized_amount ?? amount,
+                    )}.`,
+                transactionId: response.transaction_id,
+            })
+
+            setAuthorizationAmount("")
+            setMerchantId("")
+            setIdempotencyKey(crypto.randomUUID())
+            setCorrelationId(crypto.randomUUID())
+
+            await loadTransactions()
+            await openTransaction(response.transaction_id)
+        } catch (err) {
+            /*
+             * Keep the idempotency key after an error. If the server
+             * committed the request but the response was lost, retrying
+             * with the same key must replay the original result.
+             */
+            setAuthorizationError(
+                err instanceof Error
+                    ? err.message
+                    : "Unable to authorize the transaction.",
+            )
+        } finally {
+            setAuthorizationSubmitting(false)
+        }
+    }
+
+    /* ----------------------------------------------------------------------
        Close lifecycle panel
        ---------------------------------------------------------------------- */
 
@@ -618,6 +766,138 @@ export default function Transactions() {
 
                 </div>
             )}
+
+            {/* =============================================================
+               Create Transaction
+               ============================================================= */}
+
+            <section className="panel transaction-create-panel">
+                <div className="panel-header">
+                    <div>
+                        <h2>Authorize a Payment</h2>
+                        <p>Create a synthetic payment transaction using an active card.</p>
+                    </div>
+                    <span className="cards-count">NEW TRANSACTION</span>
+                </div>
+
+                <form className="transaction-create-form" onSubmit={handleAuthorize}>
+                    <div className="form-field">
+                        <label htmlFor="transaction-card">Active Card</label>
+                        <select
+                            id="transaction-card"
+                            value={selectedCardId}
+                            onChange={(event) => setSelectedCardId(event.target.value)}
+                            disabled={cardsLoading || authorizationSubmitting}
+                            required
+                        >
+                            <option value="">
+                                {cardsLoading ? "Loading cards..." : "Select an active card"}
+                            </option>
+                            {cards
+                                .filter((card) => card.status === "ACTIVE")
+                                .map((card) => (
+                                    <option key={card.card_id} value={card.card_id}>
+                                        {card.network} · {card.card_number} · {card.cardholder_name}
+                                    </option>
+                                ))}
+                        </select>
+                        {cardsLoading && (
+                            <span className="transaction-form-hint">Loading available cards...</span>
+                        )}
+                        {!cardsLoading && !cardsError && cards.every(
+                            (card) => card.status !== "ACTIVE",
+                        ) && (
+                            <span className="transaction-form-hint">
+                                No active cards found. Issue or activate a card before continuing.
+                            </span>
+                        )}
+                        {cardsError && (
+                            <span className="transaction-form-hint transaction-form-hint-error">
+                                {cardsError}
+                            </span>
+                        )}
+                    </div>
+
+                    <div className="form-field">
+                        <label htmlFor="transaction-amount">Amount (USD)</label>
+                        <input
+                            id="transaction-amount"
+                            type="number"
+                            inputMode="decimal"
+                            min="0.01"
+                            step="0.01"
+                            placeholder="100.00"
+                            value={authorizationAmount}
+                            onChange={(event) => setAuthorizationAmount(event.target.value)}
+                            disabled={authorizationSubmitting}
+                            required
+                        />
+                    </div>
+
+                    <div className="form-field">
+                        <label htmlFor="transaction-merchant">Merchant ID</label>
+                        <input
+                            id="transaction-merchant"
+                            type="text"
+                            placeholder="e.g. merchant-001"
+                            value={merchantId}
+                            onChange={(event) => setMerchantId(event.target.value)}
+                            disabled={authorizationSubmitting}
+                            maxLength={128}
+                            autoComplete="off"
+                            required
+                        />
+                    </div>
+
+                    {authorizationError && (
+                        <div className="transaction-form-feedback error" role="alert">
+                            <strong>Authorization failed</strong>
+                            <p>{authorizationError}</p>
+                        </div>
+                    )}
+
+                    {authorizationFeedback && (
+                        <div
+                            className={`transaction-form-feedback ${authorizationFeedback.kind}`}
+                            role="status"
+                            aria-live="polite"
+                        >
+                            <strong>
+                                {authorizationFeedback.kind === "success"
+                                    ? "Payment authorized"
+                                    : "Payment declined"}
+                            </strong>
+                            <p>{authorizationFeedback.message}</p>
+                            <span>
+                                Transaction: {formatShortId(authorizationFeedback.transactionId)}
+                            </span>
+                        </div>
+                    )}
+
+                    <div className="transaction-create-footer">
+                        <p>
+                            Uses synthetic payment data. Authorization does not capture or settle funds.
+                        </p>
+                        <button
+                            type="submit"
+                            className="action-button primary"
+                            disabled={
+                                authorizationSubmitting ||
+                                cardsLoading ||
+                                !cards.some(
+                                    (card) =>
+                                        card.card_id === selectedCardId &&
+                                        card.status === "ACTIVE",
+                                )
+                            }
+                        >
+                            {authorizationSubmitting
+                                ? "Authorizing..."
+                                : "Authorize Payment"}
+                        </button>
+                    </div>
+                </form>
+            </section>
 
             {/* =============================================================
                Summary
