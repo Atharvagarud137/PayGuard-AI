@@ -6,9 +6,9 @@ PayGuard-AI combines a FastAPI backend, PostgreSQL persistence, a React/TypeScri
 
 > **Data boundary:** synthetic data only. Never submit or store real PANs, CVVs/CVCs, production payment credentials or production transaction data.
 
-## Project status (21 December 2026)
+## Project status (22 December 2026)
 
-The 30-day implementation roadmap is complete. The final CI gate [#182](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/50787431939) passed all three required jobs on the reviewed implementation commit. The final Day 30 documentation commits record the release-readiness decision and demonstration path; their CI run is the final documentation gate.
+The 30-day implementation roadmap and Day 30 release/readiness closeout are complete. Current-head CI [#221](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/50813108660) passed all three required jobs on `168494b9dcac43f2c7f376255e0d9523f0e06e40`, including the Day 30 documentation and Vercel proxy changes. It passed 286 Python unit/API tests (1 warning), 9 dashboard E2E tests (2 warnings), dashboard lint/build, migrations and both dependency audits (no known Python vulnerabilities; zero npm vulnerabilities).
 
 **Release decision: no-go for public or production deployment; go for a local synthetic-data portfolio demo.** The dashboard does not send `X-API-Key`, and no independently hosted backend, HTTPS/CORS deployment or verified Vercel staging environment exists. The local Compose stack is not a production configuration. See [release readiness](docs/RELEASE_READINESS.md).
 
@@ -41,7 +41,7 @@ The Compose stack is for local synthetic development only. Its default database 
 
 ## Verification
 
-[CI run #182](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/50787431939) passed:
+[CI run #221](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/50813108660) passed on the reviewed current main head:
 
 - Python Unit and API Tests.
 - Dashboard End-to-End Tests.
@@ -54,7 +54,7 @@ The CI jobs also validate Python syntax, Alembic configuration and migrations, l
 - No real payment processing, card-network connectivity, acquiring or banking integration.
 - No PCI DSS assessment or compliance claim.
 - Shared API keys are not user identity, RBAC or tenant isolation.
-- The dashboard currently does not send `X-API-Key`; it is suitable only for the keyless local development/test configuration. Never put a production API key in a browser-visible `VITE_*` variable.
+- The dashboard's Vercel deployment uses a server-side routing proxy for `X-API-Key`; this is a shared demo credential boundary, not user authentication, RBAC or tenant isolation. Keep the key in server-side Vercel environment variables, never in a browser-visible `VITE_*` variable. A green deployment status check is not a substitute for end-to-end hosted backend, security or recovery verification.
 - No production hosting, HTTPS deployment, managed key lifecycle, distributed rate limiting/WAF, production monitoring/alerting or verified backup/restore procedure.
 - Webhook stale-`in_progress` recovery and automated dead-letter redrive remain future work.
 - AI RCA and test generation are intentionally not implemented in this 30-day phase.
