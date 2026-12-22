@@ -159,3 +159,45 @@ def test_user_can_authorize_transaction_from_transactions_ui(
     expect(
         transactions_page.lifecycle_dialog
     ).to_contain_text("e2e-ui-merchant-001")
+
+
+def test_user_can_capture_and_settle_transaction_from_ui(
+        dashboard_page: Page,
+        authorized_transaction: dict,
+):
+    """
+    Verify the transaction lifecycle can move from AUTHORIZED
+    through CAPTURED to SETTLED using the dashboard controls.
+    """
+
+    transactions_page = TransactionsPage(dashboard_page)
+    transactions_page.open()
+    transactions_page.expect_page_loaded()
+
+    transaction_id = authorized_transaction["transaction_id"]
+    transactions_page.open_transaction_lifecycle(transaction_id)
+    transactions_page.expect_lifecycle_dialog()
+
+    dashboard_page.get_by_label(
+        "Capture Amount (USD)",
+        exact=True,
+    ).fill("75.25")
+
+    dashboard_page.get_by_role(
+        "button",
+        name="Capture Payment",
+        exact=True,
+    ).click()
+
+    dialog = transactions_page.lifecycle_dialog
+    expect(dialog).to_contain_text("CAPTURED")
+    expect(dialog).to_contain_text("$75.25")
+
+    dashboard_page.get_by_role(
+        "button",
+        name="Settle Transaction",
+        exact=True,
+    ).click()
+
+    expect(dialog).to_contain_text("SETTLED")
+    expect(dialog).to_contain_text("$75.25")
