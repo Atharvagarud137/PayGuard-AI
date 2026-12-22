@@ -14,6 +14,7 @@
   <img src="https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 16" />
   <img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black" alt="React 19" />
   <img src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white" alt="TypeScript 6" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MITNC--1.0-red.svg" alt="MIT + NO CLAUDE License" /></a>
 </p>
 
 <p align="center">
@@ -26,6 +27,9 @@
 </p>
 
 ---
+
+
+> **License note:** PayGuard-AI is distributed under the source-available [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE), not an OSI-approved open-source license. Third-party components and dependencies remain under their respective licenses.
 
 ## What it does
 
