@@ -11,9 +11,11 @@ import type {
 
 import {
     authorizeTransaction,
+    captureTransaction,
     getCards,
     getTransactions,
     getTransaction,
+    settleTransaction,
 } from "../services/api"
 
 import type {
@@ -356,6 +358,19 @@ export default function Transactions() {
         () => crypto.randomUUID(),
     )
 
+    const [lifecycleAction, setLifecycleAction] = useState<
+        "capture" | "settle" | null
+    >(null)
+    const [lifecycleActionError, setLifecycleActionError] = useState<string | null>(null)
+    const [lifecycleActionFeedback, setLifecycleActionFeedback] = useState<string | null>(null)
+    const [captureAmount, setCaptureAmount] = useState("")
+    const [captureIdempotencyKey, setCaptureIdempotencyKey] = useState(
+        () => crypto.randomUUID(),
+    )
+    const [settleIdempotencyKey, setSettleIdempotencyKey] = useState(
+        () => crypto.randomUUID(),
+    )
+
     const [
         loading,
         setLoading,
@@ -630,6 +645,109 @@ export default function Transactions() {
             )
         } finally {
             setAuthorizationSubmitting(false)
+        }
+    }
+
+    /* ----------------------------------------------------------------------
+       Capture an authorized transaction
+       ---------------------------------------------------------------------- */
+
+    const handleCapture = async (
+        event: FormEvent<HTMLFormElement>,
+    ) => {
+        event.preventDefault()
+        if (!selectedTransaction || lifecycleAction) return
+
+        setLifecycleActionError(null)
+        setLifecycleActionFeedback(null)
+
+        const amountText = captureAmount.trim()
+        const amount = Number(amountText)
+        const remaining = Math.max(
+            0,
+            selectedTransaction.authorized_amount -
+                selectedTransaction.captured_amount,
+        )
+
+        if (
+            !/^\\d+(?:\\.\\d{1,2})?$/.test(amountText) ||
+            !Number.isFinite(amount) ||
+            amount <= 0
+        ) {
+            setLifecycleActionError(
+                "Enter a valid capture amount greater than zero with up to two decimal places.",
+            )
+            return
+        }
+
+        if (amount > remaining + 0.000001) {
+            setLifecycleActionError(
+                `Capture amount cannot exceed the remaining authorized amount of ${formatCurrency(remaining)}.`,
+            )
+            return
+        }
+
+        try {
+            setLifecycleAction("capture")
+            const response = await captureTransaction(
+                selectedTransaction.transaction_id,
+                { capture_amount: amount },
+                captureIdempotencyKey,
+            )
+
+            setLifecycleActionFeedback(
+                `Capture successful. ${formatCurrency(response.captured_amount)} captured.`,
+            )
+            setCaptureAmount("")
+            setCaptureIdempotencyKey(crypto.randomUUID())
+            await loadTransactions()
+            await openTransaction(response.transaction_id)
+        } catch (err) {
+            setLifecycleActionError(
+                err instanceof Error
+                    ? err.message
+                    : "Unable to capture this transaction.",
+            )
+        } finally {
+            setLifecycleAction(null)
+        }
+    }
+
+    /* ----------------------------------------------------------------------
+       Settle a captured transaction
+       ---------------------------------------------------------------------- */
+
+    const handleSettle = async () => {
+        if (
+            !selectedTransaction ||
+            selectedTransaction.status !== "CAPTURED" ||
+            lifecycleAction
+        ) return
+
+        setLifecycleActionError(null)
+        setLifecycleActionFeedback(null)
+
+        try {
+            setLifecycleAction("settle")
+            const response = await settleTransaction(
+                selectedTransaction.transaction_id,
+                settleIdempotencyKey,
+            )
+
+            setLifecycleActionFeedback(
+                `Settlement successful. Transaction is now ${response.status}.`,
+            )
+            setSettleIdempotencyKey(crypto.randomUUID())
+            await loadTransactions()
+            await openTransaction(response.transaction_id)
+        } catch (err) {
+            setLifecycleActionError(
+                err instanceof Error
+                    ? err.message
+                    : "Unable to settle this transaction.",
+            )
+        } finally {
+            setLifecycleAction(null)
         }
     }
 
@@ -1551,6 +1669,96 @@ export default function Transactions() {
                             </div>
 
                         </div>
+
+                        {/* -------------------------------------------------
+                           Capture and settlement actions
+                           ------------------------------------------------- */}
+
+                        {(selectedTransaction.status === "AUTHORIZED" ||
+                            selectedTransaction.status === "CAPTURED") && (
+                            <div className="transaction-lifecycle-actions">
+                                {lifecycleActionError && (
+                                    <div className="transaction-form-feedback error" role="alert">
+                                        <strong>Lifecycle action failed</strong>
+                                        <p>{lifecycleActionError}</p>
+                                    </div>
+                                )}
+
+                                {lifecycleActionFeedback && (
+                                    <div className="transaction-form-feedback success" role="status">
+                                        <strong>{lifecycleActionFeedback}</strong>
+                                    </div>
+                                )}
+
+                                {selectedTransaction.status === "AUTHORIZED" && (
+                                    <form
+                                        className="transaction-capture-form"
+                                        onSubmit={handleCapture}
+                                    >
+                                        <div className="form-field">
+                                            <label htmlFor="capture-amount">
+                                                Capture Amount (USD)
+                                            </label>
+                                            <input
+                                                id="capture-amount"
+                                                type="number"
+                                                inputMode="decimal"
+                                                min="0.01"
+                                                max={Math.max(
+                                                    0,
+                                                    selectedTransaction.authorized_amount -
+                                                        selectedTransaction.captured_amount,
+                                                ).toFixed(2)}
+                                                step="0.01"
+                                                placeholder="Enter amount to capture"
+                                                value={captureAmount}
+                                                onChange={(event) =>
+                                                    setCaptureAmount(event.target.value)
+                                                }
+                                                disabled={lifecycleAction !== null}
+                                                required
+                                            />
+                                            <span className="transaction-form-hint">
+                                                Remaining authorization: {formatCurrency(
+                                                    Math.max(
+                                                        0,
+                                                        selectedTransaction.authorized_amount -
+                                                            selectedTransaction.captured_amount,
+                                                    ),
+                                                )}
+                                            </span>
+                                        </div>
+                                        <button
+                                            type="submit"
+                                            className="action-button primary"
+                                            disabled={lifecycleAction !== null}
+                                        >
+                                            {lifecycleAction === "capture"
+                                                ? "Capturing..."
+                                                : "Capture Payment"}
+                                        </button>
+                                    </form>
+                                )}
+
+                                {selectedTransaction.status === "CAPTURED" && (
+                                    <div className="transaction-settle-action">
+                                        <p>
+                                            The captured amount is ready for settlement.
+                                        </p>
+                                        <button
+                                            type="button"
+                                            className="action-button primary"
+                                            onClick={() => void handleSettle()}
+                                            disabled={lifecycleAction !== null}
+                                        >
+                                            {lifecycleAction === "settle"
+                                                ? "Settling..."
+                                                : "Settle Transaction"}
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        )}
 
                     </section>
 
