@@ -161,11 +161,15 @@ export type CaptureTransactionResponse = {
 export async function captureTransaction(
     transactionId: string,
     data: CaptureTransactionRequest,
+    idempotencyKey?: string,
 ): Promise<CaptureTransactionResponse> {
     return request<CaptureTransactionResponse>(
         `/transactions/${transactionId}/capture`,
         {
             method: "POST",
+            headers: idempotencyKey
+                ? { "Idempotency-Key": idempotencyKey }
+                : undefined,
             body: JSON.stringify(data),
         },
     )
@@ -179,11 +183,15 @@ export type SettleTransactionResponse = {
 
 export async function settleTransaction(
     transactionId: string,
+    idempotencyKey?: string,
 ): Promise<SettleTransactionResponse> {
     return request<SettleTransactionResponse>(
         `/transactions/${transactionId}/settle`,
         {
             method: "POST",
+            headers: idempotencyKey
+                ? { "Idempotency-Key": idempotencyKey }
+                : undefined,
         },
     )
 }
