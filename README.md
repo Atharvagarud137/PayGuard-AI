@@ -180,10 +180,10 @@ The GitHub Actions workflow runs three required jobs on pushes and pull requests
 | Dashboard End-to-End Tests | Dashboard lint and production build, service startup, database setup, and Playwright browser tests |
 | Dependency Security Audit | Python dependency audit with `pip-audit` and dashboard dependency audit with `npm audit` |
 
-The latest completed verification before this README refresh was [CI run #222](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/50964401442), on commit `0dd69b9860125b408c18ad14a76de3d479d41e5a`:
+The latest completed verification is [CI run #236](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/51013411758), on current `main` commit `52711287fb988277b09bb88d39fb1463c85d49f3`:
 
 - **286** Python unit/API tests passed (1 warning).
-- **9** dashboard end-to-end tests passed (2 warnings).
+- **11** dashboard end-to-end tests passed (2 warnings), including dashboard authorization, capture and settlement flows.
 - Dashboard lint and production build passed.
 - Python dependency audit found no known vulnerabilities.
 - npm audit found **0 vulnerabilities**.
