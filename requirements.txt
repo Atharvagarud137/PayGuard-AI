@@ -1,18 +1,13 @@
-# API framework
+# Runtime dependencies for the FastAPI service on Vercel and container hosts.
+# Keep test and browser-automation packages in requirements-dev.txt.
 fastapi>=0.115,<1.0
 uvicorn[standard]>=0.30,<1.0
 pydantic>=2.8,<3.0
 
-# Database and migrations
+# Database access and schema management (migrations run separately).
 sqlalchemy>=2.0,<3.0
 psycopg[binary]>=3.2,<4.0
 alembic>=1.13,<2.0
 
 # Configuration
 python-dotenv>=1.0,<2.0
-
-# Testing
-pytest>=8.0,<10.0
-httpx>=0.27,<1.0
-playwright>=1.45,<2.0
-pytest-playwright>=0.5,<1.0
