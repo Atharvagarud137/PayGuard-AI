@@ -1,0 +1,8 @@
+# Development and CI dependencies. Runtime dependencies live in requirements.txt.
+-r requirements.txt
+
+# Test and browser automation
+pytest>=8.0,<10.0
+httpx>=0.27,<1.0
+playwright>=1.45,<2.0
+pytest-playwright>=0.5,<1.0
