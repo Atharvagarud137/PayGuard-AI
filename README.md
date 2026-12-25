@@ -220,7 +220,7 @@ PayGuard-AI includes useful application-level controls, but it is not hardened f
 | [Local development](docs/LOCAL_DEVELOPMENT.md) | Compose workflow and troubleshooting |
 | [Setup guide](docs/SETUP.md) | Configuration and setup details |
 | [Demo walkthrough](docs/DEMO_WALKTHROUGH.md) | Guided synthetic demonstration |
-| [Free-tier deployment guide](docs/FREE_TIER_DEPLOYMENT.md) | Optional hosted-demo architecture and setup |
+| [Vercel FastAPI backend deployment](docs/VERCEL_BACKEND_DEPLOYMENT.md) | Current free-tier FastAPI deployment alongside the Vercel dashboard and Neon PostgreSQL |\n| [Cloud Run deployment guide](docs/FREE_TIER_DEPLOYMENT.md) | Alternative container-based hosting option |
 | [Release readiness](docs/RELEASE_READINESS.md) | Deployment decision and limitations |
 | [30-day reliability roadmap](docs/ROADMAP_30_DAY_RELIABILITY_LAB.md) | Engineering milestones and acceptance evidence |
 
