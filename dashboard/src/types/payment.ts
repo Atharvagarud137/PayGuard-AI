@@ -1,4 +1,4 @@
-export type CardNetwork =
+export type MerchantStatus =\n    | "ACTIVE"\n    | "INACTIVE"\n    | "SUSPENDED"\n\nexport interface Merchant {\n    merchant_id: string\n    name: string\n    status: MerchantStatus\n    created_at: string\n    updated_at: string\n}\n\nexport type CardNetwork =
     | "VISA"
     | "MASTERCARD"
     | "GENERIC"
