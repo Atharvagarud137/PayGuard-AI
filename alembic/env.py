@@ -11,6 +11,7 @@ from app.database_models import (
     AuditEventDB,
     CardDB,
     IdempotencyRecordDB,
+    MerchantDB,
     TransactionDB,
     TransactionEventDB,
     ScenarioDefinitionDB,

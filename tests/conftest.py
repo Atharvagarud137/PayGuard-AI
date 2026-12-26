@@ -10,6 +10,7 @@ os.environ.setdefault(
     "PAYGUARD_TEST_RESET_TOKEN",
     "payguard-test-reset-token-2026-phase4",
 )
+
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.engine import Engine
@@ -22,8 +23,8 @@ from app.main import app
 def _get_test_database_url() -> str:
     """Return the dedicated PostgreSQL test database URL."""
     database_url = (
-            os.getenv("TEST_DATABASE_URL")
-            or os.getenv("DATABASE_URL")
+        os.getenv("TEST_DATABASE_URL")
+        or os.getenv("DATABASE_URL")
     )
 
     if not database_url:
@@ -43,17 +44,39 @@ def _get_test_database_url() -> str:
 
 @pytest.fixture(scope="session")
 def test_engine() -> Generator[Engine, None, None]:
-    """Create an engine for the test session."""
+    """
+    Create and verify the dedicated PostgreSQL test database.
+
+    Migration verification happens only when a test requests this fixture.
+    Tests using isolated SQLite databases do not need PostgreSQL.
+    """
     engine = create_engine(
         _get_test_database_url(),
         pool_pre_ping=True,
     )
 
     try:
+        if not inspect(engine).has_table("alembic_version"):
+            raise RuntimeError(
+                "Test database is not migrated. Run Alembic against "
+                "the dedicated test database before pytest."
+            )
+
+        with engine.connect() as connection:
+            version = connection.execute(
+                text("SELECT version_num FROM alembic_version")
+            ).scalar_one_or_none()
+
+        if version is None:
+            raise RuntimeError(
+                "Test database has no Alembic revision. "
+                "Run migrations first."
+            )
+
         yield engine
+
     finally:
         engine.dispose()
-
 
 
 @pytest.fixture(scope="session")
@@ -63,50 +86,31 @@ def migration_engine() -> Generator[Engine, None, None]:
 
     This connection is reserved for tests that deliberately exercise owner
     powers, such as disabling a trigger to simulate out-of-band tampering.
+
     Application code and ordinary API tests must use test_engine instead.
     """
     migration_url = os.getenv("PAYGUARD_MIGRATION_DATABASE_URL")
+
     if not migration_url:
         raise RuntimeError(
-            "PAYGUARD_MIGRATION_DATABASE_URL is required for maintenance tests."
+            "PAYGUARD_MIGRATION_DATABASE_URL is required "
+            "for maintenance tests."
         )
 
-    engine = create_engine(migration_url, pool_pre_ping=True)
+    engine = create_engine(
+        migration_url,
+        pool_pre_ping=True,
+    )
+
     try:
         yield engine
     finally:
         engine.dispose()
 
-@pytest.fixture(scope="session", autouse=True)
-def verify_migrated_test_schema(
-        test_engine: Engine,
-) -> None:
-    """
-    Verify migrations created the schema before tests start.
-
-    The runtime role must not own tables or have schema DDL privileges.
-    Test databases are disposable and are recreated by the test environment.
-    """
-    if not inspect(test_engine).has_table("alembic_version"):
-        raise RuntimeError(
-            "Test database is not migrated. Run Alembic with "
-            "PAYGUARD_MIGRATION_DATABASE_URL before pytest."
-        )
-
-    with test_engine.connect() as connection:
-        version = connection.execute(
-            text("SELECT version_num FROM alembic_version")
-        ).scalar_one_or_none()
-
-    if version is None:
-        raise RuntimeError(
-            "Test database has no Alembic revision. Run migrations first."
-        )
-
 
 @pytest.fixture
 def db_session(
-        test_engine: Engine,
+    test_engine: Engine,
 ) -> Generator[Session, None, None]:
     """
     Provide a database session isolated by an outer transaction.
@@ -139,7 +143,9 @@ def db_session(
 
 
 @pytest.fixture
-def client(db_session: Session) -> Generator[TestClient, None, None]:
+def client(
+    db_session: Session,
+) -> Generator[TestClient, None, None]:
     """Create a test client using the isolated test database session."""
 
     def override_get_db() -> Generator[Session, None, None]:
@@ -187,8 +193,8 @@ def issued_card(client: TestClient) -> dict:
 
 @pytest.fixture
 def authorized_transaction(
-        client: TestClient,
-        issued_card: dict,
+    client: TestClient,
+    issued_card: dict,
 ) -> dict:
     """Create an authorized transaction through the API."""
     response = client.post(
@@ -211,6 +217,7 @@ def authorized_transaction(
         f"Authorization response is missing transaction_id: "
         f"{transaction}"
     )
+
     assert transaction["status"] == "AUTHORIZED", (
         f"Expected AUTHORIZED transaction, received: {transaction}"
     )
@@ -220,8 +227,8 @@ def authorized_transaction(
 
 @pytest.fixture
 def captured_transaction(
-        client: TestClient,
-        authorized_transaction: dict,
+    client: TestClient,
+    authorized_transaction: dict,
 ) -> dict:
     """Create a captured transaction through the API."""
     transaction_id = authorized_transaction["transaction_id"]
@@ -244,13 +251,15 @@ def captured_transaction(
 
     return transaction
 
+
 @pytest.fixture
 def settled_transaction(
-        client: TestClient,
-        captured_transaction: dict,
+    client: TestClient,
+    captured_transaction: dict,
 ) -> dict:
     """Create a settled transaction through the API."""
     transaction_id = captured_transaction["transaction_id"]
+
     response = client.post(
         f"/api/v1/transactions/{transaction_id}/settle"
     )
@@ -261,7 +270,9 @@ def settled_transaction(
     )
 
     transaction = response.json()
+
     assert transaction["status"] == "SETTLED", (
         f"Expected SETTLED transaction, received: {transaction}"
     )
+
     return transaction

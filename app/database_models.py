@@ -28,6 +28,20 @@ from app.database import Base
 # Card Persistence Model
 # ============================================================================
 
+class MerchantDB(Base):
+    __tablename__ = "merchants"
+    merchant_id: Mapped[str] = mapped_column(String(255), primary_key=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="ACTIVE", server_default="ACTIVE", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
+    __table_args__ = (
+        CheckConstraint("length(trim(merchant_id)) > 0", name="ck_merchants_id_not_blank"),
+        CheckConstraint("length(trim(name)) > 0", name="ck_merchants_name_not_blank"),
+        CheckConstraint("status IN ('ACTIVE', 'INACTIVE', 'SUSPENDED')", name="ck_merchants_valid_status"),
+    )
+
+
 class CardDB(Base):
     """PostgreSQL persistence model for mock payment cards."""
 

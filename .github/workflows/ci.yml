@@ -22,9 +22,9 @@ concurrency:
 
 jobs:
   python-tests:
-    name: Python Unit and API Tests
+    name: Python Unit, API and Integration Tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
     services:
       postgres:
@@ -102,27 +102,40 @@ jobs:
           psql -h localhost -U postgres -d payguard_test -v ON_ERROR_STOP=1 <<'SQL'
           GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO payguard_app;
           GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO payguard_app;
+
           GRANT SELECT, INSERT ON TABLE public.audit_events TO payguard_app;
           REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
             ON TABLE public.audit_events FROM payguard_app;
+
           REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.webhook_events FROM payguard_app;
           REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.webhook_deliveries FROM payguard_app;
           GRANT UPDATE (status, attempt_count, updated_at, last_attempt_at, next_attempt_at, delivered_at, last_error)
             ON TABLE public.webhook_deliveries TO payguard_app;
+
           REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.scenario_definitions FROM payguard_app;
           REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.scenario_runs FROM payguard_app;
           REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.scenario_step_evidence FROM payguard_app;
           REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.scenario_assertion_evidence FROM payguard_app;
           REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.scenario_run_events FROM payguard_app;
+
           GRANT SELECT, INSERT ON TABLE public.scenario_step_evidence TO payguard_app;
           GRANT SELECT, INSERT ON TABLE public.scenario_assertion_evidence TO payguard_app;
           GRANT SELECT, INSERT ON TABLE public.scenario_run_events TO payguard_app;
           GRANT UPDATE (status, started_at, finished_at, failure_reason)
             ON TABLE public.scenario_runs TO payguard_app;
+
+          -- Restore merchant least-privilege permissions.
+          REVOKE UPDATE, DELETE, TRUNCATE
+            ON TABLE public.merchants FROM payguard_app;
+          GRANT UPDATE (name, status, updated_at)
+            ON TABLE public.merchants TO payguard_app;
           SQL
 
       - name: Run unit and API tests
         run: pytest tests/unit tests/api -v --tb=short
+
+      - name: Run PostgreSQL integration tests
+        run: pytest tests/integration -v --tb=short
 
   e2e-tests:
     name: Dashboard End-to-End Tests
@@ -220,15 +233,24 @@ jobs:
           psql -h localhost -U postgres -d payguard_test -v ON_ERROR_STOP=1 <<'SQL'
           GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO payguard_app;
           GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO payguard_app;
+
           GRANT SELECT, INSERT ON TABLE public.audit_events TO payguard_app;
           REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
             ON TABLE public.audit_events FROM payguard_app;
+
           REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.scenario_step_evidence FROM payguard_app;
           REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.scenario_assertion_evidence FROM payguard_app;
           REVOKE UPDATE, DELETE, TRUNCATE ON TABLE public.scenario_run_events FROM payguard_app;
+
           GRANT SELECT, INSERT ON TABLE public.scenario_step_evidence TO payguard_app;
           GRANT SELECT, INSERT ON TABLE public.scenario_assertion_evidence TO payguard_app;
           GRANT SELECT, INSERT ON TABLE public.scenario_run_events TO payguard_app;
+
+          -- Restore merchant least-privilege permissions.
+          REVOKE UPDATE, DELETE, TRUNCATE
+            ON TABLE public.merchants FROM payguard_app;
+          GRANT UPDATE (name, status, updated_at)
+            ON TABLE public.merchants TO payguard_app;
           SQL
 
       - name: Start backend
@@ -257,7 +279,6 @@ jobs:
 
       - name: Run Playwright E2E tests
         run: pytest tests/e2e -v --tb=short
-
 
   dependency-audit:
     name: Dependency Security Audit

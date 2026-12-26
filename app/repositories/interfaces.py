@@ -1,7 +1,7 @@
 
 from typing import Any, Dict, List, Optional, Protocol
 
-from app.models import AuditEvent, Card, Transaction
+from app.models import AuditEvent, Card, Merchant, Transaction
 
 
 class CardRepositoryProtocol(Protocol):
@@ -40,6 +40,14 @@ class CardRepositoryProtocol(Protocol):
 
     def exists_with_number(self, card_number: str) -> bool:
         ...
+
+
+class MerchantRepositoryProtocol(Protocol):
+    """Persistence contract for merchant records."""
+    def add(self, merchant: Merchant) -> None: ...
+    def get(self, merchant_id: str) -> Optional[Merchant]: ...
+    def list_all(self) -> List[Merchant]: ...
+    def update(self, merchant: Merchant) -> None: ...
 
 
 class TransactionRepositoryProtocol(Protocol):
