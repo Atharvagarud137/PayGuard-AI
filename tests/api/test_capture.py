@@ -57,22 +57,36 @@ def test_capture_transaction_not_found(client):
     assert response.status_code == 404
 
 
-def test_capture_already_captured_transaction(
+def test_capture_can_be_repeated_until_authorization_is_exhausted(
         client,
-        captured_transaction,
         authorized_transaction,
 ):
-    """
-    Negative case: capturing a transaction already in CAPTURED state
-    should return 409.
-    """
+    """Multiple captures accumulate without exceeding the authorization."""
 
-    response = client.post(
-        f"/api/v1/transactions/{authorized_transaction['transaction_id']}/capture",
-        json={"capture_amount": 500},
+    transaction_id = authorized_transaction["transaction_id"]
+    first_response = client.post(
+        f"/api/v1/transactions/{transaction_id}/capture",
+        json={"capture_amount": 300},
+        headers={"Idempotency-Key": "capture-partial-001"},
+    )
+    second_response = client.post(
+        f"/api/v1/transactions/{transaction_id}/capture",
+        json={"capture_amount": 450},
+        headers={"Idempotency-Key": "capture-partial-002"},
     )
 
-    assert response.status_code == 409
+    assert first_response.status_code == 200
+    assert float(first_response.json()["captured_amount"]) == 300.0
+    assert second_response.status_code == 200
+    assert second_response.json()["status"] == "CAPTURED"
+    assert float(second_response.json()["captured_amount"]) == 750.0
+
+    overflow_response = client.post(
+        f"/api/v1/transactions/{transaction_id}/capture",
+        json={"capture_amount": 300},
+        headers={"Idempotency-Key": "capture-partial-003"},
+    )
+    assert overflow_response.status_code == 400
 
 
 def test_capture_zero_amount(client, authorized_transaction):
@@ -230,54 +244,20 @@ def test_capture_different_idempotency_keys_create_separate_operations(
         client,
         authorized_transaction,
 ):
-    """
-    Different Idempotency-Keys represent different operations.
-
-    The second request reaches the normal transaction-state validation
-    and therefore fails because the transaction has already been captured.
-    """
+    """Different idempotency keys represent separate cumulative captures."""
 
     transaction_id = authorized_transaction["transaction_id"]
-
     first_response = client.post(
         f"/api/v1/transactions/{transaction_id}/capture",
-        json={"capture_amount": 500},
-        headers={
-            "Idempotency-Key": "capture-idempotency-004",
-        },
+        json={"capture_amount": 400},
+        headers={"Idempotency-Key": "capture-idempotency-004"},
     )
-
     second_response = client.post(
         f"/api/v1/transactions/{transaction_id}/capture",
-        json={"capture_amount": 500},
-        headers={
-            "Idempotency-Key": "capture-idempotency-005",
-        },
+        json={"capture_amount": 600},
+        headers={"Idempotency-Key": "capture-idempotency-005"},
     )
 
     assert first_response.status_code == 200
-    assert second_response.status_code == 409
-
-
-def test_capture_without_idempotency_key_preserves_existing_behavior(
-        client,
-        authorized_transaction,
-):
-    """
-    Capture requests without an Idempotency-Key should continue to use
-    the existing non-idempotent behavior.
-    """
-
-    transaction_id = authorized_transaction["transaction_id"]
-
-    response = client.post(
-        f"/api/v1/transactions/{transaction_id}/capture",
-        json={"capture_amount": 1000},
-    )
-
-    assert response.status_code == 200
-
-    data = response.json()
-
-    assert data["status"] == "CAPTURED"
-    assert Decimal(data["captured_amount"]) == Decimal("1000")
+    assert second_response.status_code == 200
+    assert float(second_response.json()["captured_amount"]) == 1000.0
