@@ -192,10 +192,11 @@ class PaymentService:
             capture_amount: Decimal,
     ) -> Transaction:
         """
-        Capture an authorized transaction.
+        Capture an amount against an authorization.
 
-        This implementation supports one capture per transaction.
-        Partial capture followed by additional captures is not supported.
+        Multiple partial captures are supported while the transaction remains
+        in AUTHORIZED or CAPTURED state. The cumulative captured amount may
+        never exceed the original authorization.
         """
         capture_amount = self._normalize_amount(
             capture_amount,
@@ -207,23 +208,29 @@ class PaymentService:
         if transaction is None:
             raise TransactionNotFoundError("Transaction not found")
 
-        if transaction.status != TransactionStatus.AUTHORIZED:
+        if transaction.status not in (
+                TransactionStatus.AUTHORIZED,
+                TransactionStatus.CAPTURED,
+        ):
             raise InvalidTransactionStateError(
-                "Transaction is not in AUTHORIZED state"
+                "Transaction is not in an authorized or captured state"
             )
 
-        if capture_amount > transaction.authorized_amount:
+        remaining_authorized = (
+            transaction.authorized_amount - transaction.captured_amount
+        )
+        if capture_amount > remaining_authorized:
             raise CaptureAmountExceededError(
-                "Capture amount exceeds authorized amount"
+                "Capture amount exceeds remaining authorized amount"
             )
 
         self._validate_transition(
             current_status=transaction.status,
             target_status=TransactionStatus.CAPTURED,
-            expected_state="Transaction is not in AUTHORIZED state",
+            expected_state="Transaction is not in an authorized or captured state",
         )
 
-        transaction.captured_amount = capture_amount
+        transaction.captured_amount += capture_amount
         transaction.status = TransactionStatus.CAPTURED
 
         transaction.history.append(
