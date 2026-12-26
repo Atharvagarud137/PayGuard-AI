@@ -2238,3 +2238,179 @@ select {
     min-height: 44px;
   }
 }
+
+
+/* Capture and refund operation review */
+.operation-plan-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  width: 100%;
+  margin: 8px 0;
+}
+.operation-plan-summary > div,
+.refund-balance-panel {
+  min-width: 0;
+  padding: 13px 15px;
+  border: 1px solid #252d39;
+  border-radius: 10px;
+  background: #121720;
+}
+.operation-plan-summary span,
+.refund-balance-breakdown span,
+.refund-balance-heading > div > span,
+.refund-history-header > span {
+  display: block;
+  color: #8994a4;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.operation-plan-summary strong {
+  display: block;
+  margin-top: 4px;
+  color: #e8edf5;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.operation-plan-warning {
+  width: 100%;
+  color: #c6a879 !important;
+  font-size: 11px !important;
+}
+.operation-state {
+  display: inline-flex;
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.operation-state.completed { color: #8bd6ad; background: #173426; }
+.operation-state.processing { color: #8fc6ff; background: #172d45; }
+.operation-state.pending { color: #a7afbb; background: #252b35; }
+
+.refund-balance-panel {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.refund-balance-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+.refund-balance-heading strong {
+  display: block;
+  margin-top: 3px;
+  color: #f0f3f8;
+  font-size: 20px;
+  font-weight: 750;
+}
+.refund-balance-heading small {
+  color: #929cab;
+  font-size: 10px;
+  font-weight: 500;
+}
+.refund-balance-heading > span {
+  color: #a6b1c0;
+  font-size: 10px;
+}
+.panel-eyebrow {
+  color: #8290a2;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .1em;
+}
+.refund-progress-track {
+  width: 100%;
+  height: 7px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #252d39;
+}
+.refund-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #55b88a;
+  transition: width .2s ease;
+}
+.refund-balance-breakdown {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.refund-balance-breakdown strong {
+  display: block;
+  margin-top: 3px;
+  color: #dfe5ed;
+  font-size: 12px;
+}
+.refund-total-preview {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 10px 12px;
+  border: 1px solid #293545;
+  border-radius: 8px;
+  background: #141c27;
+  color: #aab6c5;
+  font-size: 11px;
+}
+.refund-total-preview strong { color: #e6edf7; }
+
+.refund-history {
+  margin-top: 16px;
+  padding: 15px;
+  border: 1px solid #252d39;
+  border-radius: 10px;
+  background: #10151d;
+}
+.refund-history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.refund-history-header h3 {
+  margin: 3px 0 0;
+  color: #e8edf5;
+  font-size: 13px;
+}
+.refund-history-list { display: grid; }
+.refund-history-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid #202733;
+}
+.refund-history-row > div { display: grid; gap: 3px; min-width: 0; }
+.refund-history-row strong { color: #e5ebf3; font-size: 11px; }
+.refund-history-row span { color: #8f9aaa; font-size: 10px; }
+.history-status {
+  padding: 3px 7px;
+  border-radius: 99px;
+  font-size: 9px !important;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.history-status.capture { color: #91c6ff; background: #172d45; }
+.history-status.refund { color: #8bd6ad; background: #173426; }
+.refund-history-empty {
+  margin: 0;
+  color: #8f9aaa;
+  font-size: 11px;
+  line-height: 1.5;
+}
+@media (max-width: 600px) {
+  .refund-balance-breakdown { gap: 6px; }
+  .refund-balance-breakdown strong { font-size: 10px; }
+  .refund-history-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .refund-history-row .history-status { grid-column: 1 / -1; justify-self: start; }
+  .refund-balance-heading { align-items: flex-start; flex-direction: column; }
+}
