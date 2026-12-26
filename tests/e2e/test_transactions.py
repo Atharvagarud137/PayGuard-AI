@@ -201,3 +201,55 @@ def test_user_can_capture_and_settle_transaction_from_ui(
 
     expect(dialog).to_contain_text("SETTLED")
     expect(dialog).to_contain_text("$75.25")
+
+
+
+def test_user_can_partially_and_fully_refund_settled_transaction_from_ui(
+        dashboard_page: Page,
+        authorized_transaction: dict,
+):
+    """Verify partial and remaining-balance refunds from the lifecycle UI."""
+
+    transactions_page = TransactionsPage(dashboard_page)
+    transactions_page.open()
+    transactions_page.expect_page_loaded()
+
+    transaction_id = authorized_transaction["transaction_id"]
+    transactions_page.open_transaction_lifecycle(transaction_id)
+    transactions_page.expect_lifecycle_dialog()
+
+    dashboard_page.get_by_label(
+        "Capture Amount (USD)", exact=True,
+    ).fill("75.25")
+    dashboard_page.get_by_role(
+        "button", name="Capture Payment", exact=True,
+    ).click()
+
+    dialog = transactions_page.lifecycle_dialog
+    expect(dialog).to_contain_text("CAPTURED")
+
+    dashboard_page.get_by_role(
+        "button", name="Settle Transaction", exact=True,
+    ).click()
+    expect(dialog).to_contain_text("SETTLED")
+
+    dashboard_page.get_by_label(
+        "Refund Amount (USD)", exact=True,
+    ).fill("25.25")
+    dashboard_page.get_by_role(
+        "button", name="Refund Payment", exact=True,
+    ).click()
+
+    expect(dialog).to_contain_text("PARTIALLY_REFUNDED")
+    expect(dialog).to_contain_text("$50.00")
+
+    dashboard_page.get_by_label(
+        "Refund Amount (USD)", exact=True,
+    ).fill("50.00")
+    dashboard_page.get_by_role(
+        "button", name="Refund Payment", exact=True,
+    ).click()
+
+    expect(dialog).to_contain_text("REFUNDED")
+    expect(dialog).to_contain_text("$75.25")
+    expect(dialog.get_by_label("Refund Amount (USD)", exact=True)).to_have_count(0)
