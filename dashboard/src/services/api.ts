@@ -1,7 +1,7 @@
 import type {
     Card,
     DashboardSummary,
-    HealthStatus,
+    HealthStatus,\n    Merchant,
     Transaction,
 } from "../types/payment"
 
@@ -244,6 +244,41 @@ export async function createCard(
 ): Promise<Card> {
     return request<Card>("/cards", {
         method: "POST",
+        body: JSON.stringify(data),
+    })
+}
+/* ============================================================================
+   Merchants
+   ============================================================================ */
+
+export type CreateMerchantRequest = {
+    merchant_id: string
+    name: string
+    status?: Merchant["status"]
+}
+
+export type UpdateMerchantRequest = {
+    name?: string
+    status?: Merchant["status"]
+}
+
+export async function getMerchants(): Promise<Merchant[]> {
+    return request<Merchant[]>("/merchants")
+}
+
+export async function createMerchant(data: CreateMerchantRequest): Promise<Merchant> {
+    return request<Merchant>("/merchants", {
+        method: "POST",
+        body: JSON.stringify(data),
+    })
+}
+
+export async function updateMerchant(
+    merchantId: string,
+    data: UpdateMerchantRequest,
+): Promise<Merchant> {
+    return request<Merchant>(`/merchants/${encodeURIComponent(merchantId)}`, {
+        method: "PATCH",
         body: JSON.stringify(data),
     })
 }
