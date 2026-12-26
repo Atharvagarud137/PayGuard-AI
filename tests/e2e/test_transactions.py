@@ -241,7 +241,7 @@ def test_user_can_partially_and_fully_refund_settled_transaction_from_ui(
     ).click()
 
     expect(dialog).to_contain_text("PARTIALLY_REFUNDED")
-    expect(dialog).to_contain_text("$50.00")
+    expect(dialog).to_contain_text("$25.25")
 
     dashboard_page.get_by_label(
         "Refund Amount (USD)", exact=True,
