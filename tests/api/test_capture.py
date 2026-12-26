@@ -81,6 +81,19 @@ def test_capture_can_be_repeated_until_authorization_is_exhausted(
     assert second_response.json()["status"] == "CAPTURED"
     assert float(second_response.json()["captured_amount"]) == 750.0
 
+    transaction_response = client.get(
+        f"/api/v1/transactions/{transaction_id}",
+    )
+    assert transaction_response.status_code == 200
+    capture_events = [
+        event for event in transaction_response.json()["history"]
+        if event["status"] == "CAPTURED"
+    ]
+    assert [Decimal(str(event["amount"])) for event in capture_events] == [
+        Decimal("300.00"),
+        Decimal("450.00"),
+    ]
+
     overflow_response = client.post(
         f"/api/v1/transactions/{transaction_id}/capture",
         json={"capture_amount": 300},
