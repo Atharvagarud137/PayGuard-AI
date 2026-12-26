@@ -39,7 +39,7 @@ def test_get_merchant_by_id(client):
 
 def test_update_merchant_name_and_status(client):
     payload = merchant_payload()
-    client.post("/api/v1/merchants", json=payload)
+    created = client.post("/api/v1/merchants", json=payload).json()
 
     response = client.patch(
         f"/api/v1/merchants/{payload['merchant_id']}",
@@ -49,9 +49,8 @@ def test_update_merchant_name_and_status(client):
     assert response.status_code == 200
     assert response.json()["name"] == "Updated Store"
     assert response.json()["status"] == "SUSPENDED"
-    assert response.json()["created_at"] == client.get(
-        f"/api/v1/merchants/{payload['merchant_id']}"
-    ).json()["created_at"]
+    assert response.json()["created_at"] == created["created_at"]
+    assert response.json()["updated_at"] >= created["updated_at"]
 
 
 def test_duplicate_merchant_id_returns_conflict(client):
@@ -91,3 +90,19 @@ def test_update_rejects_empty_patch(client):
         json={},
     )
     assert response.status_code == 422
+
+
+
+def test_update_rejects_null_fields(client):
+    payload = merchant_payload()
+    client.post("/api/v1/merchants", json=payload)
+    response = client.patch(
+        f"/api/v1/merchants/{payload['merchant_id']}",
+        json={"name": None},
+    )
+    assert response.status_code == 422
+
+
+def test_get_missing_merchant_returns_not_found(client):
+    response = client.get(f"/api/v1/merchants/mrc_missing_{uuid4().hex}")
+    assert response.status_code == 404
