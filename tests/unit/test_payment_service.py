@@ -233,9 +233,10 @@ def test_capture_can_be_repeated_and_accumulates_amount(
     transaction_id = authorized_transaction.transaction_id
 
     first = payment_service.capture(transaction_id, Decimal("300.00"))
+    first_captured_amount = first.captured_amount
     second = payment_service.capture(transaction_id, Decimal("450.00"))
 
-    assert first.captured_amount == Decimal("300.00")
+    assert first_captured_amount == Decimal("300.00")
     assert second.status == TransactionStatus.CAPTURED
     assert second.captured_amount == Decimal("750.00")
 
