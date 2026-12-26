@@ -160,3 +160,39 @@ def test_refund_negative_amount(client, settled_transaction):
     )
 
     assert response.status_code == 422
+
+def test_refund_operations_have_unique_ids_and_structured_history(
+        client,
+        settled_transaction,
+):
+    """Each refund has its own ID and amount is retained in transaction history."""
+    transaction_id = settled_transaction["transaction_id"]
+    path = f"/api/v1/transactions/{transaction_id}/refund"
+
+    first = client.post(
+        path,
+        json={"refund_amount": "125.50"},
+        headers={"Idempotency-Key": "refund-history-amount-001"},
+    )
+    second = client.post(
+        path,
+        json={"refund_amount": "75.25"},
+        headers={"Idempotency-Key": "refund-history-amount-002"},
+    )
+
+    assert first.status_code == 200
+    assert second.status_code == 200
+    assert first.json()["refund_id"] != second.json()["refund_id"]
+
+    transaction = client.get(
+        f"/api/v1/transactions/{transaction_id}",
+    )
+    assert transaction.status_code == 200
+    refund_events = [
+        event for event in transaction.json()["history"]
+        if event["status"] in {"PARTIALLY_REFUNDED", "REFUNDED"}
+    ]
+    assert [Decimal(str(event["amount"])) for event in refund_events] == [
+        Decimal("125.50"),
+        Decimal("75.25"),
+    ]
