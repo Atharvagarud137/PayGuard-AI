@@ -225,8 +225,14 @@ def test_user_can_partially_and_fully_refund_settled_transaction_from_ui(
     dashboard_page.get_by_label(
         "Total Capture Amount (USD)", exact=True,
     ).fill("75.25")
+    dashboard_page.get_by_label(
+        "Number of Captures", exact=True,
+    ).fill("1")
     dashboard_page.get_by_role(
-        "button", name="Capture Payment", exact=True,
+        "button", name="Review Captures", exact=True,
+    ).click()
+    dashboard_page.get_by_role(
+        "button", name="Confirm and Process", exact=True,
     ).click()
 
     dialog = transactions_page.lifecycle_dialog
