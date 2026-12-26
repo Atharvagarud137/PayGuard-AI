@@ -32,6 +32,14 @@ type LifecycleStage =
     | "SETTLED"
     | "REFUNDED"
 
+type LifecycleOperationPlan = {
+    kind: "capture" | "refund"
+    transactionId: string
+    amounts: number[]
+    idempotencyKeys: string[]
+    nextIndex: number
+}
+
 const LIFECYCLE_STAGES: LifecycleStage[] = [
     "AUTHORIZED",
     "CAPTURED",
@@ -365,16 +373,13 @@ export default function Transactions() {
     const [lifecycleActionError, setLifecycleActionError] = useState<string | null>(null)
     const [lifecycleActionFeedback, setLifecycleActionFeedback] = useState<string | null>(null)
     const [captureAmount, setCaptureAmount] = useState("")
-    const [captureIdempotencyKey, setCaptureIdempotencyKey] = useState(
-        () => crypto.randomUUID(),
-    )
+    const [captureCount, setCaptureCount] = useState("1")
     const [settleIdempotencyKey, setSettleIdempotencyKey] = useState(
         () => crypto.randomUUID(),
     )
     const [refundAmount, setRefundAmount] = useState("")
-    const [refundIdempotencyKey, setRefundIdempotencyKey] = useState(
-        () => crypto.randomUUID(),
-    )
+    const [refundCount, setRefundCount] = useState("1")
+    const [pendingPlan, setPendingPlan] = useState<LifecycleOperationPlan | null>(null)
 
     const [
         loading,
@@ -654,24 +659,28 @@ export default function Transactions() {
     }
 
     /* ----------------------------------------------------------------------
-       Capture an authorized transaction
+       Prepare a multi-capture plan for confirmation
        ---------------------------------------------------------------------- */
 
-    const handleCapture = async (
+    const handleCapture = (
         event: FormEvent<HTMLFormElement>,
     ) => {
         event.preventDefault()
-        if (!selectedTransaction || lifecycleAction) return
+        if (
+            !selectedTransaction ||
+            !["AUTHORIZED", "CAPTURED"].includes(selectedTransaction.status) ||
+            lifecycleAction
+        ) return
 
         setLifecycleActionError(null)
         setLifecycleActionFeedback(null)
 
         const amountText = captureAmount.trim()
         const amount = Number(amountText)
+        const count = Number(captureCount)
         const remaining = Math.max(
             0,
-            selectedTransaction.authorized_amount -
-                selectedTransaction.captured_amount,
+            selectedTransaction.authorized_amount - selectedTransaction.captured_amount,
         )
 
         if (
@@ -679,43 +688,43 @@ export default function Transactions() {
             !Number.isFinite(amount) ||
             amount <= 0
         ) {
+            setLifecycleActionError("Enter a valid total capture amount with up to two decimal places.")
+            return
+        }
+
+        if (!Number.isInteger(count) || count < 1 || count > 100) {
+            setLifecycleActionError("Number of captures must be a whole number between 1 and 100.")
+            return
+        }
+
+        const totalCents = Math.round(amount * 100)
+        const remainingCents = Math.round(remaining * 100)
+        if (totalCents > remainingCents) {
             setLifecycleActionError(
-                "Enter a valid capture amount greater than zero with up to two decimal places.",
+                `Total capture cannot exceed the remaining authorized amount of ${formatCurrency(remaining)}.`,
             )
             return
         }
 
-        if (amount > remaining + 0.000001) {
-            setLifecycleActionError(
-                `Capture amount cannot exceed the remaining authorized amount of ${formatCurrency(remaining)}.`,
-            )
+        if (count > totalCents) {
+            setLifecycleActionError("Each capture must be at least $0.01. Reduce the number of captures or increase the total.")
             return
         }
 
-        try {
-            setLifecycleAction("capture")
-            const response = await captureTransaction(
-                selectedTransaction.transaction_id,
-                { capture_amount: amount },
-                captureIdempotencyKey,
-            )
+        const baseCents = Math.floor(totalCents / count)
+        const remainderCents = totalCents % count
+        const amounts = Array.from(
+            { length: count },
+            (_, index) => (baseCents + (index < remainderCents ? 1 : 0)) / 100,
+        )
 
-            setLifecycleActionFeedback(
-                `Capture successful. ${formatCurrency(response.captured_amount)} captured.`,
-            )
-            setCaptureAmount("")
-            setCaptureIdempotencyKey(crypto.randomUUID())
-            await loadTransactions()
-            await openTransaction(response.transaction_id)
-        } catch (err) {
-            setLifecycleActionError(
-                err instanceof Error
-                    ? err.message
-                    : "Unable to capture this transaction.",
-            )
-        } finally {
-            setLifecycleAction(null)
-        }
+        setPendingPlan({
+            kind: "capture",
+            transactionId: selectedTransaction.transaction_id,
+            amounts,
+            idempotencyKeys: amounts.map(() => crypto.randomUUID()),
+            nextIndex: 0,
+        })
     }
 
     /* ----------------------------------------------------------------------
@@ -726,6 +735,7 @@ export default function Transactions() {
         if (
             !selectedTransaction ||
             selectedTransaction.status !== "CAPTURED" ||
+            pendingPlan ||
             lifecycleAction
         ) return
 
@@ -757,10 +767,10 @@ export default function Transactions() {
     }
 
     /* ----------------------------------------------------------------------
-       Refund a settled transaction
+       Prepare a repeated-refund plan for confirmation
        ---------------------------------------------------------------------- */
 
-    const handleRefund = async (
+    const handleRefund = (
         event: FormEvent<HTMLFormElement>,
     ) => {
         event.preventDefault()
@@ -775,50 +785,103 @@ export default function Transactions() {
 
         const amountText = refundAmount.trim()
         const amount = Number(amountText)
-        const remaining = Math.max(
+        const count = Number(refundCount)
+        const remainingCents = Math.max(
             0,
-            selectedTransaction.settled_amount - selectedTransaction.refunded_amount,
+            Math.round((selectedTransaction.settled_amount - selectedTransaction.refunded_amount) * 100),
         )
 
         if (
-            !/^\\d+(?:\\.\\d{1,2})?$/.test(amountText) ||
+            !/^\d+(?:\.\d{1,2})?$/.test(amountText) ||
             !Number.isFinite(amount) ||
             amount <= 0
         ) {
+            setLifecycleActionError("Enter a valid per-refund amount with up to two decimal places.")
+            return
+        }
+
+        if (!Number.isInteger(count) || count < 1 || count > 100) {
+            setLifecycleActionError("Number of refunds must be a whole number between 1 and 100.")
+            return
+        }
+
+        const amountCents = Math.round(amount * 100)
+        const totalRefundCents = amountCents * count
+        if (totalRefundCents > remainingCents) {
             setLifecycleActionError(
-                "Enter a valid refund amount greater than zero with up to two decimal places.",
+                `Total requested refunds of ${formatCurrency(totalRefundCents / 100)} exceed the remaining refundable balance of ${formatCurrency(remainingCents / 100)}.`,
             )
             return
         }
 
-        if (amount > remaining + 0.000001) {
-            setLifecycleActionError(
-                `Refund amount cannot exceed the remaining refundable balance of ${formatCurrency(remaining)}.`,
-            )
-            return
-        }
+        const amounts = Array.from({ length: count }, () => amountCents / 100)
+        setPendingPlan({
+            kind: "refund",
+            transactionId: selectedTransaction.transaction_id,
+            amounts,
+            idempotencyKeys: amounts.map(() => crypto.randomUUID()),
+            nextIndex: 0,
+        })
+    }
 
+    /* ----------------------------------------------------------------------
+       Execute a confirmed operation plan sequentially
+       ---------------------------------------------------------------------- */
+
+    const executePendingPlan = async () => {
+        const plan = pendingPlan
+        if (!plan || lifecycleAction) return
+
+        setLifecycleAction(plan.kind)
+        setLifecycleActionError(null)
+        setLifecycleActionFeedback(null)
+
+        let nextIndex = plan.nextIndex
         try {
-            setLifecycleAction("refund")
-            const response = await refundTransaction(
-                selectedTransaction.transaction_id,
-                { refund_amount: amount },
-                refundIdempotencyKey,
-            )
+            while (nextIndex < plan.amounts.length) {
+                const amount = plan.amounts[nextIndex]
+                const idempotencyKey = plan.idempotencyKeys[nextIndex]
 
-            setLifecycleActionFeedback(
-                `Refund successful. ${formatCurrency(amount)} refunded. Remaining refundable balance: ${formatCurrency(response.remaining_balance)}.`,
-            )
+                if (plan.kind === "capture") {
+                    await captureTransaction(
+                        plan.transactionId,
+                        { capture_amount: amount },
+                        idempotencyKey,
+                    )
+                } else {
+                    await refundTransaction(
+                        plan.transactionId,
+                        { refund_amount: amount },
+                        idempotencyKey,
+                    )
+                }
+
+                nextIndex += 1
+                setPendingPlan((current) =>
+                    current ? { ...current, nextIndex } : current,
+                )
+            }
+
+            const total = plan.amounts.reduce((sum, amount) => sum + amount, 0)
+            setPendingPlan(null)
+            setCaptureAmount("")
+            setCaptureCount("1")
             setRefundAmount("")
-            setRefundIdempotencyKey(crypto.randomUUID())
-            await loadTransactions()
-            await openTransaction(response.transaction_id)
-        } catch (err) {
-            setLifecycleActionError(
-                err instanceof Error
-                    ? err.message
-                    : "Unable to refund this transaction.",
+            setRefundCount("1")
+            setLifecycleActionFeedback(
+                `${plan.kind === "capture" ? "Capture" : "Refund"} plan completed: ${plan.amounts.length} operations totalling ${formatCurrency(total)}.`,
             )
+            await loadTransactions()
+            await openTransaction(plan.transactionId)
+        } catch (err) {
+            setPendingPlan((current) =>
+                current ? { ...current, nextIndex } : current,
+            )
+            setLifecycleActionError(
+                `Operation ${nextIndex + 1} of ${plan.amounts.length} failed. Earlier successful operations were preserved. Retry will resume from this operation. ${err instanceof Error ? err.message : "Unexpected error."}`,
+            )
+            await loadTransactions()
+            await openTransaction(plan.transactionId)
         } finally {
             setLifecycleAction(null)
         }
@@ -1765,14 +1828,60 @@ export default function Transactions() {
                                     </div>
                                 )}
 
-                                {selectedTransaction.status === "AUTHORIZED" && (
+                                {pendingPlan && (
+                                    <div className="transaction-settle-action">
+                                        <strong>
+                                            Confirm {pendingPlan.kind === "capture" ? "capture" : "refund"} plan
+                                        </strong>
+                                        <p>
+                                            {pendingPlan.nextIndex > 0
+                                                ? `${pendingPlan.nextIndex} of ${pendingPlan.amounts.length} operations completed. The remaining operations will resume from the next pending item.`
+                                                : `${pendingPlan.amounts.length} operations will run sequentially after confirmation.`}
+                                        </p>
+                                        <ol>
+                                            {pendingPlan.amounts.map((amount, index) => (
+                                                <li key={index}>
+                                                    {pendingPlan.kind === "capture" ? "Capture" : "Refund"} {index + 1}: {formatCurrency(amount)}
+                                                    {index < pendingPlan.nextIndex ? " · Completed" : " · Pending"}
+                                                </li>
+                                            ))}
+                                        </ol>
+                                        <p>
+                                            Total: {formatCurrency(pendingPlan.amounts.reduce((sum, amount) => sum + amount, 0))}
+                                        </p>
+                                        <button
+                                            type="button"
+                                            className="action-button primary"
+                                            onClick={() => void executePendingPlan()}
+                                            disabled={lifecycleAction !== null}
+                                        >
+                                            {lifecycleAction
+                                                ? "Processing..."
+                                                : pendingPlan.nextIndex > 0
+                                                    ? "Retry Remaining Operations"
+                                                    : "Confirm and Process"}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="action-button secondary"
+                                            onClick={() => setPendingPlan(null)}
+                                            disabled={lifecycleAction !== null}
+                                        >
+                                            Cancel Remaining Plan
+                                        </button>
+                                    </div>
+                                )}
+
+                                {!pendingPlan &&
+                                    (selectedTransaction.status === "AUTHORIZED" ||
+                                        selectedTransaction.status === "CAPTURED") && (
                                     <form
                                         className="transaction-capture-form"
                                         onSubmit={handleCapture}
                                     >
                                         <div className="form-field">
                                             <label htmlFor="capture-amount">
-                                                Capture Amount (USD)
+                                                Total Capture Amount (USD)
                                             </label>
                                             <input
                                                 id="capture-amount"
@@ -1785,11 +1894,23 @@ export default function Transactions() {
                                                         selectedTransaction.captured_amount,
                                                 ).toFixed(2)}
                                                 step="0.01"
-                                                placeholder="Enter amount to capture"
+                                                placeholder="Enter total amount to capture"
                                                 value={captureAmount}
-                                                onChange={(event) =>
-                                                    setCaptureAmount(event.target.value)
-                                                }
+                                                onChange={(event) => setCaptureAmount(event.target.value)}
+                                                disabled={lifecycleAction !== null}
+                                                required
+                                            />
+                                            <label htmlFor="capture-count">
+                                                Number of Captures
+                                            </label>
+                                            <input
+                                                id="capture-count"
+                                                type="number"
+                                                min="1"
+                                                max="100"
+                                                step="1"
+                                                value={captureCount}
+                                                onChange={(event) => setCaptureCount(event.target.value)}
                                                 disabled={lifecycleAction !== null}
                                                 required
                                             />
@@ -1800,7 +1921,7 @@ export default function Transactions() {
                                                         selectedTransaction.authorized_amount -
                                                             selectedTransaction.captured_amount,
                                                     ),
-                                                )}
+                                                )}. The total will be split across the requested captures.
                                             </span>
                                         </div>
                                         <button
@@ -1808,17 +1929,15 @@ export default function Transactions() {
                                             className="action-button primary"
                                             disabled={lifecycleAction !== null}
                                         >
-                                            {lifecycleAction === "capture"
-                                                ? "Capturing..."
-                                                : "Capture Payment"}
+                                            Review Captures
                                         </button>
                                     </form>
                                 )}
 
-                                {selectedTransaction.status === "CAPTURED" && (
+                                {!pendingPlan && selectedTransaction.status === "CAPTURED" && (
                                     <div className="transaction-settle-action">
                                         <p>
-                                            The captured amount is ready for settlement.
+                                            All capture operations are complete. The cumulative captured amount is ready for settlement.
                                         </p>
                                         <button
                                             type="button"
@@ -1833,15 +1952,16 @@ export default function Transactions() {
                                     </div>
                                 )}
 
-                                {(selectedTransaction.status === "SETTLED" ||
-                                    selectedTransaction.status === "PARTIALLY_REFUNDED") && (
+                                {!pendingPlan &&
+                                    (selectedTransaction.status === "SETTLED" ||
+                                        selectedTransaction.status === "PARTIALLY_REFUNDED") && (
                                     <form
                                         className="transaction-capture-form"
                                         onSubmit={handleRefund}
                                     >
                                         <div className="form-field">
                                             <label htmlFor="refund-amount">
-                                                Refund Amount (USD)
+                                                Amount Per Refund (USD)
                                             </label>
                                             <input
                                                 id="refund-amount"
@@ -1854,11 +1974,23 @@ export default function Transactions() {
                                                         selectedTransaction.refunded_amount,
                                                 ).toFixed(2)}
                                                 step="0.01"
-                                                placeholder="Enter amount to refund"
+                                                placeholder="Enter amount for each refund"
                                                 value={refundAmount}
-                                                onChange={(event) =>
-                                                    setRefundAmount(event.target.value)
-                                                }
+                                                onChange={(event) => setRefundAmount(event.target.value)}
+                                                disabled={lifecycleAction !== null}
+                                                required
+                                            />
+                                            <label htmlFor="refund-count">
+                                                Number of Refunds
+                                            </label>
+                                            <input
+                                                id="refund-count"
+                                                type="number"
+                                                min="1"
+                                                max="100"
+                                                step="1"
+                                                value={refundCount}
+                                                onChange={(event) => setRefundCount(event.target.value)}
                                                 disabled={lifecycleAction !== null}
                                                 required
                                             />
@@ -1869,7 +2001,7 @@ export default function Transactions() {
                                                         selectedTransaction.settled_amount -
                                                             selectedTransaction.refunded_amount,
                                                     ),
-                                                )}
+                                                )}. The amount entered applies to each refund.
                                             </span>
                                         </div>
                                         <button
@@ -1877,9 +2009,7 @@ export default function Transactions() {
                                             className="action-button primary"
                                             disabled={lifecycleAction !== null}
                                         >
-                                            {lifecycleAction === "refund"
-                                                ? "Processing Refund..."
-                                                : "Refund Payment"}
+                                            Review Refunds
                                         </button>
                                     </form>
                                 )}
