@@ -2414,3 +2414,33 @@ select {
   .refund-history-row .history-status { grid-column: 1 / -1; justify-self: start; }
   .refund-balance-heading { align-items: flex-start; flex-direction: column; }
 }
+
+
+/* Keep the transaction lifecycle and its action forms reachable at normal zoom.
+   The previous nested scroll area left the refund controls below a clipped panel
+   on shorter viewports. Scroll the complete detail panel as one surface instead. */
+.transaction-detail-panel {
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.transaction-lifecycle {
+  flex: 0 0 auto;
+  min-height: auto;
+  overflow: visible;
+}
+
+@media (max-width: 900px) {
+  .transaction-detail-panel {
+    max-height: calc(100vh - 40px);
+  }
+}
+
+@media (max-width: 700px) {
+  .transaction-detail-panel {
+    max-height: calc(100vh - 20px);
+  }
+}
