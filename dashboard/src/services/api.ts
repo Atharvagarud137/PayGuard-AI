@@ -210,11 +210,15 @@ export type RefundTransactionResponse = {
 export async function refundTransaction(
     transactionId: string,
     data: RefundTransactionRequest,
+    idempotencyKey?: string,
 ): Promise<RefundTransactionResponse> {
     return request<RefundTransactionResponse>(
         `/transactions/${transactionId}/refund`,
         {
             method: "POST",
+            headers: idempotencyKey
+                ? { "Idempotency-Key": idempotencyKey }
+                : undefined,
             body: JSON.stringify(data),
         },
     )
