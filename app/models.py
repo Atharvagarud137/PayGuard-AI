@@ -225,6 +225,11 @@ class TransactionEvent(BaseModel):
     )
 
     detail: Optional[str] = None
+    amount: Optional[Decimal] = Field(
+        default=None,
+        ge=Decimal("0"),
+        allow_inf_nan=False,
+    )
 
 
 # ============================================================================
