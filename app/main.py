@@ -52,6 +52,7 @@ from app.repositories.postgres_transaction_repository import (
     PostgresTransactionRepository,
 )
 from app.routes.dashboard import router as dashboard_router
+from app.routes.merchants import router as merchants_router
 from app.routes.scenario_evidence import router as scenario_evidence_router
 from app.services.audit_service import AuditService
 from app.services.payment_service import PaymentService
@@ -122,7 +123,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=list(settings.cors_origins),
     allow_credentials=False,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PATCH"],
     allow_headers=allowed_headers,
     max_age=600,
 )
