@@ -226,10 +226,35 @@ def test_capture_nonexistent_transaction(payment_service):
         )
 
 
-def test_capture_invalid_state(payment_service, captured_transaction):
+def test_capture_can_be_repeated_and_accumulates_amount(
+        payment_service,
+        authorized_transaction,
+):
+    transaction_id = authorized_transaction.transaction_id
+
+    first = payment_service.capture(transaction_id, Decimal("300.00"))
+    second = payment_service.capture(transaction_id, Decimal("450.00"))
+
+    assert first.captured_amount == Decimal("300.00")
+    assert second.status == TransactionStatus.CAPTURED
+    assert second.captured_amount == Decimal("750.00")
+
+
+def test_capture_cannot_exceed_remaining_authorization(
+        payment_service,
+        authorized_transaction,
+):
+    transaction_id = authorized_transaction.transaction_id
+    payment_service.capture(transaction_id, Decimal("700.00"))
+
+    with pytest.raises(CaptureAmountExceededError):
+        payment_service.capture(transaction_id, Decimal("300.01"))
+
+
+def test_capture_invalid_state(payment_service, settled_transaction):
     with pytest.raises(InvalidTransactionStateError):
         payment_service.capture(
-            captured_transaction.transaction_id,
+            settled_transaction.transaction_id,
             Decimal("100.00"),
         )
 
