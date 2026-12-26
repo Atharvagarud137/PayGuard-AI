@@ -977,7 +977,7 @@ def refund_transaction(
 
         response = {
             "transaction_id": transaction.transaction_id,
-            "refund_id": f"refund-{transaction.transaction_id[:8]}",
+            "refund_id": f"refund-{uuid.uuid4()}",
             "status": transaction.status,
             "remaining_balance": remaining_after,
         }
