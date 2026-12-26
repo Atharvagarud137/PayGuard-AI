@@ -1813,7 +1813,8 @@ export default function Transactions() {
                         {(selectedTransaction.status === "AUTHORIZED" ||
                             selectedTransaction.status === "CAPTURED" ||
                             selectedTransaction.status === "SETTLED" ||
-                            selectedTransaction.status === "PARTIALLY_REFUNDED") && (
+                            selectedTransaction.status === "PARTIALLY_REFUNDED" ||
+                            selectedTransaction.status === "REFUNDED") && (
                             <div className="transaction-lifecycle-actions">
                                 {lifecycleActionError && (
                                     <div className="transaction-form-feedback error" role="alert">
