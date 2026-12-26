@@ -2444,3 +2444,27 @@ select {
     max-height: calc(100vh - 20px);
   }
 }
+
+
+/* ==========================================================================
+   Merchant Management
+   ========================================================================== */
+.merchant-form-panel,.merchant-list-panel { margin-bottom: 16px; }
+.merchant-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; padding:20px; }
+.merchant-form .form-field { min-width:0; }
+.merchant-form .form-field label { font-size:10px; }
+.merchant-form .form-field input,.merchant-form .form-field select { min-height:42px; font-size:12px; }
+.merchant-form .card-form-error,.merchant-form .card-form-actions { grid-column:1 / -1; }
+.merchant-count { color:#8993a1; font-size:10px; }
+.merchant-table-wrap { width:100%; overflow-x:auto; }
+.merchant-table { width:100%; border-collapse:collapse; text-align:left; }
+.merchant-table th { padding:12px 15px; color:#7f8998; font-size:9px; letter-spacing:.07em; text-transform:uppercase; white-space:nowrap; }
+.merchant-table td { padding:14px 15px; border-top:1px solid #202632; color:#aeb6c2; font-size:11px; white-space:nowrap; }
+.merchant-table td strong { color:#e5e9ef; font-size:11px; }
+.merchant-table code { color:#a995ff; font-size:10px; }
+.merchant-status { display:inline-flex; padding:4px 8px; border-radius:99px; font-size:9px; font-weight:750; }
+.merchant-status.active { color:#8bd6ad; background:#173426; }
+.merchant-status.inactive { color:#d9b36d; background:#332817; }
+.merchant-status.suspended { color:#ed9299; background:#351d24; }
+.merchant-empty { padding:28px 20px; color:#8993a1; font-size:11px; text-align:center; }
+@media(max-width:700px) { .merchant-form { grid-template-columns:1fr; } .merchant-form .card-form-error,.merchant-form .card-form-actions { grid-column:auto; } }
