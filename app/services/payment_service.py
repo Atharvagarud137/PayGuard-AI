@@ -237,6 +237,7 @@ class PaymentService:
             TransactionEvent(
                 status=TransactionStatus.CAPTURED,
                 detail="Amount captured",
+                amount=capture_amount,
             )
         )
 
@@ -365,6 +366,7 @@ class PaymentService:
             TransactionEvent(
                 status=target_status,
                 detail=f"Refunded {refund_amount}",
+                amount=refund_amount,
             )
         )
 
