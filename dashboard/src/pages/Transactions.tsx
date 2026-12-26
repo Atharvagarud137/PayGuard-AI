@@ -2046,7 +2046,9 @@ export default function Transactions() {
                                             </button>
                                         )}
                                     </form>
-                                    <section className="refund-history" aria-labelledby="refund-history-title">
+                                    </>
+                                )}
+                                <section className="refund-history" aria-labelledby="refund-history-title">
                                         <div className="refund-history-header">
                                             <div><span className="panel-eyebrow">RECORDED OPERATIONS</span><h3 id="refund-history-title">Capture and refund history</h3></div>
                                             <span>{selectedTransaction.history.filter(event => ["CAPTURED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(event.status) && event.amount != null).length} operations</span>
@@ -2055,16 +2057,14 @@ export default function Transactions() {
                                             <div className="refund-history-list">
                                                 {selectedTransaction.history.filter(event => ["CAPTURED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(event.status) && event.amount != null).map((event, index) => (
                                                     <div className="refund-history-row" key={event.timestamp + "-" + index}>
-                                                        <div><strong>{event.status === "CAPTURED" ? "Capture" : "Refund"} {index + 1}</strong><span>{formatDate(event.timestamp)}</span></div>
+                                                        <div><strong>{event.status === "CAPTURED" ? "Capture " + selectedTransaction.history.slice(0, selectedTransaction.history.indexOf(event) + 1).filter(item => item.status === "CAPTURED" && item.amount != null).length : "Refund " + selectedTransaction.history.slice(0, selectedTransaction.history.indexOf(event) + 1).filter(item => ["PARTIALLY_REFUNDED", "REFUNDED"].includes(item.status) && item.amount != null).length}</strong><span>{formatDate(event.timestamp)}</span></div>
                                                         <strong>{formatCurrency(event.amount ?? 0)}</strong>
                                                         <span className={"history-status " + (event.status === "CAPTURED" ? "capture" : "refund")}>{event.status.replace("_", " ")}</span>
                                                     </div>
                                                 ))}
                                             </div>
                                         ) : <p className="refund-history-empty">No structured capture or refund operations have been recorded for this transaction yet.</p>}
-                                    </section>
-                                    </>
-                                )}
+                                </section>
                             </div>
                         )}
 
