@@ -13,6 +13,7 @@ from app.database_models import (
     TransactionEventDB,
 )
 from app.domain.exceptions import (
+    CaptureAmountExceededError,
     InvalidTransactionStateError,
     RefundAmountExceededError,
 )
@@ -321,7 +322,7 @@ def test_concurrent_captures_apply_only_one_lifecycle_transition(test_engine):
                 )
                 db.commit()
                 return "CAPTURED"
-            except InvalidTransactionStateError:
+            except (InvalidTransactionStateError, CaptureAmountExceededError):
                 db.rollback()
                 return "REJECTED"
 
