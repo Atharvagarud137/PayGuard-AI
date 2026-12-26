@@ -179,7 +179,7 @@ def test_user_can_capture_and_settle_transaction_from_ui(
     transactions_page.expect_lifecycle_dialog()
 
     dashboard_page.get_by_label(
-        "Capture Amount (USD)",
+        "Total Capture Amount (USD)",
         exact=True,
     ).fill("75.25")
 
@@ -223,7 +223,7 @@ def test_user_can_partially_and_fully_refund_settled_transaction_from_ui(
     transactions_page.expect_lifecycle_dialog()
 
     dashboard_page.get_by_label(
-        "Capture Amount (USD)", exact=True,
+        "Total Capture Amount (USD)", exact=True,
     ).fill("75.25")
     dashboard_page.get_by_role(
         "button", name="Capture Payment", exact=True,
@@ -238,7 +238,7 @@ def test_user_can_partially_and_fully_refund_settled_transaction_from_ui(
     expect(dialog).to_contain_text("SETTLED")
 
     dashboard_page.get_by_label(
-        "Refund Amount (USD)", exact=True,
+        "Amount Per Refund (USD)", exact=True,
     ).fill("25.25")
     dashboard_page.get_by_label(
         "Number of Refunds", exact=True,
@@ -254,7 +254,7 @@ def test_user_can_partially_and_fully_refund_settled_transaction_from_ui(
     expect(dialog).to_contain_text("$25.25")
 
     dashboard_page.get_by_label(
-        "Refund Amount (USD)", exact=True,
+        "Amount Per Refund (USD)", exact=True,
     ).fill("50.00")
     dashboard_page.get_by_role(
         "button", name="Review Refunds", exact=True,
@@ -265,7 +265,7 @@ def test_user_can_partially_and_fully_refund_settled_transaction_from_ui(
 
     expect(dialog).to_contain_text("REFUNDED")
     expect(dialog).to_contain_text("$75.25")
-    expect(dialog.get_by_label("Refund Amount (USD)", exact=True)).to_have_count(0)
+    expect(dialog.get_by_label("Amount Per Refund (USD)", exact=True)).to_have_count(0)
 
 
 
