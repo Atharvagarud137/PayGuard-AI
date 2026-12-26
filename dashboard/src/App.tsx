@@ -5,7 +5,8 @@ import Sidebar from "./components/Sidebar"
 
 import Dashboard from "./pages/Dashboard"
 import Transactions from "./pages/Transactions"
-import Cards from "./pages/Cards"\nimport Merchants from "./pages/Merchants"
+import Cards from "./pages/Cards"
+import Merchants from "./pages/Merchants"
 import ScenarioLibrary from "./pages/ScenarioLibrary"
 import ScenarioRuns from "./pages/ScenarioRuns"
 
@@ -45,6 +46,8 @@ function App() {
                     "cards" && (
                         <Cards />
                     )}
+
+                {activePage === "merchants" && <Merchants />}
 
                 {activePage === "scenarios" && <ScenarioLibrary />}
 
