@@ -138,6 +138,10 @@ app.include_router(
     dependencies=[Depends(require_service_access)],
 )
 app.include_router(
+    merchants_router,
+    dependencies=[Depends(require_service_access)],
+)
+app.include_router(
     scenario_evidence_router,
     dependencies=[Depends(require_service_access)],
 )
