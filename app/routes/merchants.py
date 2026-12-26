@@ -105,6 +105,11 @@ def update_merchant(
             status_code=422,
             detail="At least one of name or status must be provided",
         )
+    if any(value is None for value in changes.values()):
+        raise HTTPException(
+            status_code=422,
+            detail="Merchant update fields cannot be null",
+        )
 
     repository = PostgresMerchantRepository(db)
     existing = repository.get(merchant_id)
