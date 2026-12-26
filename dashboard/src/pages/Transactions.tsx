@@ -1863,7 +1863,7 @@ export default function Transactions() {
                                         </button>
                                         <button
                                             type="button"
-                                            className="action-button secondary"
+                                            className="action-button"
                                             onClick={() => setPendingPlan(null)}
                                             disabled={lifecycleAction !== null}
                                         >
@@ -1900,20 +1900,26 @@ export default function Transactions() {
                                                 disabled={lifecycleAction !== null}
                                                 required
                                             />
-                                            <label htmlFor="capture-count">
-                                                Number of Captures
-                                            </label>
-                                            <input
-                                                id="capture-count"
-                                                type="number"
-                                                min="1"
-                                                max="100"
-                                                step="1"
-                                                value={captureCount}
-                                                onChange={(event) => setCaptureCount(event.target.value)}
-                                                disabled={lifecycleAction !== null}
-                                                required
-                                            />
+                                            {captureAmount.trim() !== "" &&
+                                                Number.isFinite(Number(captureAmount)) &&
+                                                Number(captureAmount) > 0 && (
+                                                <>
+                                                    <label htmlFor="capture-count">
+                                                        Number of Captures
+                                                    </label>
+                                                    <input
+                                                        id="capture-count"
+                                                        type="number"
+                                                        min="1"
+                                                        max="100"
+                                                        step="1"
+                                                        value={captureCount}
+                                                        onChange={(event) => setCaptureCount(event.target.value)}
+                                                        disabled={lifecycleAction !== null}
+                                                        required
+                                                    />
+                                                </>
+                                            )}
                                             <span className="transaction-form-hint">
                                                 Remaining authorization: {formatCurrency(
                                                     Math.max(
@@ -1924,13 +1930,17 @@ export default function Transactions() {
                                                 )}. The total will be split across the requested captures.
                                             </span>
                                         </div>
-                                        <button
-                                            type="submit"
-                                            className="action-button primary"
-                                            disabled={lifecycleAction !== null}
-                                        >
-                                            Review Captures
-                                        </button>
+                                        {captureAmount.trim() !== "" &&
+                                            Number.isFinite(Number(captureAmount)) &&
+                                            Number(captureAmount) > 0 && (
+                                            <button
+                                                type="submit"
+                                                className="action-button primary"
+                                                disabled={lifecycleAction !== null}
+                                            >
+                                                Review Captures
+                                            </button>
+                                        )}
                                     </form>
                                 )}
 
@@ -1980,20 +1990,26 @@ export default function Transactions() {
                                                 disabled={lifecycleAction !== null}
                                                 required
                                             />
-                                            <label htmlFor="refund-count">
-                                                Number of Refunds
-                                            </label>
-                                            <input
-                                                id="refund-count"
-                                                type="number"
-                                                min="1"
-                                                max="100"
-                                                step="1"
-                                                value={refundCount}
-                                                onChange={(event) => setRefundCount(event.target.value)}
-                                                disabled={lifecycleAction !== null}
-                                                required
-                                            />
+                                            {refundAmount.trim() !== "" &&
+                                                Number.isFinite(Number(refundAmount)) &&
+                                                Number(refundAmount) > 0 && (
+                                                <>
+                                                    <label htmlFor="refund-count">
+                                                        Number of Refunds
+                                                    </label>
+                                                    <input
+                                                        id="refund-count"
+                                                        type="number"
+                                                        min="1"
+                                                        max="100"
+                                                        step="1"
+                                                        value={refundCount}
+                                                        onChange={(event) => setRefundCount(event.target.value)}
+                                                        disabled={lifecycleAction !== null}
+                                                        required
+                                                    />
+                                                </>
+                                            )}
                                             <span className="transaction-form-hint">
                                                 Remaining refundable balance: {formatCurrency(
                                                     Math.max(
@@ -2004,13 +2020,17 @@ export default function Transactions() {
                                                 )}. The amount entered applies to each refund.
                                             </span>
                                         </div>
-                                        <button
-                                            type="submit"
-                                            className="action-button primary"
-                                            disabled={lifecycleAction !== null}
-                                        >
-                                            Review Refunds
-                                        </button>
+                                        {refundAmount.trim() !== "" &&
+                                            Number.isFinite(Number(refundAmount)) &&
+                                            Number(refundAmount) > 0 && (
+                                            <button
+                                                type="submit"
+                                                className="action-button primary"
+                                                disabled={lifecycleAction !== null}
+                                            >
+                                                Review Refunds
+                                            </button>
+                                        )}
                                     </form>
                                 )}
                             </div>
