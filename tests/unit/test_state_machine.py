@@ -15,6 +15,13 @@ def test_authorized_to_captured_is_valid():
     )
 
 
+def test_captured_to_captured_is_valid_for_additional_capture():
+    assert can_transition(
+        TransactionStatus.CAPTURED,
+        TransactionStatus.CAPTURED,
+    )
+
+
 def test_captured_to_settled_is_valid():
     assert can_transition(
         TransactionStatus.CAPTURED,
