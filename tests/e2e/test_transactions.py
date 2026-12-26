@@ -258,12 +258,17 @@ def test_user_can_partially_and_fully_refund_settled_transaction_from_ui(
         "button", name="Confirm and Process", exact=True,
     ).click()
 
-    expect(dialog).to_contain_text("PARTIALLY_REFUNDED")
     expect(dialog).to_contain_text("$25.00")
+    expect(dialog).to_contain_text(
+        "Refund plan completed: 2 operations totalling $25.00."
+    )
 
     dashboard_page.get_by_label(
         "Amount Per Refund (USD)", exact=True,
-    ).fill("50.00")
+    ).fill("50.25")
+    dashboard_page.get_by_label(
+        "Number of Refunds", exact=True,
+    ).fill("1")
     dashboard_page.get_by_role(
         "button", name="Review Refunds", exact=True,
     ).click()
