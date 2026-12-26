@@ -11,6 +11,7 @@ ALLOWED_TRANSITIONS: dict[TransactionStatus, set[TransactionStatus]] = {
     },
     TransactionStatus.DECLINED: set(),
     TransactionStatus.CAPTURED: {
+        TransactionStatus.CAPTURED,
         TransactionStatus.SETTLED,
     },
     TransactionStatus.SETTLED: {

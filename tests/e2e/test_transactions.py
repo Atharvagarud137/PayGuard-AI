@@ -179,14 +179,18 @@ def test_user_can_capture_and_settle_transaction_from_ui(
     transactions_page.expect_lifecycle_dialog()
 
     dashboard_page.get_by_label(
-        "Capture Amount (USD)",
+        "Total Capture Amount (USD)",
         exact=True,
     ).fill("75.25")
 
+    dashboard_page.get_by_label(
+        "Number of Captures", exact=True,
+    ).fill("1")
     dashboard_page.get_by_role(
-        "button",
-        name="Capture Payment",
-        exact=True,
+        "button", name="Review Captures", exact=True,
+    ).click()
+    dashboard_page.get_by_role(
+        "button", name="Confirm and Process", exact=True,
     ).click()
 
     dialog = transactions_page.lifecycle_dialog
@@ -199,5 +203,116 @@ def test_user_can_capture_and_settle_transaction_from_ui(
         exact=True,
     ).click()
 
+    expect(dialog).to_contain_text("SETTLED")
+    expect(dialog).to_contain_text("$75.25")
+
+
+
+def test_user_can_partially_and_fully_refund_settled_transaction_from_ui(
+        dashboard_page: Page,
+        authorized_transaction: dict,
+):
+    """Verify partial and remaining-balance refunds from the lifecycle UI."""
+
+    transactions_page = TransactionsPage(dashboard_page)
+    transactions_page.open()
+    transactions_page.expect_page_loaded()
+
+    transaction_id = authorized_transaction["transaction_id"]
+    transactions_page.open_transaction_lifecycle(transaction_id)
+    transactions_page.expect_lifecycle_dialog()
+
+    dashboard_page.get_by_label(
+        "Total Capture Amount (USD)", exact=True,
+    ).fill("75.25")
+    dashboard_page.get_by_label(
+        "Number of Captures", exact=True,
+    ).fill("1")
+    dashboard_page.get_by_role(
+        "button", name="Review Captures", exact=True,
+    ).click()
+    dashboard_page.get_by_role(
+        "button", name="Confirm and Process", exact=True,
+    ).click()
+
+    dialog = transactions_page.lifecycle_dialog
+    expect(dialog).to_contain_text("CAPTURED")
+
+    dashboard_page.get_by_role(
+        "button", name="Settle Transaction", exact=True,
+    ).click()
+    expect(dialog).to_contain_text("SETTLED")
+
+    dashboard_page.get_by_label(
+        "Amount Per Refund (USD)", exact=True,
+    ).fill("12.50")
+    dashboard_page.get_by_label(
+        "Number of Refunds", exact=True,
+    ).fill("2")
+    dashboard_page.get_by_role(
+        "button", name="Review Refunds", exact=True,
+    ).click()
+    expect(dialog).to_contain_text("Refund 1: $12.50")
+    expect(dialog).to_contain_text("Refund 2: $12.50")
+    dashboard_page.get_by_role(
+        "button", name="Confirm and Process", exact=True,
+    ).click()
+
+    expect(dialog).to_contain_text("PARTIALLY_REFUNDED")
+    expect(dialog).to_contain_text("$25.00")
+
+    dashboard_page.get_by_label(
+        "Amount Per Refund (USD)", exact=True,
+    ).fill("50.00")
+    dashboard_page.get_by_role(
+        "button", name="Review Refunds", exact=True,
+    ).click()
+    dashboard_page.get_by_role(
+        "button", name="Confirm and Process", exact=True,
+    ).click()
+
+    expect(dialog).to_contain_text("REFUNDED")
+    expect(dialog).to_contain_text("$75.25")
+    expect(dialog.get_by_label("Amount Per Refund (USD)", exact=True)).to_have_count(0)
+
+
+
+def test_user_can_split_total_capture_into_multiple_operations(
+        dashboard_page: Page,
+        authorized_transaction: dict,
+):
+    """Verify the total capture is split into the requested operations."""
+
+    transactions_page = TransactionsPage(dashboard_page)
+    transactions_page.open()
+    transactions_page.expect_page_loaded()
+    transactions_page.open_transaction_lifecycle(
+        authorized_transaction["transaction_id"]
+    )
+    transactions_page.expect_lifecycle_dialog()
+
+    dashboard_page.get_by_label(
+        "Total Capture Amount (USD)", exact=True,
+    ).fill("75.25")
+    dashboard_page.get_by_label(
+        "Number of Captures", exact=True,
+    ).fill("2")
+    dashboard_page.get_by_role(
+        "button", name="Review Captures", exact=True,
+    ).click()
+
+    dialog = transactions_page.lifecycle_dialog
+    expect(dialog).to_contain_text("Capture 1: $37.63")
+    expect(dialog).to_contain_text("Capture 2: $37.62")
+
+    dashboard_page.get_by_role(
+        "button", name="Confirm and Process", exact=True,
+    ).click()
+    expect(dialog).to_contain_text("CAPTURED")
+    expect(dialog).to_contain_text("$75.25")
+
+    dashboard_page.get_by_role(
+        "button", name="Settle Transaction", exact=True,
+    ).click()
     expect(dialog).to_contain_text("SETTLED")
     expect(dialog).to_contain_text("$75.25")
