@@ -5,7 +5,7 @@ import Sidebar from "./components/Sidebar"
 
 import Dashboard from "./pages/Dashboard"
 import Transactions from "./pages/Transactions"
-import Cards from "./pages/Cards"
+import Cards from "./pages/Cards"\nimport Merchants from "./pages/Merchants"
 import ScenarioLibrary from "./pages/ScenarioLibrary"
 import ScenarioRuns from "./pages/ScenarioRuns"
 
