@@ -196,7 +196,7 @@ class PostgresTransactionRepository(TransactionRepositoryProtocol):
             id=str(uuid4()),
             transaction_id=transaction_id,
             event_type=event.status.value,
-            amount=None,
+            amount=event.amount,
             status=event.status.value,
             metadata_json=metadata_json,
             created_at=event.timestamp,
@@ -216,6 +216,7 @@ class PostgresTransactionRepository(TransactionRepositoryProtocol):
             status=event_db.status,
             timestamp=event_db.created_at,
             detail=detail,
+            amount=event_db.amount,
         )
 
     def _synchronize_events(
@@ -254,6 +255,7 @@ class PostgresTransactionRepository(TransactionRepositoryProtocol):
                     persisted_event.status != domain_event.status.value
                     or persisted_event.created_at != domain_event.timestamp
                     or persisted_detail != domain_event.detail
+                    or persisted_event.amount != domain_event.amount
             ):
                 raise ValueError(
                     "Domain transaction history does not match persisted history."
