@@ -1842,13 +1842,17 @@ export default function Transactions() {
                                             {pendingPlan.amounts.map((amount, index) => (
                                                 <li key={index}>
                                                     {pendingPlan.kind === "capture" ? "Capture" : "Refund"} {index + 1}: {formatCurrency(amount)}
-                                                    {index < pendingPlan.nextIndex ? " · Completed" : " · Pending"}
+                                                    <span className={index < pendingPlan.nextIndex ? "operation-state completed" : index === pendingPlan.nextIndex && lifecycleAction !== null ? "operation-state processing" : "operation-state pending"}>{index < pendingPlan.nextIndex ? "Completed" : index === pendingPlan.nextIndex && lifecycleAction !== null ? "Processing" : "Pending"}</span>
                                                 </li>
                                             ))}
                                         </ol>
-                                        <p>
-                                            Total: {formatCurrency(pendingPlan.amounts.reduce((sum, amount) => sum + amount, 0))}
-                                        </p>
+                                        <div className="operation-plan-summary">
+                                            <div><span>Transaction</span><strong>{formatShortId(pendingPlan.transactionId)}</strong></div>
+                                            <div><span>Operations</span><strong>{pendingPlan.amounts.length}</strong></div>
+                                            <div><span>Total {pendingPlan.kind === "refund" ? "refund" : "capture"}</span><strong>{formatCurrency(pendingPlan.amounts.reduce((sum, amount) => sum + amount, 0))}</strong></div>
+                                            {pendingPlan.kind === "refund" && <div><span>Balance after plan</span><strong>{formatCurrency(Math.max(0, selectedTransaction.settled_amount - selectedTransaction.refunded_amount - pendingPlan.amounts.reduce((sum, amount) => sum + amount, 0)))}</strong></div>}
+                                        </div>
+                                        <p className="operation-plan-warning">Operations run sequentially. Cancelling stops only the remaining operations; completed captures or refunds are not reversed.</p>
                                         <button
                                             type="button"
                                             className="action-button primary"
@@ -1965,10 +1969,22 @@ export default function Transactions() {
                                 {!pendingPlan &&
                                     (selectedTransaction.status === "SETTLED" ||
                                         selectedTransaction.status === "PARTIALLY_REFUNDED") && (
-                                    <form
-                                        className="transaction-capture-form"
-                                        onSubmit={handleRefund}
-                                    >
+                                    <>
+                                    <div className="refund-balance-panel">
+                                        <div className="refund-balance-heading">
+                                            <div><span className="panel-eyebrow">REFUND POSITION</span><strong>{formatCurrency(Math.max(0, selectedTransaction.settled_amount - selectedTransaction.refunded_amount))} <small>remaining</small></strong></div>
+                                            <span>{selectedTransaction.settled_amount > 0 ? Math.round((selectedTransaction.refunded_amount / selectedTransaction.settled_amount) * 100) : 0}% refunded</span>
+                                        </div>
+                                        <div className="refund-progress-track" role="progressbar" aria-label="Refunded amount" aria-valuemin={0} aria-valuemax={selectedTransaction.settled_amount} aria-valuenow={selectedTransaction.refunded_amount}>
+                                            <div className="refund-progress-fill" style={{ width: (selectedTransaction.settled_amount > 0 ? Math.min(100, (selectedTransaction.refunded_amount / selectedTransaction.settled_amount) * 100) : 0) + "%" }} />
+                                        </div>
+                                        <div className="refund-balance-breakdown">
+                                            <div><span>Settled</span><strong>{formatCurrency(selectedTransaction.settled_amount)}</strong></div>
+                                            <div><span>Refunded</span><strong>{formatCurrency(selectedTransaction.refunded_amount)}</strong></div>
+                                            <div><span>Available</span><strong>{formatCurrency(Math.max(0, selectedTransaction.settled_amount - selectedTransaction.refunded_amount))}</strong></div>
+                                        </div>
+                                    </div>
+                                    <form className="transaction-capture-form transaction-refund-form" onSubmit={handleRefund}>
                                         <div className="form-field">
                                             <label htmlFor="refund-amount">
                                                 Amount Per Refund (USD)
@@ -2010,15 +2026,13 @@ export default function Transactions() {
                                                     />
                                                 </>
                                             )}
-                                            <span className="transaction-form-hint">
-                                                Remaining refundable balance: {formatCurrency(
-                                                    Math.max(
-                                                        0,
-                                                        selectedTransaction.settled_amount -
-                                                            selectedTransaction.refunded_amount,
-                                                    ),
-                                                )}. The amount entered applies to each refund.
-                                            </span>
+                                            <span className="transaction-form-hint">Enter the amount for each operation. The requested total must not exceed the available refundable balance.</span>
+                                            {refundAmount.trim() !== "" && Number.isFinite(Number(refundAmount)) && Number(refundAmount) > 0 && (
+                                                <div className="refund-total-preview" aria-live="polite">
+                                                    <span>{Number.isInteger(Number(refundCount)) && Number(refundCount) > 0 ? Number(refundCount) + " × " + formatCurrency(Number(refundAmount)) : "Enter a valid refund count"}</span>
+                                                    <strong>{Number.isInteger(Number(refundCount)) && Number(refundCount) > 0 ? "Total requested: " + formatCurrency(Math.round(Number(refundAmount) * 100) * Number(refundCount) / 100) : ""}</strong>
+                                                </div>
+                                            )}
                                         </div>
                                         {refundAmount.trim() !== "" &&
                                             Number.isFinite(Number(refundAmount)) &&
@@ -2032,6 +2046,24 @@ export default function Transactions() {
                                             </button>
                                         )}
                                     </form>
+                                    <section className="refund-history" aria-labelledby="refund-history-title">
+                                        <div className="refund-history-header">
+                                            <div><span className="panel-eyebrow">RECORDED OPERATIONS</span><h3 id="refund-history-title">Capture and refund history</h3></div>
+                                            <span>{selectedTransaction.history.filter(event => ["CAPTURED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(event.status) && event.amount != null).length} operations</span>
+                                        </div>
+                                        {selectedTransaction.history.filter(event => ["CAPTURED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(event.status) && event.amount != null).length > 0 ? (
+                                            <div className="refund-history-list">
+                                                {selectedTransaction.history.filter(event => ["CAPTURED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(event.status) && event.amount != null).map((event, index) => (
+                                                    <div className="refund-history-row" key={event.timestamp + "-" + index}>
+                                                        <div><strong>{event.status === "CAPTURED" ? "Capture" : "Refund"} {index + 1}</strong><span>{formatDate(event.timestamp)}</span></div>
+                                                        <strong>{formatCurrency(event.amount ?? 0)}</strong>
+                                                        <span className={"history-status " + (event.status === "CAPTURED" ? "capture" : "refund")}>{event.status.replace("_", " ")}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        ) : <p className="refund-history-empty">No structured capture or refund operations have been recorded for this transaction yet.</p>}
+                                    </section>
+                                    </>
                                 )}
                             </div>
                         )}
