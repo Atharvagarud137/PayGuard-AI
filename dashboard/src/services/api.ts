@@ -1,7 +1,8 @@
 import type {
     Card,
     DashboardSummary,
-    HealthStatus,\n    Merchant,
+    HealthStatus,
+    Merchant,
     Transaction,
 } from "../types/payment"
 
