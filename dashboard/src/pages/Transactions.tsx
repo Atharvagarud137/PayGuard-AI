@@ -15,6 +15,7 @@ import {
     getCards,
     getTransactions,
     getTransaction,
+    refundTransaction,
     settleTransaction,
 } from "../services/api"
 
@@ -359,7 +360,7 @@ export default function Transactions() {
     )
 
     const [lifecycleAction, setLifecycleAction] = useState<
-        "capture" | "settle" | null
+        "capture" | "settle" | "refund" | null
     >(null)
     const [lifecycleActionError, setLifecycleActionError] = useState<string | null>(null)
     const [lifecycleActionFeedback, setLifecycleActionFeedback] = useState<string | null>(null)
@@ -368,6 +369,10 @@ export default function Transactions() {
         () => crypto.randomUUID(),
     )
     const [settleIdempotencyKey, setSettleIdempotencyKey] = useState(
+        () => crypto.randomUUID(),
+    )
+    const [refundAmount, setRefundAmount] = useState("")
+    const [refundIdempotencyKey, setRefundIdempotencyKey] = useState(
         () => crypto.randomUUID(),
     )
 
@@ -745,6 +750,74 @@ export default function Transactions() {
                 err instanceof Error
                     ? err.message
                     : "Unable to settle this transaction.",
+            )
+        } finally {
+            setLifecycleAction(null)
+        }
+    }
+
+    /* ----------------------------------------------------------------------
+       Refund a settled transaction
+       ---------------------------------------------------------------------- */
+
+    const handleRefund = async (
+        event: FormEvent<HTMLFormElement>,
+    ) => {
+        event.preventDefault()
+        if (
+            !selectedTransaction ||
+            !["SETTLED", "PARTIALLY_REFUNDED"].includes(selectedTransaction.status) ||
+            lifecycleAction
+        ) return
+
+        setLifecycleActionError(null)
+        setLifecycleActionFeedback(null)
+
+        const amountText = refundAmount.trim()
+        const amount = Number(amountText)
+        const remaining = Math.max(
+            0,
+            selectedTransaction.settled_amount - selectedTransaction.refunded_amount,
+        )
+
+        if (
+            !/^\\d+(?:\\.\\d{1,2})?$/.test(amountText) ||
+            !Number.isFinite(amount) ||
+            amount <= 0
+        ) {
+            setLifecycleActionError(
+                "Enter a valid refund amount greater than zero with up to two decimal places.",
+            )
+            return
+        }
+
+        if (amount > remaining + 0.000001) {
+            setLifecycleActionError(
+                `Refund amount cannot exceed the remaining refundable balance of ${formatCurrency(remaining)}.`,
+            )
+            return
+        }
+
+        try {
+            setLifecycleAction("refund")
+            const response = await refundTransaction(
+                selectedTransaction.transaction_id,
+                { refund_amount: amount },
+                refundIdempotencyKey,
+            )
+
+            setLifecycleActionFeedback(
+                `Refund successful. ${formatCurrency(amount)} refunded. Remaining refundable balance: ${formatCurrency(response.remaining_balance)}.`,
+            )
+            setRefundAmount("")
+            setRefundIdempotencyKey(crypto.randomUUID())
+            await loadTransactions()
+            await openTransaction(response.transaction_id)
+        } catch (err) {
+            setLifecycleActionError(
+                err instanceof Error
+                    ? err.message
+                    : "Unable to refund this transaction.",
             )
         } finally {
             setLifecycleAction(null)
@@ -1675,7 +1748,9 @@ export default function Transactions() {
                            ------------------------------------------------- */}
 
                         {(selectedTransaction.status === "AUTHORIZED" ||
-                            selectedTransaction.status === "CAPTURED") && (
+                            selectedTransaction.status === "CAPTURED" ||
+                            selectedTransaction.status === "SETTLED" ||
+                            selectedTransaction.status === "PARTIALLY_REFUNDED") && (
                             <div className="transaction-lifecycle-actions">
                                 {lifecycleActionError && (
                                     <div className="transaction-form-feedback error" role="alert">
@@ -1756,6 +1831,57 @@ export default function Transactions() {
                                                 : "Settle Transaction"}
                                         </button>
                                     </div>
+                                )}
+
+                                {(selectedTransaction.status === "SETTLED" ||
+                                    selectedTransaction.status === "PARTIALLY_REFUNDED") && (
+                                    <form
+                                        className="transaction-capture-form"
+                                        onSubmit={handleRefund}
+                                    >
+                                        <div className="form-field">
+                                            <label htmlFor="refund-amount">
+                                                Refund Amount (USD)
+                                            </label>
+                                            <input
+                                                id="refund-amount"
+                                                type="number"
+                                                inputMode="decimal"
+                                                min="0.01"
+                                                max={Math.max(
+                                                    0,
+                                                    selectedTransaction.settled_amount -
+                                                        selectedTransaction.refunded_amount,
+                                                ).toFixed(2)}
+                                                step="0.01"
+                                                placeholder="Enter amount to refund"
+                                                value={refundAmount}
+                                                onChange={(event) =>
+                                                    setRefundAmount(event.target.value)
+                                                }
+                                                disabled={lifecycleAction !== null}
+                                                required
+                                            />
+                                            <span className="transaction-form-hint">
+                                                Remaining refundable balance: {formatCurrency(
+                                                    Math.max(
+                                                        0,
+                                                        selectedTransaction.settled_amount -
+                                                            selectedTransaction.refunded_amount,
+                                                    ),
+                                                )}
+                                            </span>
+                                        </div>
+                                        <button
+                                            type="submit"
+                                            className="action-button primary"
+                                            disabled={lifecycleAction !== null}
+                                        >
+                                            {lifecycleAction === "refund"
+                                                ? "Processing Refund..."
+                                                : "Refund Payment"}
+                                        </button>
+                                    </form>
                                 )}
                             </div>
                         )}
