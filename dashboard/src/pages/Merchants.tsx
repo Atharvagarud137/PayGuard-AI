@@ -41,6 +41,8 @@ export default function Merchants() {
     const [submitting, setSubmitting] = useState(false)
     const [formError, setFormError] = useState<string | null>(null)
     const [success, setSuccess] = useState<string | null>(null)
+    const [search, setSearch] = useState("")
+    const [statusFilter, setStatusFilter] = useState<"ALL" | MerchantStatus>("ALL")
 
     const loadMerchants = useCallback(async () => {
         try {
@@ -127,6 +129,11 @@ export default function Merchants() {
     }
 
     const activeCount = merchants.filter((item) => item.status === "ACTIVE").length
+    const visibleMerchants = merchants.filter((merchant) => {
+        const query = search.trim().toLocaleLowerCase()
+        const matchesQuery = !query || merchant.name.toLocaleLowerCase().includes(query) || merchant.merchant_id.toLocaleLowerCase().includes(query)
+        return matchesQuery && (statusFilter === "ALL" || merchant.status === statusFilter)
+    })
 
     return (
         <div className="cards-page merchants-page">
@@ -213,18 +220,18 @@ export default function Merchants() {
             <section className="panel merchant-list-panel">
                 <div className="panel-header">
                     <div><h2>Registered Merchants</h2><p>Merchant identifiers, operating status and record timestamps.</p></div>
-                    <span className="merchant-count">{merchants.length} records</span>
+                    <div className="merchant-list-controls"><input aria-label="Search merchants" placeholder="Search name or merchant ID" value={search} onChange={(event) => setSearch(event.target.value)} /><select aria-label="Filter merchants by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as "ALL" | MerchantStatus)}><option value="ALL">All statuses</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option><option value="SUSPENDED">Suspended</option></select><span className="merchant-count">{visibleMerchants.length} of {merchants.length} records</span></div>
                 </div>
                 {loading ? (
                     <div className="merchant-empty">Loading merchants...</div>
                 ) : merchants.length === 0 ? (
-                    <div className="merchant-empty">No merchants have been created yet. Add the first merchant to get started.</div>
+                    <div className="merchant-empty">No merchants have been created yet. Add the first merchant to get started.</div> : visibleMerchants.length === 0 ? (<div className="merchant-empty">No merchants match the current search and status filter.</div>
                 ) : (
                     <div className="merchant-table-wrap">
                         <table className="merchant-table">
                             <thead><tr><th>Merchant</th><th>Merchant ID</th><th>Status</th><th>Created</th><th>Updated</th><th>Action</th></tr></thead>
                             <tbody>
-                                {merchants.map((merchant) => (
+                                {visibleMerchants.map((merchant) => (
                                     <tr key={merchant.merchant_id}>
                                         <td><strong>{merchant.name}</strong></td>
                                         <td><code>{merchant.merchant_id}</code></td>

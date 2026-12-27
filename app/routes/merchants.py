@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -52,9 +52,25 @@ class MerchantUpdateRequest(BaseModel):
 
 
 @router.get("", response_model=list[Merchant])
-def list_merchants(db: Session = Depends(get_db)) -> list[Merchant]:
-    """Return all merchants in deterministic creation order."""
-    return PostgresMerchantRepository(db).list_all()
+def list_merchants(
+    q: Optional[str] = Query(default=None, min_length=1, max_length=255),
+    status: Optional[MerchantStatus] = None,
+    db: Session = Depends(get_db),
+) -> list[Merchant]:
+    """Return merchants with optional case-insensitive name/ID search and status filtering."""
+    merchants = PostgresMerchantRepository(db).list_all()
+    if q is not None:
+        needle = q.strip().casefold()
+        if not needle:
+            raise HTTPException(status_code=422, detail="Search query must not be blank")
+        merchants = [
+            merchant for merchant in merchants
+            if needle in merchant.name.casefold()
+            or needle in merchant.merchant_id.casefold()
+        ]
+    if status is not None:
+        merchants = [merchant for merchant in merchants if merchant.status == status]
+    return merchants
 
 
 @router.post("", response_model=Merchant, status_code=201)
