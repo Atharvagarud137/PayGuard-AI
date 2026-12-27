@@ -80,3 +80,23 @@ def test_issue_multiple_cards_have_unique_ids(client):
     })
 
     assert response1.json()["card_id"] != response2.json()["card_id"]
+
+
+def test_issue_card_rejects_malformed_expiry_date(client):
+    response = client.post("/api/v1/cards", json={
+        "cardholder_name": "Expiry Test User",
+        "network": "VISA",
+        "initial_balance": 100,
+        "expiry_date": "12/30",
+    })
+    assert response.status_code == 422
+
+
+def test_issue_card_rejects_expired_date(client):
+    response = client.post("/api/v1/cards", json={
+        "cardholder_name": "Expiry Test User",
+        "network": "VISA",
+        "initial_balance": 100,
+        "expiry_date": "2020-01-31",
+    })
+    assert response.status_code == 422
