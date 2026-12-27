@@ -37,10 +37,10 @@ export default async function proxy(request: Request): Promise<Response> {
         return textResponse("Not found", 404)
     }
 
-    if (request.method !== "GET" && request.method !== "POST") {
+    if (!["GET", "POST", "PATCH"].includes(request.method)) {
         return new Response("Method not allowed", {
             status: 405,
-            headers: { Allow: "GET, POST", "Cache-Control": "no-store" },
+            headers: { Allow: "GET, POST, PATCH", "Cache-Control": "no-store" },
         })
     }
 
@@ -70,7 +70,7 @@ export default async function proxy(request: Request): Promise<Response> {
         const upstream = await fetch(upstreamUrl, {
             method: request.method,
             headers,
-            body: request.method === "POST" ? await request.arrayBuffer() : undefined,
+            body: request.method === "GET" ? undefined : await request.arrayBuffer(),
             cache: "no-store",
         })
 
