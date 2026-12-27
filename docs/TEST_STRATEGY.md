@@ -232,3 +232,8 @@ Unit coverage validates multi-worker release, stable result ordering, callback t
 ## Day 23 CI evidence
 
 The Day 23 implementation CI [run #145](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49211869523) and the documentation closure CI [run #146](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49212063005) both passed all three jobs. Each recorded 264 Python unit/API tests passed (1 warning), 6 dashboard E2E tests passed (2 warnings), and successful Python/JavaScript dependency audits. The shared `tests/concurrency.py` harness uses a barrier to release indexed workers together, bounded waits and an optional caller-thread callback. API tests use it for authorization/capture/refund lifecycle races and Event-coordinated duplicate-idempotency races. The harness is test-only; it does not change production locking or transaction semantics. It replaces fixed-interval PostgreSQL lock polling in the duplicate-request tests.
+
+
+## Current-head verification addendum (27 December 2026)
+
+The Day 1–8 scenario schema, persistence, runner, assertion and evidence test layers were reviewed against current `main` HEAD `2eb24393e2023b975edbc4b68e494361f72295e2`. GitHub Actions [run #292](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/51962263791) passed all three required jobs: Python unit/API/integration tests, dashboard lint/build and E2E, and Python/JavaScript dependency audits. The inspected workflow metadata exposes job success but not reliable aggregate test counts, so none are inferred here. Local execution is not claimed.
