@@ -107,7 +107,7 @@ def issued_e2e_card(
         "cardholder_name": "E2E Transaction User",
         "network": "VISA",
         "initial_balance": 5000,
-        "expiry_date": "12/28",
+        "expiry_date": "2028-12-31",
     }
 
     with Client(

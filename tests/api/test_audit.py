@@ -199,7 +199,7 @@ def _create_committed_audit_event():
                 "cardholder_name": "Synthetic Audit Test User",
                 "network": "VISA",
                 "initial_balance": "5000.00",
-                "expiry_date": "12/2030",
+                "expiry_date": "2030-12-31",
             },
         )
         assert card_response.status_code == 201

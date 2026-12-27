@@ -30,7 +30,7 @@ def test_service_key_protects_business_and_dashboard_apis(
             "cardholder_name": "Synthetic Test User",
             "network": "VISA",
             "initial_balance": "100.00",
-            "expiry_date": "12/2030",
+            "expiry_date": "2030-12-31",
         },
         headers={"X-API-Key": "wrong-key"},
     )
@@ -44,7 +44,7 @@ def test_service_key_protects_business_and_dashboard_apis(
             "cardholder_name": "Synthetic Test User",
             "network": "VISA",
             "initial_balance": "100.00",
-            "expiry_date": "12/2030",
+            "expiry_date": "2030-12-31",
         },
         headers={"X-API-Key": service_key},
     )
@@ -133,7 +133,7 @@ def test_card_creation_rejects_pan_and_cvv_fields_without_echoing_values(
             "cardholder_name": "Synthetic Test User",
             "network": "VISA",
             "initial_balance": "100.00",
-            "expiry_date": "12/2030",
+            "expiry_date": "2030-12-31",
             "pan": pan_marker,
             "cvv": cvv_marker,
         },
@@ -179,7 +179,7 @@ def test_unexpected_errors_return_generic_details_without_echoing_secrets(
                 "cardholder_name": "Synthetic Test User",
                 "network": "VISA",
                 "initial_balance": "100.00",
-                "expiry_date": "12/2030",
+                "expiry_date": "2030-12-31",
             },
         )
 
