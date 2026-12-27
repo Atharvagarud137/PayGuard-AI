@@ -227,3 +227,8 @@ PayGuard-AI includes useful application-level controls, but it is not hardened f
 ## Project scope
 
 This project explores payment-domain correctness, API reliability, PostgreSQL transaction behavior, deterministic failure testing, automation, and persisted evidence. Its results apply to the implemented scenarios and tested environments only. They are not a guarantee of correctness for every workload, integration, or deployment topology.
+
+
+## Current verification addendum (27 December 2026)
+
+The latest verified `main` commit is `2eb24393e2023b975edbc4b68e494361f72295e2`. GitHub Actions [run #292](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/51962263791) completed successfully on that exact commit. All three required jobs passed: Python unit/API/integration tests, dashboard lint/build and browser E2E, and Python/JavaScript dependency security audits. The workflow metadata confirms successful jobs; this addendum does not state test counts that were not exposed by the inspected run metadata. This supersedes the older run #236 verification pointer above.
