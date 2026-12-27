@@ -474,3 +474,19 @@ The 30-day plan now focuses on scenario definitions, deterministic assertions, e
   - Dependency Security Audit: Python audit reported no known vulnerabilities; npm audit reported **0 vulnerabilities**.
 - **Documentation commit:** this addendum records the verified CI evidence; it does not alter the Day 30 release decision or reopen completed roadmap days.
 - **Status:** all 30 planned days remain recorded complete. Day 29's fresh local Compose startup remains unverified, and hosted backend/deployment readiness remains blocked by the limitations already documented. Day 30 remains **no-go for public/production deployment; go for local synthetic-data portfolio demonstration**. GitHub Actions was the execution environment; no local tests or migrations are claimed. Synthetic data only.
+
+
+## Day 1–8 repository-wide audit (27 December 2026)
+
+- **Audit baseline:** current `main` HEAD `2eb24393e2023b975edbc4b68e494361f72295e2`. The Day 1–8 roadmap criteria, README, PRD, architecture, scenario-domain documentation, storage/evidence implementation and corresponding tests were reviewed.
+- **Day 1 baseline gate:** historical baseline checks remain valid for the original Day 1 checkpoint. Current-head CI was rechecked against the latest main commit; run [#292](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/51962263791) completed successfully across all three required jobs.
+- **Day 2 scope:** README and PRD consistently describe the synthetic payment integration reliability lab. Real payment processing, production card data, PCI claims and AI-driven payment mutation remain out of scope.
+- **Day 3 domain model:** typed scenario, step, action, assertion, run and result models and schema tests are present. Scenario definitions are declarative; runner handlers are explicitly injected, and arbitrary executable scenario payloads are not supported.
+- **Day 4 storage design:** ADR-001 and migrations preserve immutable versioned definitions, frozen run snapshots, digest verification and the migration-owner/runtime-role separation.
+- **Day 5 persistence:** definition/version and run persistence, validation, bounded payloads, Decimal-safe serialization, retrieval and pagination are covered by PostgreSQL integration tests.
+- **Day 6 runner:** deterministic declared-order execution, injected handlers, dependency skips, independent-step continuation, output validation and sanitized failures are covered by unit tests.
+- **Day 7 assertions:** all six assertion kinds, missing/invalid observations, mismatch failure and terminal run finalization are covered.
+- **Day 8 evidence:** step/assertion evidence and ordered timeline events are persisted atomically; APIs cover creation, submission, retrieval, missing/pending runs, duplicate submission and snapshot mismatch. Runtime append-only privileges are covered by database tests.
+- **Current verification:** CI run #292 passed Python unit/API/integration tests, dashboard lint/build and E2E job, and Python/JavaScript dependency audits. The workflow metadata confirms job success; no test-count figures are added because the inspected job metadata did not expose them.
+- **Remaining Day 1–8 gaps:** no missing implementation or acceptance-test category was identified in this audit. No new runtime code or migration was necessary. Historical local-execution limitations remain historical; current verification is GitHub Actions, not a claim that the suite was rerun locally.
+- **Decision:** Days 1–8 remain complete. The audit closes stale verification references by recording a current-head baseline here; later roadmap days are unchanged.
