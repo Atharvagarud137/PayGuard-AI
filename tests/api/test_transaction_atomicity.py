@@ -181,7 +181,7 @@ def _seed_card(factory, card_id: str, balance: Decimal) -> None:
         card_number=f"****-****-****-{card_suffix:04d}",
         network=CardNetwork.VISA,
         balance=balance,
-        expiry_date="12/2030",
+        expiry_date="2030-12-31",
     )
 
     with factory() as db:

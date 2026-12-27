@@ -225,7 +225,9 @@ export default function Merchants() {
                 {loading ? (
                     <div className="merchant-empty">Loading merchants...</div>
                 ) : merchants.length === 0 ? (
-                    <div className="merchant-empty">No merchants have been created yet. Add the first merchant to get started.</div> : visibleMerchants.length === 0 ? (<div className="merchant-empty">No merchants match the current search and status filter.</div>
+                    <div className="merchant-empty">No merchants have been created yet. Add the first merchant to get started.</div>
+                ) : visibleMerchants.length === 0 ? (
+                    <div className="merchant-empty">No merchants match the current search and status filter.</div>
                 ) : (
                     <div className="merchant-table-wrap">
                         <table className="merchant-table">

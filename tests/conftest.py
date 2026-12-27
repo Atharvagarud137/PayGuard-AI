@@ -173,7 +173,7 @@ def issued_card(client: TestClient) -> dict:
             "cardholder_name": "PayGuard Test User",
             "network": "VISA",
             "initial_balance": "5000.00",
-            "expiry_date": "12/2030",
+            "expiry_date": "2030-12-31",
         },
     )
 
