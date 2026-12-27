@@ -4,7 +4,7 @@ def test_issue_card_success(client):
         "cardholder_name": "Atharva Garud",
         "network": "VISA",
         "initial_balance": 5000,
-        "expiry_date": "12/28"
+        "expiry_date": "2028-12-31"
     })
 
     assert response.status_code == 201
@@ -22,7 +22,7 @@ def test_issue_card_missing_required_field(client):
     response = client.post("/api/v1/cards", json={
         "network": "VISA",
         "initial_balance": 5000,
-        "expiry_date": "12/28"
+        "expiry_date": "2028-12-31"
     })
 
     assert response.status_code == 422
@@ -34,7 +34,7 @@ def test_issue_card_invalid_network(client):
         "cardholder_name": "Atharva Garud",
         "network": "AMEX",
         "initial_balance": 5000,
-        "expiry_date": "12/28"
+        "expiry_date": "2028-12-31"
     })
 
     assert response.status_code == 422
@@ -46,7 +46,7 @@ def test_issue_card_zero_initial_balance(client):
         "cardholder_name": "Atharva Garud",
         "network": "VISA",
         "initial_balance": 0,
-        "expiry_date": "12/28"
+        "expiry_date": "2028-12-31"
     })
 
     assert response.status_code == 422
@@ -58,7 +58,7 @@ def test_issue_card_negative_initial_balance(client):
         "cardholder_name": "Atharva Garud",
         "network": "VISA",
         "initial_balance": -100,
-        "expiry_date": "12/28"
+        "expiry_date": "2028-12-31"
     })
 
     assert response.status_code == 422
@@ -70,13 +70,13 @@ def test_issue_multiple_cards_have_unique_ids(client):
         "cardholder_name": "User One",
         "network": "MASTERCARD",
         "initial_balance": 1000,
-        "expiry_date": "01/27"
+        "expiry_date": "2027-01-31"
     })
     response2 = client.post("/api/v1/cards", json={
         "cardholder_name": "User Two",
         "network": "MASTERCARD",
         "initial_balance": 1000,
-        "expiry_date": "01/27"
+        "expiry_date": "2027-01-31"
     })
 
     assert response1.json()["card_id"] != response2.json()["card_id"]

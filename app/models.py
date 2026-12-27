@@ -1,5 +1,5 @@
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 from enum import Enum
 from typing import List, Optional
@@ -118,6 +118,20 @@ class CardCreateRequest(StrictRequestModel):
     )
 
     expiry_date: str
+
+    @field_validator("expiry_date")
+    @classmethod
+    def validate_expiry_date(cls, value: str) -> str:
+        if not isinstance(value, str):
+            raise ValueError("Expiry date must use YYYY-MM-DD format")
+        try:
+            expiry = date.fromisoformat(value)
+        except ValueError as exc:
+            raise ValueError("Expiry date must use YYYY-MM-DD format") from exc
+        today = date.today()
+        if expiry < today:
+            raise ValueError("Expiry date cannot be in the past")
+        return value
 
     @field_validator("initial_balance")
     @classmethod
