@@ -218,16 +218,24 @@ export default function Merchants() {
             )}
 
             <section className="panel merchant-list-panel">
-                <div className="panel-header">
-                    <div><h2>Registered Merchants</h2><p>Merchant identifiers, operating status and record timestamps.</p></div>
-                    <div className="merchant-list-controls"><input aria-label="Search merchants" placeholder="Search name or merchant ID" value={search} onChange={(event) => setSearch(event.target.value)} /><select aria-label="Filter merchants by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as "ALL" | MerchantStatus)}><option value="ALL">All statuses</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option><option value="SUSPENDED">Suspended</option></select><span className="merchant-count">{visibleMerchants.length} of {merchants.length} records</span></div>
+                <div className="panel-header merchant-list-header">
+                    <div className="merchant-list-heading"><h2>Registered Merchants</h2><p>Merchant identifiers, operating status and record timestamps.</p></div>
+                    <div className="merchant-list-toolbar">
+                        <div className="merchant-search-field">
+                            <span className="merchant-search-icon" aria-hidden="true">⌕</span>
+                            <input aria-label="Search merchants" type="search" placeholder="Search merchants..." value={search} onChange={(event) => setSearch(event.target.value)} />
+                            {search && <button type="button" className="merchant-clear-search" aria-label="Clear search" onClick={() => setSearch("")}>×</button>}
+                        </div>
+                        <label className="merchant-filter-field"><span>Status</span><select aria-label="Filter merchants by status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as "ALL" | MerchantStatus)}><option value="ALL">All statuses</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option><option value="SUSPENDED">Suspended</option></select></label>
+                        <span className="merchant-count"><strong>{visibleMerchants.length}</strong> of {merchants.length} merchants</span>
+                    </div>
                 </div>
                 {loading ? (
                     <div className="merchant-empty">Loading merchants...</div>
                 ) : merchants.length === 0 ? (
                     <div className="merchant-empty">No merchants have been created yet. Add the first merchant to get started.</div>
                 ) : visibleMerchants.length === 0 ? (
-                    <div className="merchant-empty">No merchants match the current search and status filter.</div>
+                    <div className="merchant-empty merchant-filter-empty"><span className="merchant-empty-icon" aria-hidden="true">⌕</span><strong>No matching merchants</strong><p>Try another name or merchant ID, or clear the current filters.</p><button type="button" className="action-button" onClick={() => { setSearch(""); setStatusFilter("ALL") }}>Clear filters</button></div>
                 ) : (
                     <div className="merchant-table-wrap">
                         <table className="merchant-table">
