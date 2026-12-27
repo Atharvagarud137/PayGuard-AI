@@ -13,9 +13,9 @@ import { API_BASE_URL } from "../lib/api"
 
 type DashboardSummary = {
     total_transactions: number
-    successful_transactions: number
-    pending_transactions: number
-    declined_transactions: number
+    successful: number
+    pending: number
+    declined: number
     success_rate: number
 }
 
@@ -228,15 +228,15 @@ function normalizeSummary(
     )
 
     const successfulTransactions = toNumber(
-        data?.successful_transactions,
+        data?.successful,
     )
 
     const pendingTransactions = toNumber(
-        data?.pending_transactions,
+        data?.pending,
     )
 
     const declinedTransactions = toNumber(
-        data?.declined_transactions,
+        data?.declined,
     )
 
     const calculatedSuccessRate =
@@ -254,11 +254,11 @@ function normalizeSummary(
 
     return {
         total_transactions: totalTransactions,
-        successful_transactions:
+        successful:
         successfulTransactions,
-        pending_transactions:
+        pending:
         pendingTransactions,
-        declined_transactions:
+        declined:
         declinedTransactions,
         success_rate: successRate,
     }
@@ -409,15 +409,15 @@ export default function Dashboard() {
         )
 
         const successful = toNumber(
-            summary.successful_transactions,
+            summary.successful,
         )
 
         const pending = toNumber(
-            summary.pending_transactions,
+            summary.pending,
         )
 
         const declined = toNumber(
-            summary.declined_transactions,
+            summary.declined,
         )
 
         const successRate =
