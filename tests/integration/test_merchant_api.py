@@ -106,3 +106,30 @@ def test_update_rejects_null_fields(client):
 def test_get_missing_merchant_returns_not_found(client):
     response = client.get(f"/api/v1/merchants/mrc_missing_{uuid4().hex}")
     assert response.status_code == 404
+
+
+def test_merchant_search_and_status_filter(client):
+    active = merchant_payload(name="Northwind Market", status="ACTIVE")
+    suspended = merchant_payload(name="Northwind Outlet", status="SUSPENDED")
+    other = merchant_payload(name="Southwind Market", status="ACTIVE")
+    for payload in (active, suspended, other):
+        assert client.post("/api/v1/merchants", json=payload).status_code == 201
+
+    searched = client.get("/api/v1/merchants", params={"q": "northwind"})
+    assert searched.status_code == 200
+    assert {item["merchant_id"] for item in searched.json()} == {
+        active["merchant_id"], suspended["merchant_id"]
+    }
+
+    filtered = client.get("/api/v1/merchants", params={"status": "ACTIVE"})
+    assert filtered.status_code == 200
+    assert active["merchant_id"] in {item["merchant_id"] for item in filtered.json()}
+    assert suspended["merchant_id"] not in {item["merchant_id"] for item in filtered.json()}
+
+
+def test_merchant_search_matches_identifier(client):
+    payload = merchant_payload()
+    assert client.post("/api/v1/merchants", json=payload).status_code == 201
+    response = client.get("/api/v1/merchants", params={"q": payload["merchant_id"][-8:]})
+    assert response.status_code == 200
+    assert any(item["merchant_id"] == payload["merchant_id"] for item in response.json())
