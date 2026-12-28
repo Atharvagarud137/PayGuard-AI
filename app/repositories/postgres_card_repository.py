@@ -31,6 +31,12 @@ class PostgresCardRepository(CardRepositoryProtocol):
         self.db.add(card_db)
         self.db.flush()
 
+    def list_all(self) -> list[Card]:
+        """Return cards in deterministic creation order."""
+        statement = select(CardDB).order_by(CardDB.created_at, CardDB.id)
+        records = self.db.execute(statement).scalars().all()
+        return [self._to_domain_model(record) for record in records]
+
     def get(self, card_id: str) -> Optional[Card]:
         """Retrieve a card by ID without explicitly acquiring a row lock."""
         statement = select(CardDB).where(CardDB.id == card_id)
