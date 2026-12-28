@@ -62,3 +62,25 @@ The final CI run for the current Day 9 commit is pending at the time of this doc
 - Verify latest Vercel deployment and hosted workflows after CI completes.
 
 These are explicit follow-ups, not hidden assumptions that Days 1–8 are fully complete.
+
+
+## Day 10: India-first payment scheme catalogue foundation
+
+**Scope:** Read-only catalogue listing, scheme detail and initial configuration persistence.
+
+Implemented on 28 December 2026:
+
+- Added PostgreSQL `payment_schemes` table through Alembic revision `011_payment_scheme_catalogue`.
+- Seeded six distinct product-level profiles: Visa Debit, Visa Credit, Mastercard Debit, Mastercard Credit, RuPay Debit and RuPay Credit.
+- Modelled network code separately from card type. Debit profiles use `BANK_ACCOUNT`; credit profiles use `CREDIT_LINE`.
+- Added market scope, primary region, domestic/international capability flags, active status and JSONB configuration.
+- Added database constraints for valid card types, scope, funding model, status and funding/type consistency.
+- Runtime database role receives SELECT only. Catalogue changes are migration-managed for this milestone; no public write endpoint is exposed.
+- Added protected API endpoints: `GET /api/v1/schemes` with card-type/network/status filters and `GET /api/v1/schemes/{scheme_id}`.
+- Added a Payment Schemes dashboard page with filters, catalogue cards and a read-only configuration detail panel.
+- Scheme records are synthetic capability profiles, not actual network integrations, certifications or scheme-rule implementations.
+- RuPay credit-on-UPI is explicitly not included as a card-network transaction type; UPI is a separate payment method.
+
+**Remaining Day 10 verification:** CI must pass on the final commit; production Alembic migration 011 must be applied through the documented migration-owner workflow; both Vercel projects must deploy the same verified commit; hosted list, filter and detail workflows must pass.
+
+**Architecture boundary:** Do not link a scheme record directly to a specific merchant. Scheme eligibility and routing are separate concerns and should be introduced only when later transaction-routing requirements define them.
