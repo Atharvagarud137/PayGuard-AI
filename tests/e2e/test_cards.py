@@ -1,6 +1,6 @@
 from uuid import uuid4
 
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 from tests.e2e.pages.cards_page import CardsPage
 
