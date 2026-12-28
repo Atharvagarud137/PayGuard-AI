@@ -9,6 +9,7 @@ import Cards from "./pages/Cards"
 import Merchants from "./pages/Merchants"
 import ScenarioLibrary from "./pages/ScenarioLibrary"
 import ScenarioRuns from "./pages/ScenarioRuns"
+import PaymentSchemes from "./pages/PaymentSchemes"
 
 import "./App.css"
 
@@ -48,6 +49,8 @@ function App() {
                     )}
 
                 {activePage === "merchants" && <Merchants />}
+
+                {activePage === "schemes" && <PaymentSchemes />}
 
                 {activePage === "scenarios" && <ScenarioLibrary />}
 
