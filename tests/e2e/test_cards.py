@@ -39,3 +39,28 @@ def test_issue_card_successfully(
     cards_page.expect_cardholder(
         cardholder_name
     )
+
+
+def test_card_details_and_status_lifecycle(dashboard_page: Page):
+    cardholder_name = f"E2E Lifecycle User {uuid4().hex[:8]}"
+    cards_page = CardsPage(dashboard_page)
+    cards_page.open()
+    cards_page.open_issue_card_form()
+    cards_page.fill_card_form(
+        cardholder_name=cardholder_name,
+        network="MASTERCARD",
+        initial_balance="250",
+        expiry_date="2030-12-31",
+    )
+    cards_page.submit_card()
+    cards_page.expect_success_message()
+    cards_page.expect_cardholder(cardholder_name)
+
+    cards_page.cards_list_panel.get_by_role("button", name="Details").last.click()
+    detail_panel = dashboard_page.locator(".card-detail-panel")
+    expect(detail_panel.get_by_role("heading", name="Card Details")).to_be_visible()
+    expect(detail_panel.get_by_text(cardholder_name, exact=True)).to_be_visible()
+
+    detail_panel.get_by_role("button", name="Deactivate Card").click()
+    expect(detail_panel.get_by_text("INACTIVE", exact=True)).to_be_visible()
+    expect(detail_panel.get_by_role("button", name="Activate Card")).to_be_visible()
