@@ -669,3 +669,38 @@ class WebhookDeliveryDB(Base):
         Index("ix_webhook_deliveries_status_next_attempt", "status", "next_attempt_at"),
         Index("ix_webhook_deliveries_event", "event_id"),
     )
+
+
+# ============================================================================
+# Payment Scheme Catalogue
+# ============================================================================
+
+class PaymentSchemeDB(Base):
+    """Read-only catalogue entry for a supported synthetic card scheme."""
+
+    __tablename__ = "payment_schemes"
+
+    scheme_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    scheme_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    network_code: Mapped[str] = mapped_column(String(40), nullable=False)
+    card_type: Mapped[str] = mapped_column(String(16), nullable=False)
+    market_scope: Mapped[str] = mapped_column(String(20), nullable=False)
+    primary_region: Mapped[str] = mapped_column(String(16), nullable=False)
+    funding_model: Mapped[str] = mapped_column(String(24), nullable=False)
+    supports_domestic: Mapped[bool] = mapped_column(nullable=False, default=True)
+    supports_international: Mapped[bool] = mapped_column(nullable=False, default=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="ACTIVE")
+    configuration: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
+
+    __table_args__ = (
+        CheckConstraint("card_type IN ('DEBIT', 'CREDIT')", name="ck_payment_schemes_card_type"),
+        CheckConstraint("market_scope IN ('GLOBAL', 'REGIONAL', 'DOMESTIC')", name="ck_payment_schemes_market_scope"),
+        CheckConstraint("funding_model IN ('BANK_ACCOUNT', 'CREDIT_LINE')", name="ck_payment_schemes_funding_model"),
+        CheckConstraint("status IN ('ACTIVE', 'INACTIVE')", name="ck_payment_schemes_status"),
+        CheckConstraint("(card_type = 'DEBIT' AND funding_model = 'BANK_ACCOUNT') OR (card_type = 'CREDIT' AND funding_model = 'CREDIT_LINE')", name="ck_payment_schemes_funding_matches_type"),
+        UniqueConstraint("network_code", "card_type", "primary_region", name="uq_payment_schemes_network_type_region"),
+        Index("ix_payment_schemes_network_status", "network_code", "status"),
+        Index("ix_payment_schemes_card_type_status", "card_type", "status"),
+    )
