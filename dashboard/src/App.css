@@ -2596,3 +2596,40 @@ select {
   .merchant-count { grid-column: 1 / -1; justify-self: start; padding: 2px 0 0; }
   .merchant-table { min-width: 680px; }
 }
+
+
+/* Card and merchant detail panels */
+.card-detail-panel,.merchant-detail-panel { margin-bottom:16px; }
+.card-detail-grid,.merchant-detail-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
+  gap:12px;
+  padding:18px 20px;
+}
+.card-detail-grid > div,.merchant-detail-grid > div {
+  display:grid;
+  gap:6px;
+  min-width:0;
+  padding:13px 14px;
+  border:1px solid #252d39;
+  border-radius:8px;
+  background:#111720;
+}
+.card-detail-grid span,.merchant-detail-grid span {
+  color:#8793a3;
+  font-size:9px;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+}
+.card-detail-grid strong,.merchant-detail-grid strong {
+  color:#e6ebf2;
+  font-size:11px;
+  overflow-wrap:anywhere;
+}
+.card-detail-actions { display:flex; justify-content:flex-end; gap:10px; padding:0 20px 18px; }
+.payment-card-actions { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.payment-card-actions .text-button { padding:4px 7px; font-size:10px; }
+@media(max-width:600px) {
+  .card-detail-actions { flex-direction:column; }
+  .card-detail-actions .action-button { width:100%; }
+}
