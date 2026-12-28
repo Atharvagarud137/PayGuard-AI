@@ -119,6 +119,16 @@ class CardCreateRequest(StrictRequestModel):
 
     expiry_date: str
 
+    @field_validator("cardholder_name", mode="before")
+    @classmethod
+    def validate_cardholder_name(cls, value: str) -> str:
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("Cardholder name must not be blank")
+        value = value.strip()
+        if len(value) > 255:
+            raise ValueError("Cardholder name must be 255 characters or fewer")
+        return value
+
     @field_validator("expiry_date")
     @classmethod
     def validate_expiry_date(cls, value: str) -> str:
