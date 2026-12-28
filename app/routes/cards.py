@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.domain.card_expiry import parse_card_expiry_date
 from app.models import Card, CardStatus
 from app.repositories.postgres_card_repository import PostgresCardRepository
 
@@ -35,7 +36,7 @@ def get_card(card_id: str, db: Session = Depends(get_db)) -> Card:
     card = PostgresCardRepository(db).get(card_id)
     if card is None:
         raise HTTPException(status_code=404, detail="Card not found")
-    if date.fromisoformat(card.expiry_date) < date.today() and card.status != CardStatus.EXPIRED:
+    if parse_card_expiry_date(card.expiry_date) < date.today() and card.status != CardStatus.EXPIRED:
         card.status = CardStatus.EXPIRED
     return card
 
