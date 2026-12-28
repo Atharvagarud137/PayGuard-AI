@@ -332,3 +332,12 @@ def test_authorize_expired_card_is_rejected(client, issued_card, db_session):
     })
     assert response.status_code == 400
     assert response.json()["detail"] == "Card has expired"
+
+
+def test_authorize_rejects_blank_merchant_identifier(client, issued_card):
+    response = client.post("/api/v1/transactions/authorize", json={
+        "card_id": issued_card["card_id"],
+        "amount": 100,
+        "merchant_id": "   ",
+    })
+    assert response.status_code == 422
