@@ -205,7 +205,17 @@ class AuthorizeRequest(StrictRequestModel):
         gt=Decimal("0"),
         allow_inf_nan=False,
     )
-    merchant_id: str
+    merchant_id: str = Field(min_length=1, max_length=255)
+
+    @field_validator("merchant_id", mode="before")
+    @classmethod
+    def validate_merchant_id(cls, value: str) -> str:
+        if not isinstance(value, str):
+            raise ValueError("Merchant ID must be a string")
+        value = value.strip()
+        if not value:
+            raise ValueError("Merchant ID must not be blank")
+        return value
 
     @field_validator("amount")
     @classmethod
