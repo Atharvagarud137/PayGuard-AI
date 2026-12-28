@@ -92,7 +92,7 @@ function getStatusClass(
 }
 
 function maskCardNumber(cardNumber: string): string {
-    const digits = cardNumber.replace(/\\D/g, "")
+    const digits = cardNumber.replace(/\D/g, "")
     if (digits.length < 4) {
         return "****-****-****-****"
     }
