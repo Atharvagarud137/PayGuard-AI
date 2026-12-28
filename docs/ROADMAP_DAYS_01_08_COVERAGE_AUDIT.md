@@ -33,16 +33,27 @@ This is a current-state audit, not a claim that every roadmap item is fully clos
 - CI uses an isolated PostgreSQL database and does not prove the production Neon schema or hosted Vercel workflows.
 - User previously confirmed the merchant create/edit flow on the hosted dashboard after applying migration 010. Hosted card detail/status workflows have not yet been independently verified after their latest implementation.
 
-## Day 9 entry gate
+## Day 9: masking, access restrictions and card-management E2E
 
-Day 9 is treated as the card-management integration and regression closeout, not as permission to start card-scheme work early. Its acceptance criteria are:
+The agreed Day 9 scope is card-number masking, access restrictions and card-management browser tests.
 
-- Card list, issue, detail, status and expiry behavior work together across API and dashboard.
-- Authorization rejects inactive and expired cards and does not mutate their balances.
-- Merchant ID is preserved on transactions without creating a card-to-merchant ownership relation.
-- Regression tests cover merchant and card workflows, including legacy expiry values.
-- Full CI is green for the exact final commit.
-- Vercel deployment and hosted card/payment workflows are verified separately from CI.
+Implemented on the current branch:
+
+- Dashboard masking now normalizes the displayed card identifier to the last four digits, even if an API response unexpectedly contains more digits. Both card list and detail views use the masking function.
+- Card issuance rejects undeclared PAN/CVV/CVC fields through strict request validation. The card model and persistence schema contain no CVV field.
+- Card list, detail and status routes are protected by the service API-key dependency. A new API test checks unauthenticated requests are rejected and authenticated requests succeed.
+- Playwright coverage checks the issuance form has no PAN/CVV/CVC inputs, and verifies a masked card identifier appears in card details while exercising deactivate/reactivate controls.
+- Card expiry checks use the shared parser for legacy persisted formats in the status endpoint.
+
+Hosted checks observed on 28 December 2026:
+
+- Dashboard loads at the hosted Vercel URL and shows the current overview.
+- Same-origin proxy health endpoint returns the backend liveness response.
+- Protected card list and card detail endpoints return card records through the dashboard proxy, with card numbers masked.
+- Direct backend card-list access without the service key returns HTTP 401, as intended.
+- A hosted status mutation was not performed during this read-only verification.
+
+The final CI run for the current Day 9 commit is pending at the time of this document update; Day 9 must not be marked complete until that exact run passes. CI does not prove hosted mutation workflows.
 
 ## Outstanding items
 
