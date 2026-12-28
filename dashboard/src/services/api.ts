@@ -233,6 +233,20 @@ export async function getCards(): Promise<Card[]> {
     return request<Card[]>("/cards")
 }
 
+export async function getCard(cardId: string): Promise<Card> {
+    return request<Card>(`/cards/${encodeURIComponent(cardId)}`)
+}
+
+export async function updateCardStatus(
+    cardId: string,
+    status: Card["status"],
+): Promise<Card> {
+    return request<Card>(`/cards/${encodeURIComponent(cardId)}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+    })
+}
+
 export type CreateCardRequest = {
     cardholder_name: string
     network: Card["network"]
