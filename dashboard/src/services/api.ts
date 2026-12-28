@@ -3,6 +3,7 @@ import type {
     DashboardSummary,
     HealthStatus,
     Merchant,
+    PaymentScheme,
     Transaction,
 } from "../types/payment"
 
