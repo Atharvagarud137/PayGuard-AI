@@ -43,6 +43,7 @@ export default function Merchants() {
     const [success, setSuccess] = useState<string | null>(null)
     const [search, setSearch] = useState("")
     const [statusFilter, setStatusFilter] = useState<"ALL" | MerchantStatus>("ALL")
+    const [selectedMerchant, setSelectedMerchant] = useState<Merchant | null>(null)
 
     const loadMerchants = useCallback(async () => {
         try {
@@ -181,6 +182,25 @@ export default function Merchants() {
                 </article>
             </section>
 
+            {selectedMerchant && (
+                <section className="panel merchant-detail-panel">
+                    <div className="panel-header">
+                        <div><h2>Merchant Details</h2><p>Merchant profile and record timestamps.</p></div>
+                        <button type="button" className="text-button" onClick={() => setSelectedMerchant(null)}>Close</button>
+                    </div>
+                    <div className="merchant-detail-grid">
+                        <div><span>Merchant name</span><strong>{selectedMerchant.name}</strong></div>
+                        <div><span>Merchant ID</span><strong>{selectedMerchant.merchant_id}</strong></div>
+                        <div><span>Status</span><strong>{selectedMerchant.status}</strong></div>
+                        <div><span>Created</span><strong>{formatDate(selectedMerchant.created_at)}</strong></div>
+                        <div><span>Last updated</span><strong>{formatDate(selectedMerchant.updated_at)}</strong></div>
+                    </div>
+                    <div className="card-detail-actions">
+                        <button type="button" className="action-button primary" onClick={() => { openEdit(selectedMerchant); setSelectedMerchant(null) }}>Edit Merchant</button>
+                    </div>
+                </section>
+            )}
+
             {showForm && (
                 <section className="panel merchant-form-panel">
                     <div className="panel-header">
@@ -248,7 +268,7 @@ export default function Merchants() {
                                         <td><span className={`merchant-status ${merchant.status.toLowerCase()}`}>{merchant.status}</span></td>
                                         <td>{formatDate(merchant.created_at)}</td>
                                         <td>{formatDate(merchant.updated_at)}</td>
-                                        <td><button type="button" className="text-button" onClick={() => openEdit(merchant)}>Edit</button></td>
+                                        <td><button type="button" className="text-button" onClick={() => setSelectedMerchant(merchant)}>Details</button><button type="button" className="text-button" onClick={() => openEdit(merchant)}>Edit</button></td>
                                     </tr>
                                 ))}
                             </tbody>
