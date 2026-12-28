@@ -200,10 +200,10 @@ export default function Cards() {
 
         if (
             !Number.isFinite(initialBalance) ||
-            initialBalance < 0
+            initialBalance <= 0
         ) {
             setFormError(
-                "Initial balance must be zero or greater.",
+                "Initial balance must be greater than zero.",
             )
             return
         }
@@ -552,7 +552,8 @@ export default function Cards() {
                                         }),
                                     )
                                 }
-                                placeholder="e.g. Atharva Garud"
+                                placeholder="e.g. Demo Cardholder"
+                                maxLength={255}
                                 disabled={submitting}
                                 autoComplete="off"
                             />
@@ -608,7 +609,7 @@ export default function Cards() {
                             <input
                                 id="initial-balance"
                                 type="number"
-                                min="0"
+                                min="0.01"
                                 step="0.01"
                                 value={
                                     form.initial_balance
