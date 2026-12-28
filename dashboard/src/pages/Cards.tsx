@@ -10,7 +10,9 @@ import type {
 
 import {
     createCard,
+    getCard,
     getCards,
+    updateCardStatus,
 } from "../services/api"
 
 import type {
@@ -116,6 +118,10 @@ export default function Cards() {
 
     const [successMessage, setSuccessMessage] =
         useState<string | null>(null)
+
+    const [selectedCard, setSelectedCard] = useState<Card | null>(null)
+    const [detailLoading, setDetailLoading] = useState(false)
+    const [statusUpdating, setStatusUpdating] = useState(false)
 
     /* =========================================================================
        Load Cards
@@ -251,6 +257,34 @@ export default function Cards() {
         setForm(INITIAL_FORM)
         setFormError(null)
         setShowIssueForm(false)
+    }
+
+    const openCardDetails = async (cardId: string) => {
+        try {
+            setDetailLoading(true)
+            const card = await getCard(cardId)
+            setSelectedCard(card)
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Unable to load card details.")
+        } finally {
+            setDetailLoading(false)
+        }
+    }
+
+    const changeCardStatus = async () => {
+        if (!selectedCard || statusUpdating) return
+        const nextStatus = selectedCard.status === "ACTIVE" ? "INACTIVE" : "ACTIVE"
+        try {
+            setStatusUpdating(true)
+            const updated = await updateCardStatus(selectedCard.card_id, nextStatus)
+            setSelectedCard(updated)
+            setSuccessMessage(`Card status changed to ${updated.status}.`)
+            await loadCards()
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Unable to update card status.")
+        } finally {
+            setStatusUpdating(false)
+        }
     }
 
     const openIssueForm = () => {
@@ -438,6 +472,36 @@ export default function Cards() {
                 </article>
 
             </section>
+
+            {selectedCard && (
+                <section className="panel card-detail-panel">
+                    <div className="panel-header">
+                        <div>
+                            <h2>Card Details</h2>
+                            <p>Read-only synthetic card record and lifecycle controls.</p>
+                        </div>
+                        <button type="button" className="text-button" onClick={() => setSelectedCard(null)}>Close</button>
+                    </div>
+                    <div className="card-detail-grid">
+                        <div><span>Card ID</span><strong>{selectedCard.card_id}</strong></div>
+                        <div><span>Cardholder</span><strong>{selectedCard.cardholder_name}</strong></div>
+                        <div><span>Masked number</span><strong>{selectedCard.card_number}</strong></div>
+                        <div><span>Network</span><strong>{getNetworkLabel(selectedCard.network)}</strong></div>
+                        <div><span>Available balance</span><strong>{formatCurrency(Number(selectedCard.balance))}</strong></div>
+                        <div><span>Expiry date</span><strong>{selectedCard.expiry_date}</strong></div>
+                        <div><span>Status</span><strong>{selectedCard.status}</strong></div>
+                        <div><span>Issued</span><strong>{formatDate(selectedCard.created_at)}</strong></div>
+                    </div>
+                    {selectedCard.status !== "EXPIRED" && (
+                        <div className="card-detail-actions">
+                            <button type="button" className="action-button primary" onClick={() => void changeCardStatus()} disabled={statusUpdating}>
+                                {statusUpdating ? "Updating..." : selectedCard.status === "ACTIVE" ? "Deactivate Card" : "Activate Card"}
+                            </button>
+                        </div>
+                    )}
+                    {detailLoading && <p className="transaction-form-hint">Refreshing card details...</p>}
+                </section>
+            )}
 
             {/* =================================================================
                Issue Card Form
@@ -798,12 +862,12 @@ export default function Cards() {
                                             </strong>
                                         </div>
 
-                                        <span className="payment-card-created">
-                                            Issued{" "}
-                                            {formatDate(
-                                                card.created_at,
-                                            )}
-                                        </span>
+                                        <div className="payment-card-actions">
+                                            <span className="payment-card-created">
+                                                Issued {formatDate(card.created_at)}
+                                            </span>
+                                            <button type="button" className="text-button" onClick={() => void openCardDetails(card.card_id)}>Details</button>
+                                        </div>
 
                                     </div>
 
