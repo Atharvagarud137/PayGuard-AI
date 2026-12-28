@@ -1,56 +1,53 @@
 # Days 1–8 Audit and API-to-UI Coverage
 
-**Baseline:** `main` at `40a5af122405e16e66d6326be6dd9cc6be3251b9`  
-**Purpose:** Record the verified state of the first eight roadmap days and prevent incomplete work from being treated as done.
+**Last reviewed:** 28 December 2026  
+**Repository:** `Atharvagarud137/PayGuard-AI`, branch `main`
 
-## Status summary
+This is a current-state audit, not a claim that every roadmap item is fully closed. Evidence is separated from remaining domain decisions.
 
-| Day | Scope | Status | Evidence / remaining work |
+## Day-by-day status
+
+| Day | Scope | Current status | Evidence and remaining work |
 |---|---|---|---|
-| 1 | Repository, API, models, dashboard and deployment audit | Complete as an initial audit | Existing architecture, API, test and deployment documentation reviewed. Revisit after each domain change. |
-| 2 | API-to-UI coverage map and gap identification | Partial | This document establishes the first explicit coverage matrix. Add automated UI-level coverage for any uncovered routes. |
-| 3 | Merchant list, search, filtering and details | Partial | Merchant list, client-side search and status filtering exist. A dedicated read-only merchant detail view is not established. |
-| 4 | Merchant create/edit and backend validation | Complete | Create, get, update APIs and dashboard form exist; user previously confirmed create/edit/persistence and invalid/duplicate rejection. |
-| 5 | Merchant status, associations and regression | Partial | Status values ACTIVE/INACTIVE/SUSPENDED are supported. Transaction merchant IDs are currently nullable string references without a database FK. Do not add a permanent card-to-merchant relation: cards may transact with multiple merchants. Define merchant existence and inactive/suspended authorization policy before enforcing it. |
-| 6 | Card list, details and merchant associations | Partial | Card listing and issuance are present. Dedicated card detail and card-to-merchant association are not established. Transaction-level merchant linkage is the domain-appropriate default. |
-| 7 | Synthetic card creation and validation | Partial | Card network, positive balance and ISO expiry date validation exist. Confirm cardholder trimming/blank rejection, expiry boundary semantics and masked-number invariants with tests. |
-| 8 | Card status, expiry and lifecycle | Partial | Card status enum includes ACTIVE, INACTIVE and EXPIRED. A complete controlled status-management API and UI workflow have not been verified. Authorization must reject inactive and expired cards regardless of stored status. |
-
-## API-to-UI coverage matrix
-
-| Capability | Backend | Dashboard | Verification |
-|---|---|---|---|
-| Dashboard summary | `GET /api/v1/dashboard/summary` | Overview | CI and prior hosted response confirmed; frontend field mapping corrected in commit `486bbbfa`. |
-| Merchant collection | `GET /api/v1/merchants` | Merchants list | Existing; query/filter behavior needs endpoint-level coverage review. |
-| Merchant creation | `POST /api/v1/merchants` | Add Merchant form | Existing; previously smoke-tested by user. |
-| Merchant detail | `GET /api/v1/merchants/{merchant_id}` | No dedicated detail screen verified | UI gap. |
-| Merchant update | `PATCH /api/v1/merchants/{merchant_id}` | Edit form | Existing; proxy PATCH support added in `c83485d`. |
-| Card collection | `GET /api/v1/cards` | Cards list | Frontend service exists; verify route and DB behavior in API tests. |
-| Card creation | `POST /api/v1/cards` | Issue Card form | Existing; issuance tests cover core validation. |
-| Card detail | Not verified | No detail view verified | Gap. |
-| Card status update | Not verified | No status action verified | Gap. |
-| Transaction collection/detail | Existing transaction endpoints | Transactions page | Existing lifecycle UI; extend card/merchant regression coverage. |
+| 1 | Repository, API, models, dashboard and deployment audit | Complete as an initial audit | Architecture, API, database, test and deployment documentation reviewed. Revisit after material architecture changes. |
+| 2 | API-to-UI mapping and gap identification | Complete as documentation; follow-ups remain | `docs/API_UI_COVERAGE.md` maps implemented routes to dashboard workflows and distinguishes direct API coverage from UI usage. |
+| 3 | Merchant list, search, filtering and details | Implemented; minor integration gap | List, client-side search/filter, and merchant detail panel exist. API search/status filters have integration tests. Detail panel currently uses list data rather than fetching the individual merchant endpoint. |
+| 4 | Merchant create/edit and backend validation | Complete | Create/update APIs, validation, dashboard forms, persistence and duplicate-ID rejection are covered. User previously confirmed hosted create/edit/persistence behavior. |
+| 5 | Merchant status, associations and regression | Partially complete | ACTIVE/INACTIVE/SUSPENDED status and transaction-level merchant IDs exist. There is intentionally no permanent card-to-merchant relation. Authorization does not yet enforce merchant existence or ACTIVE status; policy decision remains open. |
+| 6 | Card list, details and merchant associations | Implemented with domain boundary | Card list and detail API/UI exist. Cards are not permanently assigned to merchants because one card may transact with multiple merchants; merchant is recorded per transaction. |
+| 7 | Synthetic card creation and validation | Complete for current contract | Creation validates cardholder name, network, positive monetary balance and ISO expiry date. Masked synthetic identifiers are preserved. Legacy stored expiry formats are parsed for compatibility. |
+| 8 | Card status, expiry and lifecycle | Implemented; regression coverage added | Status API/UI supports ACTIVE/INACTIVE; EXPIRED is derived and cannot be manually set. Expired cards cannot be reactivated. Authorization checks status and expiry. API and Playwright lifecycle tests cover core paths. |
 
 ## Domain decisions
 
-1. **No permanent card-to-merchant ownership or one-to-one FK.** A card can be used at multiple merchants. Keep merchant linkage on each transaction.
-2. **Merchant validity must be explicit.** Before enforcing merchant FK or rejecting inactive merchants, decide whether historical transaction rows may reference deleted merchants and whether suspended/inactive merchants block new authorization. Prefer soft status changes and immutable historical references.
-3. **Expiry must be checked at authorization time.** Persisted status alone is insufficient because a card can become expired after issuance.
-4. **Card lifecycle transitions must be explicit.** Do not allow arbitrary status changes or reactivation of an expired card without a defined reissue/renewal rule.
-5. **Synthetic card data only.** Never store real PAN or CVV. Preserve masked card number output.
+1. **Merchant association is transaction-level.** Do not add a card-to-merchant ownership relation or FK. A card may transact with multiple merchants.
+2. **Merchant authorization policy remains unresolved.** Current authorization requires a nonblank merchant ID but does not require a matching ACTIVE merchant record. Decide whether unknown merchants are allowed and whether INACTIVE/SUSPENDED merchants should block new authorizations before changing behavior.
+3. **Expiry is checked at use time.** Authorization and card status changes must parse both current ISO dates and legacy persisted `MM/YYYY` or `MM/YY` values. Creation accepts ISO `YYYY-MM-DD`.
+4. **EXPIRED is derived.** Users cannot manually set EXPIRED, and an expired card cannot be reactivated. Replacement is the supported path.
+5. **Synthetic data only.** Do not add real PAN, CVV/CVC, or production payment credentials.
 
-## Remaining implementation work before Days 1–8 can be closed
+## Verification evidence
 
-- Add merchant detail UI or explicitly remove it from the accepted Day 3 scope.
-- Add card detail endpoint and dashboard view.
-- Add card status update endpoint with a transition policy and tests.
-- Add authorization tests for inactive and date-expired cards.
-- Add merchant reference validation policy and regression tests without introducing a card-to-merchant FK.
-- Add API-to-UI integration/E2E coverage for the above workflows.
-- Run local full test suite, dashboard lint/build/E2E, CI, then hosted smoke tests against the deployed commit.
+- GitHub Actions run [#329](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52287547344) passed on commit `d7faa4b36704f1cd013058653d5c96025057260a`. All three jobs passed: Python unit/API/PostgreSQL integration, dashboard lint/build/Playwright E2E, and dependency security audit.
+- Subsequent changes to the shared expiry parser use in the card status endpoint, add a legacy-expiry lifecycle test, and refresh these documents. Their own CI run must pass before the new repository head is considered verified.
+- CI uses an isolated PostgreSQL database and does not prove the production Neon schema or hosted Vercel workflows.
+- User previously confirmed the merchant create/edit flow on the hosted dashboard after applying migration 010. Hosted card detail/status workflows have not yet been independently verified after their latest implementation.
 
-## Verification policy
+## Day 9 entry gate
 
-A green GitHub Actions run proves the CI workflow passed for its commit. It does not prove the production database has the expected schema or that the hosted dashboard works end-to-end. Production migration state and hosted workflows must be verified separately.
+Day 9 is treated as the card-management integration and regression closeout, not as permission to start card-scheme work early. Its acceptance criteria are:
 
-**Current conclusion:** Days 1 and 4 have evidence of completion; Days 2, 3, 5, 6, 7 and 8 remain partial. This document records the gaps; it does not claim to close them.
+- Card list, issue, detail, status and expiry behavior work together across API and dashboard.
+- Authorization rejects inactive and expired cards and does not mutate their balances.
+- Merchant ID is preserved on transactions without creating a card-to-merchant ownership relation.
+- Regression tests cover merchant and card workflows, including legacy expiry values.
+- Full CI is green for the exact final commit.
+- Vercel deployment and hosted card/payment workflows are verified separately from CI.
+
+## Outstanding items
+
+- Wire merchant detail UI to its detail API.
+- Make and document the merchant existence/status authorization decision.
+- Verify latest Vercel deployment and hosted workflows after CI completes.
+
+These are explicit follow-ups, not hidden assumptions that Days 1–8 are fully complete.
