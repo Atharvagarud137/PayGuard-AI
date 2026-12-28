@@ -235,3 +235,49 @@ def test_application_logs_redact_card_numbers_and_credentials(caplog):
     assert "service-secret-marker" not in caplog.text
     assert "[REDACTED-PAN]" in caplog.text
     assert "[REDACTED]" in caplog.text
+
+
+def test_card_management_endpoints_require_service_key(
+        client,
+        issued_card,
+        monkeypatch,
+):
+    service_key = "c" * 40
+    monkeypatch.setattr(
+        main,
+        "settings",
+        replace(
+            settings,
+            environment="production",
+            service_api_key=service_key,
+        ),
+    )
+    card_id = issued_card["card_id"]
+
+    protected_requests = [
+        client.get("/api/v1/cards"),
+        client.get(f"/api/v1/cards/{card_id}"),
+        client.patch(
+            f"/api/v1/cards/{card_id}/status",
+            json={"status": "INACTIVE"},
+        ),
+    ]
+    assert all(response.status_code == 401 for response in protected_requests)
+
+    authorized_list = client.get(
+        "/api/v1/cards",
+        headers={"X-API-Key": service_key},
+    )
+    authorized_detail = client.get(
+        f"/api/v1/cards/{card_id}",
+        headers={"X-API-Key": service_key},
+    )
+    authorized_update = client.patch(
+        f"/api/v1/cards/{card_id}/status",
+        json={"status": "INACTIVE"},
+        headers={"X-API-Key": service_key},
+    )
+
+    assert authorized_list.status_code == 200
+    assert authorized_detail.status_code == 200
+    assert authorized_update.status_code == 200
