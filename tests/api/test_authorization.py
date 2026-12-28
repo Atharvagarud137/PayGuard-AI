@@ -1,3 +1,5 @@
+from datetime import date, timedelta
+
 from app.database_models import CardDB
 from app.models import CardStatus
 
@@ -315,3 +317,18 @@ def test_authorize_without_idempotency_key_preserves_existing_behavior(
             first_data["transaction_id"]
             != second_data["transaction_id"]
     )
+
+
+def test_authorize_expired_card_is_rejected(client, issued_card, db_session):
+    card = db_session.get(CardDB, issued_card["card_id"])
+    assert card is not None
+    card.expiry_date = (date.today() - timedelta(days=1)).isoformat()
+    db_session.flush()
+
+    response = client.post("/api/v1/transactions/authorize", json={
+        "card_id": issued_card["card_id"],
+        "amount": 100,
+        "merchant_id": "merchant-001",
+    })
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Card has expired"
