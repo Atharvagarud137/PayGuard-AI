@@ -51,7 +51,7 @@ def update_card_status(
     card = repository.get_for_update(card_id)
     if card is None:
         raise HTTPException(status_code=404, detail="Card not found")
-    if date.fromisoformat(card.expiry_date) < date.today():
+    if parse_card_expiry_date(card.expiry_date) < date.today():
         raise HTTPException(status_code=409, detail="Expired cards cannot be reactivated; issue a replacement card")
     card.status = request.status
     try:
