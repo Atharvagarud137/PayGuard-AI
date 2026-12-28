@@ -51,6 +51,7 @@ from app.repositories.postgres_idempotency_repository import (
 from app.repositories.postgres_transaction_repository import (
     PostgresTransactionRepository,
 )
+from app.routes.cards import router as cards_router
 from app.routes.dashboard import router as dashboard_router
 from app.routes.merchants import router as merchants_router
 from app.routes.scenario_evidence import router as scenario_evidence_router
@@ -133,6 +134,10 @@ app.add_middleware(
 )
 app.add_middleware(SecurityHeadersMiddleware)
 
+app.include_router(
+    cards_router,
+    dependencies=[Depends(require_service_access)],
+)
 app.include_router(
     dashboard_router,
     dependencies=[Depends(require_service_access)],
