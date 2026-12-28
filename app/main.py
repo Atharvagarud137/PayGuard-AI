@@ -55,6 +55,7 @@ from app.routes.cards import router as cards_router
 from app.routes.dashboard import router as dashboard_router
 from app.routes.merchants import router as merchants_router
 from app.routes.scenario_evidence import router as scenario_evidence_router
+from app.routes.schemes import router as schemes_router
 from app.services.audit_service import AuditService
 from app.services.payment_service import PaymentService
 from app.services.webhook_outbox import enqueue_payment_webhook
@@ -148,6 +149,10 @@ app.include_router(
 )
 app.include_router(
     scenario_evidence_router,
+    dependencies=[Depends(require_service_access)],
+)
+app.include_router(
+    schemes_router,
     dependencies=[Depends(require_service_access)],
 )
 
