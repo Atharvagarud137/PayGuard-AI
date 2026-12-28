@@ -52,3 +52,16 @@ def test_expired_card_cannot_be_reactivated(client, issued_card, db_session):
         json={"status": "ACTIVE"},
     )
     assert response.status_code == 409
+
+
+def test_legacy_expiry_format_cannot_be_reactivated(client, issued_card, db_session):
+    card = db_session.get(CardDB, issued_card["card_id"])
+    assert card is not None
+    card.expiry_date = "01/2020"
+    db_session.flush()
+
+    response = client.patch(
+        f"/api/v1/cards/{issued_card['card_id']}/status",
+        json={"status": "ACTIVE"},
+    )
+    assert response.status_code == 409
