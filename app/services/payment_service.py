@@ -1,4 +1,5 @@
 
+from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from app.domain.exceptions import (
@@ -141,6 +142,9 @@ class PaymentService:
 
         if card.status != CardStatus.ACTIVE:
             raise InvalidTransactionStateError("Card is not active")
+
+        if date.fromisoformat(card.expiry_date) < date.today():
+            raise InvalidTransactionStateError("Card has expired")
 
         balance = self._normalize_amount(
             card.balance,
