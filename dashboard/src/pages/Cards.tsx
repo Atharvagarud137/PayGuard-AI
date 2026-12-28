@@ -92,11 +92,12 @@ function getStatusClass(
 }
 
 function maskCardNumber(cardNumber: string): string {
-    if (!cardNumber) {
+    const digits = cardNumber.replace(/\\D/g, "")
+    if (digits.length < 4) {
         return "****-****-****-****"
     }
 
-    return cardNumber
+    return `****-****-****-${digits.slice(-4)}`
 }
 
 export default function Cards() {
@@ -485,7 +486,7 @@ export default function Cards() {
                     <div className="card-detail-grid">
                         <div><span>Card ID</span><strong>{selectedCard.card_id}</strong></div>
                         <div><span>Cardholder</span><strong>{selectedCard.cardholder_name}</strong></div>
-                        <div><span>Masked number</span><strong>{selectedCard.card_number}</strong></div>
+                        <div><span>Masked number</span><strong>{maskCardNumber(selectedCard.card_number)}</strong></div>
                         <div><span>Network</span><strong>{getNetworkLabel(selectedCard.network)}</strong></div>
                         <div><span>Available balance</span><strong>{formatCurrency(Number(selectedCard.balance))}</strong></div>
                         <div><span>Expiry date</span><strong>{selectedCard.expiry_date}</strong></div>
