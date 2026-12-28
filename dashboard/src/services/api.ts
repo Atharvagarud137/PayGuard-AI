@@ -297,3 +297,19 @@ export async function updateMerchant(
         body: JSON.stringify(data),
     })
 }
+
+/* ============================================================================
+   Payment Schemes
+   ============================================================================ */
+
+export async function getPaymentSchemes(filters?: { card_type?: "DEBIT" | "CREDIT"; network?: string }): Promise<PaymentScheme[]> {
+    const params = new URLSearchParams()
+    if (filters?.card_type) params.set("card_type", filters.card_type)
+    if (filters?.network) params.set("network", filters.network)
+    const query = params.toString()
+    return request<PaymentScheme[]>(`/schemes${query ? `?${query}` : ""}`)
+}
+
+export async function getPaymentScheme(schemeId: string): Promise<PaymentScheme> {
+    return request<PaymentScheme>(`/schemes/${encodeURIComponent(schemeId)}`)
+}
