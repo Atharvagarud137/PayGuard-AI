@@ -86,3 +86,23 @@ export interface GatewayHealth {
 export interface HealthStatus {
     gateway: GatewayHealth
 }
+export type SchemeCardType = "DEBIT" | "CREDIT"
+export type SchemeMarketScope = "GLOBAL" | "REGIONAL" | "DOMESTIC"
+
+export interface PaymentScheme {
+    scheme_id: string
+    scheme_name: string
+    network_code: string
+    card_type: SchemeCardType
+    market_scope: SchemeMarketScope
+    primary_region: string
+    funding_model: "BANK_ACCOUNT" | "CREDIT_LINE"
+    supports_domestic: boolean
+    supports_international: boolean
+    status: "ACTIVE" | "INACTIVE"
+    configuration: {
+        transaction_types?: string[]
+        notes?: string
+        [key: string]: unknown
+    }
+}
