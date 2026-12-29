@@ -25,6 +25,7 @@ def test_service_key_protects_business_and_dashboard_apis(
 
     missing_read = client.get("/api/v1/dashboard/summary")
     missing_scheme_read = client.get("/api/v1/schemes")
+    missing_scheme_detail = client.get("/api/v1/schemes/visa_credit")
     invalid_write = client.post(
         "/api/v1/cards",
         json={
@@ -43,6 +44,10 @@ def test_service_key_protects_business_and_dashboard_apis(
         "/api/v1/schemes",
         headers={"X-API-Key": service_key},
     )
+    valid_scheme_detail = client.get(
+        "/api/v1/schemes/visa_credit",
+        headers={"X-API-Key": service_key},
+    )
     valid_write = client.post(
         "/api/v1/cards",
         json={
@@ -56,9 +61,11 @@ def test_service_key_protects_business_and_dashboard_apis(
 
     assert missing_read.status_code == 401
     assert missing_scheme_read.status_code == 401
+    assert missing_scheme_detail.status_code == 401
     assert invalid_write.status_code == 401
     assert valid_read.status_code == 200
     assert valid_scheme_read.status_code == 200
+    assert valid_scheme_detail.status_code == 200
     assert valid_write.status_code == 201
 
 
