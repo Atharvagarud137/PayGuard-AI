@@ -90,7 +90,7 @@ export default function PaymentSchemes() {
                             <article className="scheme-card" key={scheme.scheme_id}>
                                 <div className="scheme-card-top">
                                     <span className="scheme-network">{scheme.network_code}</span>
-                                    <span className={`scheme-type ${scheme.card_type.toLowerCase()}`}>{scheme.card_type}</span>
+                                    <div className="scheme-card-badges"><span className={`scheme-type ${scheme.card_type.toLowerCase()}`}>{scheme.card_type}</span><span className={`scheme-status ${scheme.status.toLowerCase()}`}>{scheme.status}</span></div>
                                 </div>
                                 <h3>{scheme.scheme_name}</h3>
                                 <p>{scheme.market_scope === "GLOBAL" ? "Global profile" : `Primary market: ${scheme.primary_region}`}</p>
@@ -118,6 +118,7 @@ export default function PaymentSchemes() {
                         <div><span>Market scope</span><strong>{selected.market_scope}</strong></div>
                         <div><span>Primary region</span><strong>{selected.primary_region}</strong></div>
                         <div><span>Funding model</span><strong>{selected.funding_model}</strong></div>
+                        <div><span>Status</span><strong><span className={`scheme-status ${selected.status.toLowerCase()}`}>{selected.status}</span></strong></div>
                         <div><span>Domestic support</span><strong>{selected.supports_domestic ? "Configured" : "Not configured"}</strong></div>
                         <div><span>International support</span><strong>{selected.supports_international ? "Configured" : "Not configured"}</strong></div>
                     </div>
