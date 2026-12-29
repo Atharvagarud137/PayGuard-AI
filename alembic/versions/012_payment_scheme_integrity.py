@@ -39,11 +39,7 @@ def upgrade() -> None:
     op.create_check_constraint(
         "ck_payment_schemes_configuration_shape",
         "payment_schemes",
-        "jsonb_typeof(configuration) = 'object' "
-        "AND jsonb_typeof(configuration->'transaction_types') = 'array' "
-        "AND jsonb_array_length(configuration->'transaction_types') BETWEEN 1 AND 8 "
-        "AND jsonb_typeof(configuration->'notes') = 'string' "
-        "AND length(trim(configuration->>'notes')) BETWEEN 1 AND 500",
+        "COALESCE((jsonb_typeof(configuration) = 'object' AND configuration ? 'transaction_types' AND configuration ? 'notes' AND configuration - 'transaction_types' - 'notes' = '{}'::jsonb AND jsonb_typeof(configuration->'transaction_types') = 'array' AND jsonb_array_length(configuration->'transaction_types') BETWEEN 1 AND 8 AND jsonb_typeof(configuration->'notes') = 'string' AND length(trim(configuration->>'notes')) BETWEEN 1 AND 500), FALSE)",
     )
     op.create_index(
         "ix_payment_schemes_status_network_type",
