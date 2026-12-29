@@ -2,7 +2,7 @@
 
 ## Scope
 
-Migration `013_transaction_lifecycle_integrity` adds database-level checks to prevent unsupported transaction statuses and lifecycle/amount combinations. The constraints complement service-layer validation; they do not replace it.
+Migration `013_txn_lifecycle` adds database-level checks to prevent unsupported transaction statuses and lifecycle/amount combinations. The constraints complement service-layer validation; they do not replace it.
 
 ## Supported state invariants
 
@@ -24,7 +24,7 @@ alembic upgrade head
 alembic current
 ```
 
-Expected revision: `013_transaction_lifecycle_integrity (head)`. Remove the temporary migration-owner environment variable after use. Never expose database credentials in source control or chat.
+Expected revision: `013_txn_lifecycle (head)`. Remove the temporary migration-owner environment variable after use. Never expose database credentials in source control or chat.
 
 ## Verification
 
