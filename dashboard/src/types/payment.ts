@@ -44,7 +44,7 @@ export interface TransactionEvent {
     status: TransactionStatus
     timestamp: string
     detail?: string | null
-    amount?: number | null
+    amount?: number | string | null
 }
 
 export interface Transaction {
