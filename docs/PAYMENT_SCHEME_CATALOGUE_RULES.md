@@ -17,7 +17,7 @@ The application exposes read-only scheme endpoints. Scheme records are seeded an
 | primary_region | `GLOBAL` for global profiles; a region code for regional/domestic profiles |
 | status | `ACTIVE`, `INACTIVE` |
 
-The database enforces card type, market scope, funding model, status, funding/card-type consistency, and uniqueness of network/card-type/primary-region combinations. API response validation additionally restricts network codes and checks region/scope consistency.
+The database enforces supported network codes, card type, market scope, funding model, status, funding/card-type consistency, nonblank identifiers, region/scope consistency, domestic/international support consistency, configuration JSON shape, and uniqueness of network/card-type/primary-region combinations. API response validation additionally checks transaction-type values and duplicates, and rejects unknown configuration fields.
 
 ## Configuration JSON
 
@@ -38,10 +38,16 @@ Unknown configuration keys are rejected by the API response schema. These values
 
 Invalid filter values return 422. Scheme endpoints require the service API key outside the test environment.
 
+## Database integrity migration
+
+Alembic revision `012_payment_scheme_integrity` adds database constraints for supported networks, nonblank text, market/region consistency, domestic support rules, and the JSONB configuration shape. It also adds a composite index for status/network/card-type filtering. The migration does not change or reseed the six existing profiles. Transaction-type enum membership and duplicate detection remain API-schema responsibilities because they are validated on read and are not expressed as simple PostgreSQL CHECK constraints.
+
+Apply this migration once through the trusted migration-owner workflow described in `docs/VERCEL_BACKEND_DEPLOYMENT.md`. Do not run migrations on Vercel cold starts and do not grant schema-write privileges to the runtime role.
+
 ## Database permissions
 
 The runtime role `payguard_app` is granted SELECT on `payment_schemes` and is not granted INSERT, UPDATE, or DELETE. Schema and catalogue changes must be delivered through reviewed migrations using a separate migration-owner connection.
 
 ## Validation and release evidence
 
-Automated tests cover seeded profiles, card-type/network/status filtering, detail retrieval, missing IDs, invalid query values, configuration validation, funding-model consistency, and service-key protection. CI also runs the broader Python, dashboard, and dependency-security checks.
+Automated tests cover seeded profiles, card-type/network/status filtering, detail retrieval, missing IDs, invalid query values, configuration validation, funding-model and market consistency, database rejection of invalid records and duplicate profiles, and service-key protection for list and detail endpoints. CI also runs the broader Python, dashboard, and dependency-security checks.
