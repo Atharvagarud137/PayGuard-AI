@@ -306,28 +306,24 @@ function getStageEvent(
     transaction: Transaction,
     stage: LifecycleStage,
 ): TransactionEvent | undefined {
-    return transaction.history.find(
-        (
-            event,
-        ) => {
-            if (
-                stage ===
-                "REFUNDED"
-            ) {
+    const matchingEvents = transaction.history.filter(
+        (event) => {
+            if (stage === "REFUNDED") {
                 return (
-                    event.status ===
-                    "REFUNDED" ||
-                    event.status ===
-                    "PARTIALLY_REFUNDED"
+                    event.status === "REFUNDED" ||
+                    event.status === "PARTIALLY_REFUNDED"
                 )
             }
 
-            return (
-                event.status ===
-                stage
-            )
+            return event.status === stage
         },
     )
+
+    // Refund stages can contain multiple partial operations. Show the
+    // latest refund event rather than the first partial refund.
+    return stage === "REFUNDED"
+        ? matchingEvents[matchingEvents.length - 1]
+        : matchingEvents[0]
 }
 
 /* ==========================================================================
@@ -2059,7 +2055,7 @@ export default function Transactions() {
                                                 {selectedTransaction.history.filter(event => ["CAPTURED", "PARTIALLY_REFUNDED", "REFUNDED"].includes(event.status) && event.amount != null).map((event, index) => (
                                                     <div className="refund-history-row" key={event.timestamp + "-" + index}>
                                                         <div><strong>{event.status === "CAPTURED" ? "Capture " + selectedTransaction.history.slice(0, selectedTransaction.history.indexOf(event) + 1).filter(item => item.status === "CAPTURED" && item.amount != null).length : "Refund " + selectedTransaction.history.slice(0, selectedTransaction.history.indexOf(event) + 1).filter(item => ["PARTIALLY_REFUNDED", "REFUNDED"].includes(item.status) && item.amount != null).length}</strong><span>{formatDate(event.timestamp)}</span></div>
-                                                        <strong>{formatCurrency(event.amount ?? 0)}</strong>
+                                                        <strong>{formatCurrency(Number(event.amount ?? 0))}</strong>
                                                         <span className={"history-status " + (event.status === "CAPTURED" ? "capture" : "refund")}>{event.status.replace("_", " ")}</span>
                                                     </div>
                                                 ))}
