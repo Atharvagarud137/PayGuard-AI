@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { getPaymentScheme, getPaymentSchemes } from "../services/api"
 import type { PaymentScheme, SchemeCardType } from "../types/payment"
 
@@ -9,6 +9,7 @@ export default function PaymentSchemes() {
     const [network, setNetwork] = useState("ALL")
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
+    const detailPanelRef = useRef<HTMLElement | null>(null)
 
     useEffect(() => {
         let mounted = true
@@ -25,6 +26,12 @@ export default function PaymentSchemes() {
         (cardType === "ALL" || item.card_type === cardType) &&
         (network === "ALL" || item.network_code === network)
     )
+
+    useEffect(() => {
+        if (selected) {
+            detailPanelRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+        }
+    }, [selected])
 
     const openDetails = async (schemeId: string) => {
         try {
@@ -99,7 +106,7 @@ export default function PaymentSchemes() {
             </section>
 
             {selected && (
-                <section className="panel scheme-detail-panel">
+                <section ref={detailPanelRef} className="panel scheme-detail-panel" tabIndex={-1}>
                     <div className="panel-header">
                         <div><h2>{selected.scheme_name}</h2><p>Read-only synthetic scheme configuration.</p></div>
                         <button type="button" className="text-button" onClick={() => setSelected(null)}>Close</button>
