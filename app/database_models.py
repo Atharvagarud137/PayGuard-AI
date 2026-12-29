@@ -242,6 +242,23 @@ class TransactionDB(Base):
             "version >= 1",
             name="ck_transactions_version_positive",
         ),
+        CheckConstraint(
+            "status IN ('AUTHORIZED', 'DECLINED', 'CAPTURED', 'SETTLED', "
+            "'PARTIALLY_REFUNDED', 'REFUNDED')",
+            name="ck_transactions_valid_status",
+        ),
+        CheckConstraint(
+            "(status IN ('AUTHORIZED', 'DECLINED') "
+            "AND captured_amount = 0 AND settled_amount = 0 AND refunded_amount = 0) "
+            "OR (status = 'CAPTURED' AND captured_amount > 0 "
+            "AND settled_amount = 0 AND refunded_amount = 0) "
+            "OR (status = 'SETTLED' AND settled_amount > 0 AND refunded_amount = 0) "
+            "OR (status = 'PARTIALLY_REFUNDED' AND settled_amount > 0 "
+            "AND refunded_amount > 0 AND refunded_amount < settled_amount) "
+            "OR (status = 'REFUNDED' AND settled_amount > 0 "
+            "AND refunded_amount = settled_amount)",
+            name="ck_transactions_lifecycle_amount_consistency",
+        ),
     )
 
 
