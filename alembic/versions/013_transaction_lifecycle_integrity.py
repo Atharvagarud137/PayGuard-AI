@@ -1,13 +1,13 @@
 """Enforce transaction lifecycle and monetary state consistency.
 
-Revision ID: 013_transaction_lifecycle_integrity
+Revision ID: 013_txn_lifecycle
 Revises: 012_payment_scheme_integrity
 """
 from typing import Sequence, Union
 
 from alembic import op
 
-revision: str = "013_transaction_lifecycle_integrity"
+revision: str = "013_txn_lifecycle"
 down_revision: Union[str, Sequence[str], None] = "012_payment_scheme_integrity"
 branch_labels = None
 depends_on = None
