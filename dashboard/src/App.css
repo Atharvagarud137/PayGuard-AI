@@ -2671,3 +2671,19 @@ select {
 .scheme-tags { display:flex; flex-wrap:wrap; gap:6px; }
 .scheme-tags span { padding:5px 8px; border-radius:5px; color:#b6bdc8; background:#1a1e28; font-size:9px; }
 @media(max-width:700px) { .scheme-intro { align-items:stretch; flex-direction:column; } .scheme-summary { flex-wrap:wrap; } .scheme-toolbar { align-items:stretch; flex-direction:column; } .scheme-toolbar > span { margin-left:0; } .scheme-toolbar select { width:100%; } }
+
+
+/* Payment scheme status indicators */
+.scheme-card-badges { display:flex; align-items:center; gap:6px; }
+.scheme-status {
+  display:inline-flex;
+  align-items:center;
+  width:max-content;
+  padding:4px 7px;
+  border-radius:99px;
+  font-size:9px;
+  font-weight:750;
+  letter-spacing:.025em;
+}
+.scheme-status.active { color:#8bd6ad; background:#173426; }
+.scheme-status.inactive { color:#d9b36d; background:#332817; }
