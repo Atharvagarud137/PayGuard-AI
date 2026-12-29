@@ -1,4 +1,5 @@
 import pytest
+from sqlalchemy.exc import IntegrityError
 from pydantic import ValidationError
 
 from app.database_models import PaymentSchemeDB
@@ -145,5 +146,82 @@ def test_scheme_response_rejects_invalid_transaction_types(transaction_types):
 def test_scheme_response_rejects_unknown_configuration_fields():
     payload = valid_scheme_payload()
     payload["configuration"]["unexpected"] = True
+    with pytest.raises(ValidationError):
+        PaymentSchemeResponse.model_validate(payload)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("network_code", "AMEX"),
+        ("scheme_name", "   "),
+        ("primary_region", "   "),
+        ("market_scope", "GLOBAL"),
+        ("supports_international", True),
+        ("configuration", {"transaction_types": ["PURCHASE"]}),
+        ("configuration", {
+            "transaction_types": ["PURCHASE"],
+            "notes": "Valid notes.",
+            "unexpected": "not allowed",
+        }),
+    ],
+)
+def test_database_rejects_invalid_payment_scheme_records(
+    db_session, field, value
+):
+    payload = valid_scheme_payload()
+    payload.update({
+        "scheme_id": "test_integrity_profile",
+        "scheme_name": "Test Integrity Profile",
+        "market_scope": "REGIONAL",
+        "primary_region": "SG",
+    })
+    payload[field] = value
+    db_session.add(PaymentSchemeDB(**payload))
+
+    with pytest.raises(IntegrityError):
+        db_session.flush()
+
+
+def test_database_rejects_duplicate_network_type_region_profile(db_session):
+    db_session.add(
+        PaymentSchemeDB(
+            scheme_id="duplicate_visa_debit_global",
+            scheme_name="Duplicate Visa Debit Global",
+            network_code="VISA",
+            card_type="DEBIT",
+            market_scope="GLOBAL",
+            primary_region="GLOBAL",
+            funding_model="BANK_ACCOUNT",
+            supports_domestic=True,
+            supports_international=True,
+            status="ACTIVE",
+            configuration={
+                "transaction_types": ["PURCHASE"],
+                "notes": "Duplicate profile must be rejected.",
+            },
+        )
+    )
+
+    with pytest.raises(IntegrityError):
+        db_session.flush()
+
+
+@pytest.mark.parametrize(
+    "market_scope,primary_region,supports_international",
+    [
+        ("GLOBAL", "IN", True),
+        ("REGIONAL", "GLOBAL", True),
+        ("DOMESTIC", "IN", True),
+    ],
+)
+def test_scheme_response_rejects_inconsistent_market_configuration(
+    market_scope, primary_region, supports_international
+):
+    payload = valid_scheme_payload()
+    payload["market_scope"] = market_scope
+    payload["primary_region"] = primary_region
+    payload["supports_international"] = supports_international
+
     with pytest.raises(ValidationError):
         PaymentSchemeResponse.model_validate(payload)
