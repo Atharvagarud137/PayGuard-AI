@@ -695,12 +695,17 @@ class PaymentSchemeDB(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now(), onupdate=func.now())
 
     __table_args__ = (
-        CheckConstraint("card_type IN ('DEBIT', 'CREDIT')", name="ck_payment_schemes_card_type"),
+        CheckConstraint("network_code IN ('VISA', 'MASTERCARD', 'RUPAY')", name="ck_payment_schemes_network_code"),
+        CheckConstraint("length(trim(scheme_id)) > 0 AND length(trim(scheme_name)) > 0 AND length(trim(primary_region)) > 0", name="ck_payment_schemes_nonblank_text"),
         CheckConstraint("market_scope IN ('GLOBAL', 'REGIONAL', 'DOMESTIC')", name="ck_payment_schemes_market_scope"),
+        CheckConstraint("(market_scope = 'GLOBAL' AND primary_region = 'GLOBAL') OR (market_scope IN ('REGIONAL', 'DOMESTIC') AND primary_region <> 'GLOBAL')", name="ck_payment_schemes_market_region_consistency"),
+        CheckConstraint("market_scope <> 'DOMESTIC' OR supports_international = FALSE", name="ck_payment_schemes_domestic_international_support"),
+        CheckConstraint("jsonb_typeof(configuration) = 'object' AND jsonb_typeof(configuration->'transaction_types') = 'array' AND jsonb_array_length(configuration->'transaction_types') BETWEEN 1 AND 8 AND jsonb_typeof(configuration->'notes') = 'string' AND length(trim(configuration->>'notes')) BETWEEN 1 AND 500", name="ck_payment_schemes_configuration_shape"),
         CheckConstraint("funding_model IN ('BANK_ACCOUNT', 'CREDIT_LINE')", name="ck_payment_schemes_funding_model"),
         CheckConstraint("status IN ('ACTIVE', 'INACTIVE')", name="ck_payment_schemes_status"),
         CheckConstraint("(card_type = 'DEBIT' AND funding_model = 'BANK_ACCOUNT') OR (card_type = 'CREDIT' AND funding_model = 'CREDIT_LINE')", name="ck_payment_schemes_funding_matches_type"),
         UniqueConstraint("network_code", "card_type", "primary_region", name="uq_payment_schemes_network_type_region"),
         Index("ix_payment_schemes_network_status", "network_code", "status"),
         Index("ix_payment_schemes_card_type_status", "card_type", "status"),
+        Index("ix_payment_schemes_status_network_type", "status", "network_code", "card_type"),
     )
