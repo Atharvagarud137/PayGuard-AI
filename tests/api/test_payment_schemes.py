@@ -157,7 +157,6 @@ def test_scheme_response_rejects_unknown_configuration_fields():
         ("scheme_name", "   "),
         ("primary_region", "   "),
         ("market_scope", "GLOBAL"),
-        ("supports_international", True),
         ("configuration", {"transaction_types": ["PURCHASE"]}),
         ("configuration", {
             "transaction_types": ["PURCHASE"],
@@ -225,3 +224,18 @@ def test_scheme_response_rejects_inconsistent_market_configuration(
 
     with pytest.raises(ValidationError):
         PaymentSchemeResponse.model_validate(payload)
+
+
+def test_database_rejects_domestic_scheme_with_international_support(db_session):
+    payload = valid_scheme_payload()
+    payload.update({
+        "scheme_id": "invalid_domestic_international_profile",
+        "scheme_name": "Invalid Domestic International Profile",
+        "market_scope": "DOMESTIC",
+        "primary_region": "IN",
+        "supports_international": True,
+    })
+    db_session.add(PaymentSchemeDB(**payload))
+
+    with pytest.raises(IntegrityError):
+        db_session.flush()
