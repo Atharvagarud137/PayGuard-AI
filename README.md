@@ -46,7 +46,7 @@ Model the core stages of a payment and inspect how state changes are recorded.
 - Settle captured transactions.
 - Issue full and partial refunds.
 - Inspect transaction status, amounts, and lifecycle history.
-- Manage synthetic cards and merchant records through the dashboard.
+- Manage synthetic cards and merchant records through the dashboard, inspect card lifecycle details, and review merchant activity derived from each card's transaction history. Cards are not permanently assigned to a single merchant.
 
 ### Reliability and failure testing
 
