@@ -384,3 +384,6 @@ Use this template when closing a work item:
 ---
 
 **Operating rule:** the roadmap advances on verified behavior, not elapsed days, number of commits, screenshots or optimistic status labels.
+
+- The Playwright lifecycle flow now verifies both deactivation and reactivation in the dashboard. Existing API security tests cover service-key protection for list, detail and status-update routes; existing UI/API tests cover masked identifiers and rejection of PAN/CVV/CVC fields.
+
