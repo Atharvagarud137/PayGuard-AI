@@ -68,3 +68,10 @@ Use only the local Docker Compose stack and synthetic data. Follow [the demo wal
 ## Reopening criteria
 
 A future deployment milestone must first implement a safe dashboard-to-API authentication design, provision and secure a separately reachable backend, configure HTTPS and restrictive CORS, verify deployment end-to-end, and add operational recovery/monitoring controls. Do not reinterpret a green CI run as production readiness.
+
+## Day 8 card lifecycle change (30 December 2026)
+
+A consistency gap was identified between card-list and card-detail reads: detail reads derived `EXPIRED` from the expiry date, but list reads could still show the persisted ACTIVE/INACTIVE status. Both GET paths now apply the same read-time expiry projection without writing the derived status to PostgreSQL. API tests were added for list projection and non-mutating detail projection. Existing controls remain: manual EXPIRED status is rejected, expired cards cannot be reactivated, and authorization checks expiry independently.
+
+The Day 8 code and test commits are awaiting exact-HEAD CI and deployment verification. This change does not alter the release decision: GO only for a controlled synthetic-data portfolio demonstration; NO-GO for public or production payment use.
+
