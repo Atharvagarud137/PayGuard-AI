@@ -135,7 +135,7 @@ class CardCreateRequest(StrictRequestModel):
     def validate_expiry_date(cls, value: str) -> str:
         if not isinstance(value, str):
             raise ValueError("Expiry date must use YYYY-MM-DD format")
-        if re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", value) is None:
+        if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value) is None:
             raise ValueError("Expiry date must use YYYY-MM-DD format")
         try:
             expiry = date.fromisoformat(value)
