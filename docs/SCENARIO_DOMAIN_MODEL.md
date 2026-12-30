@@ -1,5 +1,14 @@
 # PayGuard-AI scenario domain model
 
+## Current scenario implementation status (30 December 2026)
+
+This note supersedes older pending-status statements below where they conflict with later implementation evidence. Scenario definitions and runs are persisted; the runner uses caller-injected handlers; assertion evaluation, persisted evidence, ordered timelines, reports and replay metadata are implemented within the documented boundaries. The scenario runner does not execute arbitrary user code and does not expose an unrestricted scenario execution endpoint.
+
+Authorization failure simulation includes `PRE_MUTATION`, `PRE_COMMIT` and `POST_COMMIT_RESPONSE_LOSS` stages in the controlled development/test contract. The post-commit 504 is a synthetic ambiguity surrogate, not a literal socket disconnect or crash. See [ADR-002](ADR-002-stage-aware-failure-injection.md) for the accepted stage contract.
+
+Current-head scenario and reliability evidence was rechecked in CI run [#292](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/51962263791). The later card-detail implementation passed CI run [#382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928); the subsequent documentation commit passed run [#383](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686301083). Historical pending notes below describe their original checkpoints only.
+
+
 **Status date: 15 December 2026.** Day 3's typed schema layer, Day 5's versioned definition/run storage, Day 6's deterministic runner and Day 7's assertion registry/finalization are implemented. GitHub Actions run [#93](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/45749516234) passed all three jobs. Exact test counts were not available in the inspected CI API response. The Day 3 isolated schema run is historical evidence, not full-repository verification.
 
 ## Boundary
@@ -70,7 +79,7 @@ Day 11 accepted the stage-aware contract in [ADR-002](ADR-002-stage-aware-failur
 
 Day 13 adds an API-backed declarative scenario test with three ordered actions: `RESPONSE_LOSS_AFTER_COMMIT`, `RETRY` using the same key and request without the fault header, and `VERIFY` against persisted state. Assertions verify response replay, a single transaction, authorized status and the expected post-authorization balance. The test also submits the completed result through the scenario evidence API and checks its stored timeline. The API handlers are injected only by the test; the runner still has no default payment handlers and does not expose an executable scenario endpoint. CI verification is pending.
 
-The synthetic 504 is an ambiguity surrogate, not a literal TCP disconnect, process crash or infrastructure outage. `PRE_MUTATION` and `PRE_COMMIT` remain unimplemented. No universal exactly-once claim is made.
+The synthetic 504 is an ambiguity surrogate, not a literal TCP disconnect, process crash or infrastructure outage. `PRE_MUTATION`, `PRE_COMMIT` and `POST_COMMIT_RESPONSE_LOSS` are implemented within the documented authorization failure-simulation contract. No universal exactly-once claim is made.
 
 
 ## Current verification note (14 December 2026)

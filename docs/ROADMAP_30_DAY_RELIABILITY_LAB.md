@@ -1,5 +1,8 @@
 # PayGuard-AI: 30-Day Product Pivot Roadmap
 
+> **Historical roadmap notice (30 December 2026):** This file records the completed 30-day reliability-lab track and its historical checkpoints. It is not the active day-by-day plan for current work. Later implementation and verification updates are recorded in [Days 1–8 coverage audit](ROADMAP_DAYS_01_08_COVERAGE_AUDIT.md), the current architecture/coverage documents and subsequent commits. Preserve historical CI references as evidence for their original commits; do not treat them as current-head verification.
+
+
 **Plan begins:** 20 November 2026 (Day 1)  
 **Planning window (revised recovery target):** 20 November–23 December 2026  
 **Delivery model:** One meaningful, verified direct commit to `main` per working day. Recovery schedule revised on 12 December 2026 after the webhook milestone slip; Day 23 was subsequently brought forward to 14 December at the user's request. Quality gates and acceptance criteria are unchanged.  

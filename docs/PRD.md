@@ -1,5 +1,16 @@
 # PayGuard-AI product requirements
 
+## Current product status (30 December 2026)
+
+This status note supersedes earlier milestone snapshots in this PRD.
+
+PayGuard-AI currently provides PostgreSQL-backed synthetic payment lifecycle workflows, merchant and card management, a read-only payment scheme catalogue, deterministic scenario execution through caller-injected handlers, persisted scenario evidence/reports, webhook delivery simulation, and a React dashboard. Card detail views derive merchant activity from transaction history; cards are not permanently assigned to merchants.
+
+The current Alembic migration head is revision **013**. The dashboard uses a same-origin API proxy path, with Vite forwarding locally and a server-side Vercel proxy attaching the API key in hosted deployments. AI-assisted RCA and AI test generation remain deferred; the application does not make AI-driven payment mutations.
+
+CI run [#382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928) verified the Day 6 card-detail implementation with 391 tests across Python unit/API, PostgreSQL integration and Playwright E2E suites. Documentation commit CI [#383](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686301083) passed all three jobs. The product remains a synthetic portfolio/reliability lab, not a payment processor or PCI-assessed system.
+
+
 **Status date: 15 December 2026.**
 
 ## Product overview

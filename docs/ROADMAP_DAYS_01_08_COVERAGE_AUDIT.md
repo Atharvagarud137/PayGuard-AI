@@ -1,5 +1,14 @@
 # Days 1–8 Audit and API-to-UI Coverage
 
+## Current-head verification update (30 December 2026)
+
+The Day 6 card detail and transaction-derived merchant activity implementation is complete. The dashboard fetches card details, transactions and merchant records, then displays all merchants represented in the selected card's transaction history. This preserves the domain rule that cards are not permanently owned by one merchant.
+
+The regression test `test_card_details_show_all_transaction_merchant_associations` verifies a single card can show activity from multiple merchants through separate transactions. CI run [#382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928) passed 356 Python unit/API tests, 20 PostgreSQL integration tests and 15 Playwright E2E tests, including this test. The subsequent documentation commit passed all three CI jobs in [run #383](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686301083). Both Vercel deployment status checks succeeded on the latest main commit.
+
+The remaining merchant detail fetch and merchant existence/status authorization policy are separate open items; they do not invalidate the Day 6 card-activity implementation. Hosted deployment status is not equivalent to a complete hosted mutation-flow acceptance test.
+
+
 **Last reviewed:** 28 December 2026  
 **Repository:** `Atharvagarud137/PayGuard-AI`, branch `main`
 
@@ -53,7 +62,7 @@ Hosted checks observed on 28 December 2026:
 - Direct backend card-list access without the service key returns HTTP 401, as intended.
 - A hosted status mutation was not performed during this read-only verification.
 
-The final CI run for the current Day 9 commit is pending at the time of this document update; Day 9 must not be marked complete until that exact run passes. CI does not prove hosted mutation workflows.
+The Day 9 implementation was subsequently verified in later CI runs. The latest detailed implementation baseline is run #382 (391 tests passed across Python unit/API, PostgreSQL integration and Playwright E2E suites); the later documentation commit passed all jobs in run #383. CI does not prove hosted mutation workflows.
 
 ## Outstanding items
 
@@ -81,6 +90,6 @@ Implemented on 28 December 2026:
 - Scheme records are synthetic capability profiles, not actual network integrations, certifications or scheme-rule implementations.
 - RuPay credit-on-UPI is explicitly not included as a card-network transaction type; UPI is a separate payment method.
 
-**Remaining Day 10 verification:** CI must pass on the final commit; production Alembic migration 011 must be applied through the documented migration-owner workflow; both Vercel projects must deploy the same verified commit; hosted list, filter and detail workflows must pass.
+**Verification boundary:** CI validates migration and catalogue behavior in isolated PostgreSQL. The current repository migration head has advanced through revision 013. Both Vercel projects report successful deployment for main commit 3ff4b2e; that status does not independently prove all hosted catalogue workflows or production operations.
 
 **Architecture boundary:** Do not link a scheme record directly to a specific merchant. Scheme eligibility and routing are separate concerns and should be introduced only when later transaction-routing requirements define them.

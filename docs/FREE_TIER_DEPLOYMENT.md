@@ -1,5 +1,8 @@
 # Free-tier hosted demo deployment
 
+> **Status note (30 December 2026):** This document describes an alternative Cloud Run/container deployment path. It is not the current hosted topology. The portfolio deployment uses separate Vercel projects for the dashboard and FastAPI backend, with Neon PostgreSQL and a same-origin dashboard proxy. See [Vercel backend deployment](VERCEL_BACKEND_DEPLOYMENT.md). Do not infer that Cloud Run is deployed or active from this guide.
+
+
 This guide deploys the dashboard to Vercel, the FastAPI API to Google Cloud Run, and PostgreSQL to Neon. It is intended only for a portfolio demonstration with synthetic data. Cloud Run can scale to zero, so the first request after inactivity may still experience a cold start. Free-tier usage is limited and does not guarantee a zero bill.
 
 ## 1. Create the Neon database

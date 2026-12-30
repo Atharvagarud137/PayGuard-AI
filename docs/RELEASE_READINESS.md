@@ -1,5 +1,16 @@
 # Day 30 release readiness and final decision
 
+## Current deployment and release status (30 December 2026)
+
+This addendum supersedes the earlier statement that no hosted Vercel deployment exists. The portfolio application currently has separate Vercel dashboard and FastAPI backend projects, with Neon PostgreSQL and a server-side dashboard proxy. Both Vercel status checks succeeded for main commit `3ff4b2edd6cc21343d32668e7deaa7a986c111e9`.
+
+CI run [#382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928) passed the card-detail implementation: 356 Python unit/API tests, 20 PostgreSQL integration tests and 15 Playwright E2E tests. Documentation commit run [#383](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686301083) passed all three required jobs.
+
+**Updated decision:** GO for a hosted synthetic-data portfolio demonstration, subject to availability and controlled demo data. NO-GO for public production payment use. The Vercel deployment status checks do not independently verify every hosted write workflow, database backup/restore, operational recovery or production security control.
+
+The existing blockers remain: no per-user identity/RBAC or tenant isolation, no PCI DSS assessment, no production payment processing, no verified disaster-recovery procedure, and incomplete operational monitoring/recovery controls. Webhook delivery is at-least-once and requires idempotent consumers.
+
+
 **Review date:** 21 December 2026  
 **Reviewed branch:** `main`  
 **Reviewed commit:** `ca1b9b67ff1b6f546962be80d43d7eeb23909540`  
@@ -7,7 +18,7 @@
 
 ## Decision
 
-**NO-GO for public or production deployment. GO for a local, synthetic-data portfolio demonstration.**
+**NO-GO for public or production payment use. GO for a controlled synthetic-data portfolio demonstration, including the hosted Vercel deployment.**
 
 The 30-day implementation track is complete as a local reliability lab. The current CI pipeline is green, the local Docker Compose workflow is documented, and the sample merchant scenario can produce persisted run evidence. This is not a production payment platform or a hosted public service.
 
