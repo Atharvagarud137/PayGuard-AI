@@ -88,3 +88,19 @@ def test_card_details_show_all_transaction_merchant_associations(
     expect(activity.get_by_text("1 transaction", exact=True)).to_have_count(2)
     expect(activity.get_by_text("not permanently assigned to one merchant")).to_be_visible()
 
+
+
+def test_card_issue_form_rejects_whitespace_cardholder_name(dashboard_page: Page):
+    cards_page = CardsPage(dashboard_page)
+    cards_page.open()
+    cards_page.open_issue_card_form()
+    cards_page.fill_card_form(
+        cardholder_name="   ",
+        network="VISA",
+        initial_balance="100",
+        expiry_date="2030-12-31",
+    )
+    cards_page.submit_card()
+
+    expect(dashboard_page.get_by_text("Cardholder name is required.", exact=True)).to_be_visible()
+    expect(cards_page.cards_list_panel.get_by_text("   ", exact=True)).to_have_count(0)
