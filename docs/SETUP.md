@@ -1,5 +1,12 @@
 # PayGuard-AI setup guide
 
+## Current setup and verification note (30 December 2026)
+
+The dashboard API client uses the same-origin `/api/backend/api/v1` path. Local Vite configuration proxies that path to FastAPI; hosted Vercel uses a server-side proxy that attaches the service API key. Do not configure a browser-visible `VITE_API_KEY` or expose the service key to frontend code.
+
+The current Alembic migration head is revision **013** (`013_transaction_lifecycle_integrity`). CI applies migrations against isolated PostgreSQL 16 services before running database-backed suites. The latest detailed implementation verification is [run #382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928): 356 Python unit/API tests, 20 PostgreSQL integration tests and 15 Playwright E2E tests passed. Documentation commit [run #383](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686301083) passed all three CI jobs.
+
+
 **Status date: 21 December 2026.** This guide reflects the PostgreSQL-backed implementation and the current CI workflow.
 
 ## Requirements

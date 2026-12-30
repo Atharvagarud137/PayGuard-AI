@@ -1,5 +1,12 @@
 # Vercel FastAPI backend deployment
 
+## Current deployment status (30 December 2026)
+
+The Vercel dashboard and FastAPI backend projects are deployed for the portfolio demonstration, with Neon PostgreSQL behind the API and the dashboard's same-origin proxy attaching the service key server-side. Both Vercel deployment status checks succeeded for main commit `3ff4b2edd6cc21343d32668e7deaa7a986c111e9`.
+
+The deployment check confirms Vercel completed deployment for the commit; it does not by itself prove all hosted transaction mutations, refund flows, backup/restore, failover or operational recovery. Use the verification checklist below for those workflows and record the result separately. Keep synthetic data only.
+
+
 This guide deploys the existing FastAPI application as a Vercel Python Function. The React dashboard remains a separate Vercel project rooted at `dashboard/`; PostgreSQL remains on Neon.
 
 This is a portfolio-demo deployment using synthetic data only. It is not a production payment service.

@@ -1,5 +1,8 @@
 # Audit: public GitHub repo vs. this local checkout
 
+> **Historical document:** This audit describes earlier repository snapshots and must not be used as a current inventory or implementation-status source. The current repository baseline is main commit `3ff4b2edd6cc21343d32668e7deaa7a986c111e9`, with migration head 013, PostgreSQL-backed API persistence, Vercel dashboard/backend deployments and latest CI run #383 passing. See the current [architecture](../ARCHITECTURE.md), [technology stack](../TECH_STACK.md), [test strategy](../TEST_STRATEGY.md) and [Days 1–8 coverage audit](../ROADMAP_DAYS_01_08_COVERAGE_AUDIT.md) for maintained status.
+
+
 > **Historical snapshot:** the findings below describe the repository at commit `1beef880b21ecfcb4e80fd9e7f81b101e03d2270`. They are not the current implementation status. See the [15 November 2026 status update](#current-status-update-15-november-2026) at the end for resolved and still-open findings.
 
 **Question answered:** is the public repo behind the local code, and did the chat's final review

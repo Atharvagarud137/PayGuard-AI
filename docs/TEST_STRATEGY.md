@@ -1,5 +1,19 @@
 # PayGuard-AI test strategy
 
+## Current verification baseline (30 December 2026)
+
+The latest detailed implementation run is [GitHub Actions #382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928), on the Day 6 card-detail implementation commit. It passed:
+- Python unit/API suite: 356 tests.
+- PostgreSQL integration suite: 20 tests.
+- Playwright Chromium E2E suite: 15 tests.
+- Dashboard lint and production build.
+- Python and JavaScript dependency security audits.
+
+The subsequent documentation commit `3ff4b2edd6cc21343d32668e7deaa7a986c111e9` passed all three required jobs in [run #383](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686301083). Its job metadata confirms success but does not provide a new detailed test-count report. Treat run #382 as the detailed test-count baseline and run #383 as the latest full CI job-success evidence.
+
+The Day 6 card E2E regression verifies that one synthetic card can show activity from multiple merchants through separate transactions. Tests use isolated synthetic PostgreSQL data; they do not validate a real payment network or all possible concurrency schedules.
+
+
 **Status date: 15 December 2026.**
 
 ## Testing objective

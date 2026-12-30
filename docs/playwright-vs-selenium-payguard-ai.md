@@ -1,5 +1,8 @@
 # Playwright vs Selenium for PayGuard-AI
 
+> **Current status update (30 December 2026):** Playwright remains the implemented browser automation framework. The current verified E2E suite contains 15 Playwright Chromium tests, including card lifecycle and multi-merchant card-activity coverage. Selenium remains a comparison option, not a repository dependency or active test suite. Historical test counts and project snapshots in this comparison describe their original dates.
+
+
 > **Current project status (15 November 2026):** Playwright is the only implemented browser automation framework. The CI E2E job uses Chromium. Selenium is a comparison option only and is not a current project dependency or test suite.
 
 
