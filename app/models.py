@@ -1,5 +1,6 @@
 
 from datetime import date, datetime, timezone
+import re
 from decimal import Decimal
 from enum import Enum
 from typing import List, Optional
@@ -134,10 +135,12 @@ class CardCreateRequest(StrictRequestModel):
     def validate_expiry_date(cls, value: str) -> str:
         if not isinstance(value, str):
             raise ValueError("Expiry date must use YYYY-MM-DD format")
+        if re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", value) is None:
+            raise ValueError("Expiry date must use YYYY-MM-DD format")
         try:
             expiry = date.fromisoformat(value)
         except ValueError as exc:
-            raise ValueError("Expiry date must use YYYY-MM-DD format") from exc
+            raise ValueError("Expiry date must be a valid calendar date") from exc
         today = date.today()
         if expiry < today:
             raise ValueError("Expiry date cannot be in the past")
