@@ -174,3 +174,8 @@ See [30-day roadmap](ROADMAP_30_DAY_RELIABILITY_LAB.md) for daily tasks and gate
 ## Current milestone status (14 December 2026)
 
 Days 1–23 of the 30-day reliability roadmap are complete. Day 23 delivered a reusable test-only concurrency harness with bounded synchronization, integrated into authorization, capture, refund and duplicate-idempotency race tests. CI run [#146](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49212063005) passed 264 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings), and both dependency audits. Day 24 remains scheduled for 17 December and focuses on expanded idempotency races; Day 25 remains scheduled for 18 December and focuses on lifecycle races. AI remains deferred.
+
+## Card lifecycle status projection
+
+The Cards API and dashboard must present expired cards consistently. `EXPIRED` is derived from the expiry date and must be reported by both card-list and card-detail reads when the expiry date is before the current server-local date. Read operations must not silently mutate persisted card status. Manual assignment of `EXPIRED` is rejected, expired cards cannot be reactivated, and authorization must independently reject expired cards. The current date-level rule treats a card expiring today as valid for that date.
+
