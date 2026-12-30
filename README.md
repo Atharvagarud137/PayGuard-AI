@@ -2,7 +2,7 @@
 
 ## Documentation and verification update (30 December 2026)
 
-The latest main commit at this update is [\`3ff4b2e\`](https://github.com/Atharvagarud137/PayGuard-AI/commit/3ff4b2edd6cc21343d32668e7deaa7a986c111e9). GitHub Actions [run #383](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686301083) completed successfully with all three required jobs passing. The latest detailed implementation test counts are from [run #382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928): 356 Python unit/API tests, 20 PostgreSQL integration tests and 15 Playwright E2E tests (391 total). Dashboard lint/build and both dependency audits also passed. Both Vercel deployment status checks succeeded for `3ff4b2e`; this does not replace full hosted workflow acceptance testing.
+The latest detailed implementation test counts are from [GitHub Actions run #382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928): 356 Python unit/API tests, 20 PostgreSQL integration tests and 15 Playwright E2E tests (391 total). Dashboard lint/build and both dependency audits also passed. Both Vercel deployment status checks succeeded for commit [`3ff4b2e`](https://github.com/Atharvagarud137/PayGuard-AI/commit/3ff4b2edd6cc21343d32668e7deaa7a986c111e9). A successful deployment status is not a substitute for full hosted workflow acceptance testing.
 
 
 <p align="center">
