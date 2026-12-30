@@ -73,3 +73,5 @@ Card status lifecycle already supports ACTIVE ↔ INACTIVE through `PATCH /api/v
 
 CI for the Day 8 commits is pending; do not treat these changes as verified until the exact HEAD workflow and deployment checks complete.
 
+The Day 8 Playwright card lifecycle regression now exercises both directions in the dashboard: Deactivate Card changes the detail status to INACTIVE, then Activate Card restores ACTIVE. The test also confirms the corresponding action label changes. Existing service-key tests cover protection of card list, detail and status-update endpoints; existing card-detail E2E coverage confirms only a masked identifier is displayed and no PAN/CVV/CVC form fields are present.
+
