@@ -1,5 +1,19 @@
 # PayGuard-AI architecture
 
+## Current implementation status (30 December 2026)
+
+This section supersedes older status snapshots where they conflict with the current repository.
+
+- The API uses PostgreSQL repositories with Alembic migrations through revision **013, transaction lifecycle integrity**. CI runs migrations against isolated PostgreSQL 16 services.
+- The dashboard uses the same-origin `/api/backend/*` path in local Vite development and hosted Vercel. Local Vite proxies this path to FastAPI; the hosted Vercel proxy attaches the service key from server-side environment variables.
+- The dashboard includes Overview, Transactions, Cards, Merchants, Payment Schemes and scenario workflows. Card details show merchant activity derived from the card's transaction history. This is a transaction-level association, not permanent card ownership.
+- Authorization failure simulation supports `PRE_MUTATION`, `PRE_COMMIT` and `POST_COMMIT_RESPONSE_LOSS` within the controlled development/test contract. A synthetic HTTP 504 is not proof of a real network disconnect or process crash.
+- Implementation commit `f771cb6d990e64b031f96cb43a020b0a1552b208` passed CI run [#382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928): 356 Python unit/API tests, 20 PostgreSQL integration tests and 15 Playwright E2E tests (391 total), plus lint, build and dependency audits. Documentation commit `3ff4b2edd6cc21343d32668e7deaa7a986c111e9` passed all three jobs in [run #383](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686301083).
+- Both Vercel deployment status checks succeeded for `3ff4b2e`. This is deployment-status evidence, not a substitute for a full hosted payment lifecycle acceptance test.
+
+The system remains a synthetic reliability lab, not a payment processor. No PCI DSS or production-readiness claim is made.
+
+
 **Status date: 15 December 2026.** This document reflects the current PostgreSQL implementation, least-privilege database role split, scenario/evidence subsystem, webhook outbox/worker/retry/ordering/signature controls, and Day 23 test-only concurrency harness, action-specific scenario parameter contracts, and authorization PRE_MUTATION/PRE_COMMIT/POST_COMMIT_RESPONSE_LOSS fault stages. AI workflows, production deployment hardening and distributed operations remain future work.
 
 ## System boundary

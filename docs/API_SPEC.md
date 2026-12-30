@@ -1,5 +1,12 @@
 # API_SPEC.md — PayGuard AI Mock Payment Gateway
 
+## Current contract review note (30 December 2026)
+
+The API contract must be read alongside the current implementation and OpenAPI schema. The current Alembic migration head is revision **013** (`013_transaction_lifecycle_integrity`). The dashboard accesses API endpoints through the same-origin `/api/backend` proxy path; the prefix is stripped before FastAPI receives the request. The hosted Vercel proxy attaches the service API key server-side. Do not document or expose that key as a browser-side `VITE_*` variable.
+
+The card detail UI's merchant activity is assembled from the card's transactions and merchant records. It does not represent a permanent card-to-merchant relationship. The authoritative contract remains the FastAPI route schemas/OpenAPI output; update this document whenever those schemas change.
+
+
 **Reviewed: 15 December 2026.** This API contract is descriptive; runtime-generated OpenAPI in development/test is authoritative. Database migrations run under a dedicated migration role; API execution uses the restricted runtime role.
 
 ## Purpose

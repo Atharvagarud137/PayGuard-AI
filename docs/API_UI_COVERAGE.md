@@ -1,5 +1,14 @@
 # API-to-UI Coverage Matrix
 
+## Current-head update (30 December 2026)
+
+The card detail workflow fetches the selected card, its transaction history and merchant records. The dashboard derives merchant activity from transaction merchant IDs and displays merchant name/ID, status, transaction count and latest activity. One card may therefore show multiple merchants; there is no permanent card-to-merchant ownership relation.
+
+The regression test `test_card_details_show_all_transaction_merchant_associations` was added in `tests/e2e/test_cards.py`. CI run [#382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928) passed 15 Playwright E2E tests, 356 Python unit/API tests and 20 PostgreSQL integration tests. The subsequent documentation commit passed all three CI jobs in [run #383](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686301083).
+
+The merchant detail panel still needs a dedicated fetch from `GET /api/v1/merchants/{merchant_id}` if that is the intended product behavior. Merchant existence/status enforcement during authorization also remains a policy decision. Do not silently treat either as complete.
+
+
 Last reviewed: 28 December 2026 (main at the time of review)
 
 This matrix distinguishes API availability, dashboard behavior, and automated evidence. A backend endpoint existing does not mean the dashboard uses it.

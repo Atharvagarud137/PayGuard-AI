@@ -1,5 +1,12 @@
 # PayGuard-AI local demo walkthrough
 
+## Current dashboard workflow update (30 December 2026)
+
+The Cards workflow includes card lifecycle details and a merchant-activity section. Open a card's details to inspect its transaction-derived merchant associations, including merchant status, transaction count and latest activity. A card can appear against multiple merchants because the relationship is recorded on each transaction, not permanently on the card.
+
+The dashboard also exposes merchant management, the read-only payment scheme catalogue and scenario workflows. Use synthetic identifiers and amounts only. A passing CI E2E test verifies the tested browser workflow; it does not mean a real payment network or production merchant is connected.
+
+
 This walkthrough demonstrates the synthetic reliability lab. It does not call a real merchant, processor, bank or card network.
 
 ## 1. Start the local stack
