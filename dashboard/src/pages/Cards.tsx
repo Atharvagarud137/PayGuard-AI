@@ -290,7 +290,7 @@ export default function Cards() {
                     getMerchants(),
                 ])
                 const merchantById = new Map(
-                    merchants.map((merchant) => [merchant.merchant_id, merchant]),
+                    merchants.map((merchant) => [merchant.merchant_id, merchant] as const),
                 )
                 const associationById = new Map<string, CardMerchantAssociation>()
 
