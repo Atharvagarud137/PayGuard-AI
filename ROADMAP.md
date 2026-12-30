@@ -1,0 +1,347 @@
+# PayGuard-AI: Complete Project Roadmap
+
+> **Living project roadmap. Last consolidated: 30 December 2026.** This document brings together the project's product direction, implementation history, current state, outstanding engineering work, release gates and build-in-public schedule. It is the primary navigation point for what has been completed and what should happen next. It does not replace detailed architecture, API, test, deployment or ADR documents; those remain the source of truth for implementation contracts.
+
+## 1. Product vision
+
+PayGuard-AI is a **synthetic Payment Integration Reliability Lab**. It gives engineers a controlled environment to exercise payment lifecycle behavior, inject deterministic failures, test idempotency and concurrency, simulate webhook delivery, and inspect persisted evidence.
+
+The goal is not to process payments. The goal is to make payment behavior easier to test, reproduce, inspect and reason about before integrating or relying on a payment system.
+
+### Product principles
+
+1. **Deterministic first, AI assisted later.** Financial and lifecycle correctness must be grounded in explicit business rules and verifiable evidence. AI may later summarize evidence or suggest hypotheses, but it must not decide payment outcomes or silently mutate financial state.
+2. **Domain correctness before architectural complexity.** Keep the modular monolith until concrete requirements justify a service split.
+3. **Evidence over status messages.** Persist step outcomes, assertions, event timelines, report payloads and replay metadata.
+4. **Test invariants, not just happy paths.** Cover atomicity, idempotency, concurrency, lifecycle transitions, authorization and failure recovery.
+5. **Synthetic data only.** Do not accept real PAN, CVV/CVC, payment credentials or production transaction data.
+6. **Honest release claims.** A passing CI run is evidence for the tested commit and environment, not proof of production readiness or universal correctness.
+
+### Explicit non-goals
+
+- Payment processing, acquiring, settlement with real financial institutions, or live Visa/Mastercard/RuPay network connectivity.
+- PCI DSS certification or compliance claims.
+- Production card data or real customer/merchant information.
+- Universal exactly-once delivery or universal correctness guarantees.
+- Arbitrary executable scenario definitions or untrusted user-supplied code execution.
+- AI-controlled payment mutations.
+- Premature microservices, Kubernetes or production-grade multi-tenant SaaS claims.
+
+## 2. Current project snapshot
+
+### Product capabilities implemented
+
+- Synthetic payment lifecycle: authorization, capture (including supported partial capture), settlement and full/partial refunds.
+- Decimal-based monetary handling and persisted lifecycle events.
+- PostgreSQL-backed cards, transactions, lifecycle events, audit records and idempotency records.
+- Idempotency-key replay for supported payment operations; conflicting payload reuse returns HTTP 409.
+- PostgreSQL advisory locks for idempotency coordination and row-level locking for selected lifecycle mutations.
+- Append-only, hash-linked audit history with integrity verification, within documented database-owner limitations.
+- Controlled authorization failure injection at `PRE_MUTATION`, `PRE_COMMIT` and `POST_COMMIT_RESPONSE_LOSS` stages in development/test. The post-commit HTTP 504 is a synthetic ambiguous-outcome surrogate, not a literal TCP disconnect or process crash.
+- Durable scenario definitions, immutable versions, frozen run snapshots, deterministic caller-injected execution handlers, assertions, persisted step evidence, ordered timelines, reports and replay metadata.
+- Webhook event/outbox model, worker dispatch, bounded retries/backoff, dead-letter transition, ordering controls and synthetic HMAC signing/verification. Delivery is at-least-once; consumers still need idempotent handling.
+- Dashboard overview, transactions, cards, merchants, payment schemes, scenario library and scenario-run/evidence workflows.
+- CLI commands for listing, inspecting, running, replaying and exporting scenarios. Run/replay require an explicitly supplied handler factory.
+- Local Docker Compose stack and Vercel-hosted dashboard/API arrangement.
+
+### Technology and architecture
+
+| Layer | Current technology / design |
+|---|---|
+| Backend | Python 3.12, FastAPI, Pydantic, Uvicorn |
+| Persistence | PostgreSQL 16, SQLAlchemy 2, psycopg 3 |
+| Migrations | Alembic; latest documented migration head is revision 013 |
+| Frontend | React 19, TypeScript 6, Vite 8 |
+| Testing | pytest, HTTPX, PostgreSQL integration tests, Playwright Chromium |
+| CI | GitHub Actions; Python/API, dashboard E2E, dependency audit jobs |
+| Hosting | Vercel dashboard and FastAPI backend; Neon PostgreSQL |
+| Local development | Docker Compose |
+
+The architecture is a modular monolith: dashboard → FastAPI → domain/services → repositories → PostgreSQL. The dashboard does not access PostgreSQL directly. The hosted dashboard uses a same-origin `/api/backend/*` proxy; the Vercel server-side proxy attaches `X-API-Key` from server-only environment variables. Never put service keys in `VITE_*` variables.
+
+The database migration-owner role is separate from the least-privilege runtime role. Migrations use the migration URL; the running API uses the restricted runtime database URL. Do not run migrations on Vercel request startup.
+
+### Latest detailed verification evidence recorded
+
+GitHub Actions run [#382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928) passed:
+- 356 Python unit/API tests.
+- 20 PostgreSQL integration tests.
+- 15 Playwright E2E tests.
+- Dashboard lint and production build.
+- Python and JavaScript dependency audits.
+
+That is **391 tests** across the reported suites. The subsequent full CI run [#383](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686301083) passed all three required jobs, although detailed test counts were not available from its job metadata.
+
+**Verification caveat:** these are the last detailed test counts recorded in the documentation. They do not automatically certify later documentation commits or hosted mutations. Before treating the current `main` HEAD as verified, check the CI run and Vercel checks for the exact current commit. The previous documentation update recorded CI run #388 as pending; its final result and the checks for later commits must be confirmed rather than assumed.
+
+## 3. Project history and completed roadmap
+
+The original 30-day reliability-lab track ran from 20 November to 23 December 2026. It is complete. The following summary records the intended scope and resulting capability, not a claim that every historical acceptance criterion was independently re-run locally.
+
+### Foundation and scenario engine: Days 1–10
+
+| Day | Focus | Result |
+|---|---|---|
+| 1 | Baseline audit | Repository, tests, security and release baseline reviewed. |
+| 2 | Product pivot and scope | Product reframed as a synthetic Payment Integration Reliability Lab; non-goals and safety boundaries documented. |
+| 3 | Scenario domain model | Typed scenario, step, assertion, run and result schemas with validation. |
+| 4 | Storage design | Scenario storage ADR; immutable version and evidence model defined. |
+| 5 | Scenario persistence | PostgreSQL persistence for definitions, versions and run records. |
+| 6 | Deterministic runner | Ordered execution through caller-injected handlers; dependency skips and independent-step continuation. |
+| 7 | Assertions | Deterministic assertion registry and run finalization. |
+| 8 | Timeline and evidence | Persisted step/assertion evidence, event timeline and evidence APIs. |
+| 9 | Report artifacts | Versioned JSON reports and schema endpoint, with redaction of exception details. |
+| 10 | Replay | Replay metadata and frozen-snapshot replay creation; reproducibility tests with fixed handlers and clock. |
+
+### Failure, retry, webhook and concurrency reliability: Days 11–25
+
+| Day | Focus | Result |
+|---|---|---|
+| 11 | Failure-injection design | Stage-aware failure contract documented in ADR-002. |
+| 12 | Post-commit response loss | Authorization mutation and response record commit before synthetic response-loss/504 behavior. |
+| 13 | Retry scenario | Same-key retry and replay behavior tested through scenario handlers and persisted evidence. |
+| 14 | Conflicting retry | Same idempotency key with a different request fingerprint returns conflict without a second mutation. |
+| 15 | Ambiguous outcomes | Stage semantics distinguish pre-mutation, pre-commit and post-commit response-loss cases. |
+| 16 | Recovery seam | Controlled test seam and rollback/recovery coverage; no unsafe production process-kill hook. |
+| 17 | Webhook event model | Event envelopes, delivery records and lifecycle model. |
+| 18 | Atomic outbox | Payment event/outbox persistence within supported transaction boundaries. |
+| 19 | Webhook worker | Worker dispatch and configurable local receiver. |
+| 20 | Retry policy | Bounded exponential backoff, due-time selection, maximum attempts and dead-letter transition. |
+| 21 | Webhook fault scenarios | Duplicate, delayed and failed delivery controls and tests. |
+| 22 | Ordering and signature | Out-of-order delivery coverage and synthetic HMAC signing/verification. |
+| 23 | Concurrency harness | Reusable indexed worker runner, bounded synchronization and Event-coordinated race staging. |
+| 24 | Idempotency races | Concurrent duplicate/conflicting-key scenarios with persisted invariant checks. |
+| 25 | Lifecycle races | Concurrent capture/refund and lifecycle invariant coverage using independent PostgreSQL sessions. |
+
+### Evidence, dashboard, local stack and release: Days 26–30
+
+| Day | Focus | Result |
+|---|---|---|
+| 26 | Evidence/report and dashboard overview | Failure classification from stored evidence, reproduction metadata, run summaries and report presentation. Classification is evidence categorization, not AI root-cause analysis. |
+| 27 | CLI and scenario library | CLI list/show/run/replay/export; scenario library, version inspection and accessible navigation. |
+| 28 | Sample integration and run UI | Fixed synthetic sample merchant, run workflow, persisted evidence, ordered timeline and report inspection. |
+| 29 | UX, Compose and deployment | Responsive dashboard polish, loading/empty/error states, Docker Compose and deployment documentation. Fresh-start local Compose acceptance was not independently confirmed in the historical closeout. |
+| 30 | Release/readiness | Documentation, demo walkthrough, security review and release decision. |
+
+The 30-day plan's original release decision was **no-go for public/production payment use** and **go for a controlled synthetic-data portfolio demonstration**, subject to the documented limitations. Later Vercel/Neon deployment work improved the hosted demo topology but did not remove the production blockers.
+
+### Subsequent product work after the 30-day plan
+
+The following work extended the application without reopening or renumbering the original 30 days:
+
+- Merchant management: create, edit, list, search/filter and ACTIVE/INACTIVE/SUSPENDED status persistence, introduced through migration 010.
+- Card lifecycle and card-management workflows, including protected card endpoints, masked identifiers, expiry handling and Playwright coverage.
+- India-first read-only payment scheme catalogue, introduced through migration 011, with Visa Debit/Credit, Mastercard Debit/Credit and RuPay Debit/Credit synthetic profiles.
+- Transaction lifecycle integrity follow-up through migration 013.
+- Card detail and transaction-derived merchant activity. A card may transact with multiple merchants; merchant association is on the transaction, not a permanent card-to-merchant ownership relation.
+- Dashboard/API proxy and Vercel/Neon deployment improvements.
+- Documentation reconciliation across 19 Markdown files, plus this consolidated roadmap.
+
+### Historical implementation evolution
+
+Earlier project work began with a smaller API and in-memory state. An August 2026 checkpoint recorded 64 passing tests across API, state-machine and PaymentService suites. Later work introduced PostgreSQL persistence, request-scoped sessions, transaction boundaries, migration/runtime role separation, idempotency locks, row-level locking and audit history. These early test counts are historical checkpoints and must not be added to the current 391-test baseline.
+
+## 4. Current state and open decisions
+
+The Days 1–8 coverage audit and later implementation updates identify the following as the main known follow-ups.
+
+### Open work items
+
+| ID | Priority | Work item | Why it matters | Acceptance evidence |
+|---|---|---|---|---|
+| PG-01 | P0 | Verify exact current `main` CI and Vercel status | Documentation commits occurred after the last detailed test-count baseline. | All required CI jobs and both Vercel checks succeed for the exact HEAD; record commit SHA and run links. |
+| PG-02 | P1 | Wire merchant detail UI to the merchant detail API | The current detail panel has been documented as using list data rather than fetching the individual merchant endpoint. | Browser test confirms selecting a merchant fetches and renders its detail endpoint; loading/error/not-found states covered. |
+| PG-03 | P1 | Decide merchant existence/status authorization policy | Current authorization requires a nonblank merchant ID but does not enforce a matching ACTIVE merchant record. | Explicit product/domain decision for unknown, INACTIVE and SUSPENDED merchants; API tests cover allow/deny behavior and no unintended mutation. |
+| PG-04 | P1 | Verify hosted payment lifecycle workflows | CI and deployment status alone do not prove complete hosted behavior. | Controlled synthetic hosted checks for authorization/decline, full/partial capture, settlement, full/partial refund, invalid transitions/amounts, idempotency, history and totals. |
+| PG-05 | P1 | Verify hosted card, merchant and scheme workflows | Latest code paths need end-to-end validation through the deployed proxy and database. | Create/read/update/status operations verified with synthetic data; verify masking and scheme read-only behavior; document exactly what was tested. |
+| PG-06 | P2 | Add merchant detail and authorization regression coverage | Protect the resolved policy and UI/API contract. | Unit/API/integration/E2E tests pass in CI. |
+| PG-07 | P2 | Review payment-scheme domain boundaries | Scheme profiles are synthetic capabilities, not real network rules or integrations. | Document eligibility/routing requirements before adding merchant-to-scheme links or write APIs. |
+| PG-08 | P2 | Webhook operational recovery | Stale `in_progress` delivery recovery and automated dead-letter redrive remain future work. | Safe lease/timeout recovery, bounded redrive, duplicate safety and durable audit/evidence tests. |
+| PG-09 | P2 | Observability and performance baseline | Production-grade metrics/tracing and systematic latency/load evidence are not established. | Structured operational metrics/logging, request correlation, latency baseline and bounded load tests in a controlled environment. |
+| PG-10 | P3 | AI-assisted evidence analysis | AI RCA and test generation are future goals, not implemented capabilities. | Offline evaluation set, grounded citations to evidence, abstention for insufficient data, hallucination/unsupported-claim measurements and human review. |
+
+### Domain decisions that must remain explicit
+
+1. **Card/merchant relationship:** do not add a permanent card-to-merchant ownership relation. Merchant association is transaction-level.
+2. **Merchant authorization:** decide whether unknown merchants are permitted and whether INACTIVE/SUSPENDED merchants block new authorizations. Do not silently invent policy.
+3. **Card expiry:** parse current ISO dates and supported legacy persisted formats; expiry is derived, not manually assigned. Expired cards cannot be reactivated.
+4. **Payment schemes:** the six catalogue rows are synthetic product-level capability profiles. They are not network certifications, network rule engines or live integrations. UPI remains a separate payment method, not a card-network transaction type.
+5. **Failure injection:** retain stage-specific semantics. The synthetic post-commit 504 is not a literal network disconnect.
+6. **Webhook delivery:** at-least-once delivery; consumers must be idempotent. Do not claim exactly-once delivery.
+7. **Scenario execution:** definitions remain declarative and runner handlers caller-injected. Do not expose arbitrary code execution.
+
+## 5. Updated active engineering roadmap
+
+The original 30 days are closed. The following is the active post-roadmap sequence. Work is gated: do not begin the next feature while the current acceptance gate is failing or unverified.
+
+### Phase A — Establish a trustworthy current baseline
+
+**Priority: P0. Do this first.**
+
+1. Confirm the latest `main` commit and working tree state.
+2. Check the exact-HEAD GitHub Actions workflow, including Python/API, PostgreSQL integration, Playwright E2E, dashboard lint/build and dependency audits.
+3. Check both Vercel project deployment statuses for the same commit.
+4. If CI fails, inspect logs, fix the cause, rerun and record evidence. Do not rely on an older successful run.
+5. If deployment checks succeed, perform read-only hosted checks first: dashboard load, same-origin proxy health, protected API behavior and database-backed reads.
+6. Record a baseline note with exact commit SHA, run IDs, deployment state, test counts and any unverified hosted workflows.
+
+**Exit criteria:** exact-HEAD CI and deployment statuses are known and successful, or a specific blocker is documented. No new feature work begins before this gate is resolved.
+
+### Phase B — Close merchant detail and authorization semantics
+
+**Priority: P1.**
+
+1. Connect the merchant detail panel to the dedicated merchant detail endpoint.
+2. Add loading, error, not-found and retry states without falling back silently to stale list data.
+3. Decide and document merchant authorization policy for:
+   - Unknown merchant ID.
+   - ACTIVE merchant.
+   - INACTIVE merchant.
+   - SUSPENDED merchant.
+4. Implement only the approved policy in the payment authorization path.
+5. Add API, PostgreSQL integration and Playwright tests for the selected behavior.
+6. Update API specification, API-to-UI coverage, architecture notes and README if user-visible behavior changes.
+
+**Exit criteria:** merchant detail is fetched from its endpoint; authorization behavior is explicit and regression-tested; CI passes.
+
+### Phase C — Hosted end-to-end payment acceptance
+
+**Priority: P1.**
+
+Run a controlled test plan against the deployed Vercel/Neon synthetic environment. Use only synthetic cards, merchants, IDs and amounts.
+
+1. Dashboard and proxy health.
+2. Authorization success and insufficient-funds decline.
+3. Full and partial capture.
+4. Settlement and invalid transition rejection.
+5. Full and partial refund; refund totals and remaining refundable amount.
+6. Invalid amounts and lifecycle transitions.
+7. Same-key idempotent replay and conflicting-payload rejection.
+8. Transaction history, lifecycle events and dashboard totals.
+9. Card masking, expiry and deactivate/reactivate restrictions.
+10. Merchant create/read/update/status and transaction-derived card merchant activity.
+11. Payment scheme list/detail/filter behavior and read-only configuration boundary.
+12. Scenario execution, evidence, report and replay workflows.
+13. Check logs and database state for unexpected errors or inconsistent persisted values.
+
+Use a disposable synthetic record set and record created IDs. Do not run destructive reset operations against shared data. Do not claim a hosted path was tested unless it was actually exercised.
+
+**Exit criteria:** a written hosted acceptance record lists each case as passed, failed, blocked or not run, with evidence. Failures are fixed and rechecked before public demonstration claims are updated.
+
+### Phase D — Reliability and operations hardening
+
+**Priority: P2.**
+
+1. Webhook stale-`in_progress` recovery with bounded lease/timeout semantics.
+2. Safe dead-letter inspection and explicit redrive, preserving delivery history and duplicate safety.
+3. More failure/restart tests for worker recovery and pending jobs.
+4. Structured logs with request, transaction, scenario-run and webhook-delivery correlation identifiers.
+5. Basic operational metrics for request outcomes, lifecycle failures, scenario runs and webhook attempts.
+6. Bounded performance tests for key read/write paths and database connection behavior under the Vercel/Neon topology.
+7. Review backup/restore process and document an actual restore drill before making recovery claims.
+8. Review rate limiting, key rotation/revocation, secret management, CORS, abuse controls and deployment configuration. These are not solved merely by hiding a shared API key in a proxy.
+
+**Exit criteria:** each new control has tests and evidence; operational gaps remain explicitly documented; no unsupported production-readiness claim is introduced.
+
+### Phase E — AI-assisted evidence intelligence
+
+**Priority: P3. Only after deterministic and operational foundations are stable.**
+
+1. Define a bounded input contract from sanitized persisted scenario evidence, assertion outcomes, timelines and reports.
+2. Build evidence-grounded failure summaries with links/references to the exact records used.
+3. Produce candidate failure categories and hypotheses marked as unverified.
+4. Suggest declarative test scenarios, never executable code; validate suggestions against the existing schema and safety constraints before any execution.
+5. Create a curated evaluation set of known scenarios and expected findings.
+6. Measure unsupported claims, missed findings, classification accuracy and abstention behavior.
+7. Require human review. AI output must never override deterministic assertions or mutate payment state.
+
+**Exit criteria:** reproducible evaluation results and clear limitations are documented. AI is an assistant to engineering analysis, not an authority on financial correctness.
+
+### Delivery cadence and engineering workflow
+
+- Keep each work item small enough for a focused implementation and review session.
+- The user's previously stated project-work capacity was approximately 2–3 hours on weekdays and 3–5 hours on weekends; use this as a planning constraint unless updated.
+- Before editing, inspect current `main`, relevant source/tests/docs and exact CI state.
+- Preserve direct-to-`main` workflow only where repository permissions and the user's current instruction allow it; use expected-head checks and never overwrite concurrent changes.
+- Implement tests with the behavior, not as a later afterthought.
+- Run focused tests locally when practical, then require CI for the exact commit.
+- Update relevant docs and README after material changes.
+- Record actual commit, CI run, deployment state and remaining limitations.
+- Never treat a deployment status check as proof of end-to-end hosted acceptance.
+
+## 6. LinkedIn build-in-public schedule
+
+The first two posts are published. The schedule below is part of the project roadmap and should track the engineering story without turning LinkedIn into a stream of repetitive feature announcements.
+
+| Post | Date | Theme | Main story | Status |
+|---|---|---|---|---|
+| 1 | 24 December 2026 | Introducing PayGuard-AI | Product vision, deterministic-first approach, architecture, stack, test evidence and synthetic-data boundary. | Published: [Post 1](https://lnkd.in/p/dJAsCE2a) |
+| 2 | 30 December 2026 | From architecture to working payment operations | Merchant management, transaction visibility, payment operations, scenario evidence and integration lessons. | Published: [Post 2](https://lnkd.in/p/gpGXs2iK) |
+| 3 | 3 January 2027 | Payment-domain modelling decisions | Explain why merchant association belongs to a transaction, not permanent card ownership; show transaction-derived merchant activity and regression coverage. | Planned |
+| 4 | 8 January 2027 | Reliability engineering under failure | Focus on one concrete example: idempotency, ambiguous outcomes, stage-aware failure injection, webhook retries or concurrency. Use verified behavior and evidence. | Planned |
+| 5 | 14 January 2027 | End-to-end product walkthrough | Demonstrate a complete synthetic workflow, persisted evidence, current architecture and honest limitations. | Planned |
+
+### LinkedIn publishing rules
+
+- Dates are targets, not automatic publication actions. The user reviews and publishes every post; do not publish or schedule without explicit authorization.
+- Keep roughly 4–6 days between posts. If implementation or verification slips, move the post rather than announcing unfinished work.
+- Give each post one main engineering idea. Avoid repeating the project introduction or long feature inventories.
+- Prefer genuine dashboard screenshots, a focused architecture diagram or a test/evidence visual. Remove secrets, credentials, personal data and production-looking payment details.
+- Verify the exact commit, CI run and deployment state before including test counts, security claims or hosted-demo claims.
+- State the synthetic-data and non-production boundary clearly.
+- After publication, add the actual URL/date and use meaningful technical feedback to shape the next post. Do not invent engagement metrics.
+
+## 7. Release and security gates
+
+The current product is suitable for a **controlled synthetic-data portfolio demonstration**, not public or production payment use.
+
+Before any broader release consideration, the following remain necessary:
+- User identity, authorization, RBAC and tenant isolation.
+- Stronger key lifecycle, rotation and revocation.
+- Rate limiting, abuse protection and deployment network controls.
+- Production-grade metrics, tracing, alerting and incident response.
+- Verified backup/restore and recovery procedures.
+- Webhook worker recovery and controlled redrive.
+- Performance and load evidence for the actual deployment topology.
+- Security review and threat modelling.
+- Independent review of data handling and regulatory obligations.
+
+A Vercel proxy that adds a shared service key is not user authentication. A passing CI suite is not a penetration test. A synthetic payment catalogue is not a network integration. Keep these distinctions visible in docs and public posts.
+
+## 8. Key documentation and evidence
+
+| Document | Purpose |
+|---|---|
+| [README](README.md) | Project overview, quick start, demo and high-level scope |
+| [30-day reliability roadmap](docs/ROADMAP_30_DAY_RELIABILITY_LAB.md) | Historical day-by-day plan and checkpoint evidence |
+| [Days 1–8 coverage audit](docs/ROADMAP_DAYS_01_08_COVERAGE_AUDIT.md) | Current card/merchant implementation audit and remaining integration gaps |
+| [Architecture](docs/ARCHITECTURE.md) | Component boundaries, persistence, security and deployment design |
+| [PRD](docs/PRD.md) | Product scope and requirements |
+| [API specification](docs/API_SPEC.md) | Endpoint contracts |
+| [API/UI coverage](docs/API_UI_COVERAGE.md) | Mapping of API routes to dashboard workflows |
+| [Scenario domain model](docs/SCENARIO_DOMAIN_MODEL.md) | Scenario schemas, execution, assertions, evidence and replay |
+| [Test strategy](docs/TEST_STRATEGY.md) | Test layers, invariants and CI |
+| [Release readiness](docs/RELEASE_READINESS.md) | Current release decision and known blockers |
+| [Demo walkthrough](docs/DEMO_WALKTHROUGH.md) | Synthetic demo instructions |
+| [Vercel backend deployment](docs/VERCEL_BACKEND_DEPLOYMENT.md) | Vercel API/dashboard and Neon deployment topology |
+| [Payment scheme rules](docs/PAYMENT_SCHEME_CATALOGUE_RULES.md) | Catalogue boundaries and product-profile rules |
+| [ADR-001](docs/ADR-001-scenario-storage.md) | Scenario storage decision |
+| [ADR-002](docs/ADR-002-stage-aware-failure-injection.md) | Failure-injection stage contract |
+
+## 9. Roadmap status update template
+
+Use this template when closing a work item:
+
+- **Work item / phase:**
+- **Status:** Not started / In progress / Complete / Blocked
+- **Commit:** full SHA and link
+- **CI:** exact run link, job results and test counts
+- **Deployment:** exact commit and Vercel status; hosted flows actually exercised
+- **Changes:** implementation and documentation updated
+- **Evidence:** focused tests, integration tests and observed behavior
+- **Limitations:** what remains unverified or out of scope
+- **Next dependency:** the next item that can safely begin
+
+---
+
+**Operating rule:** the roadmap advances on verified behavior, not elapsed days, number of commits, screenshots or optimistic status labels.
