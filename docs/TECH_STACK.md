@@ -1,5 +1,18 @@
 # PayGuard-AI technology stack
 
+## Current stack status (30 December 2026)
+
+This status supersedes the older dated snapshot below.
+
+- **Database migrations:** current repository head is revision **013** (`013_transaction_lifecycle_integrity`), following merchant revision 010, payment scheme revisions 011–012 and transaction lifecycle revision 013.
+- **Dashboard:** React/TypeScript/Vite includes Overview, Transactions, Cards, Merchants, Payment Schemes and scenario workflows. Card detail includes merchant activity derived from transaction history.
+- **API routing:** the frontend uses `/api/backend/*`. Vite proxies this locally; the hosted Vercel proxy attaches `X-API-Key` server-side using environment variables.
+- **Container development:** Docker Compose is implemented and documented for local synthetic-data development. It is not a production deployment configuration.
+- **Testing:** run [#382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928) passed 356 Python unit/API tests, 20 PostgreSQL integration tests and 15 Playwright E2E tests. Run [#383](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686301083) passed all three CI jobs for the subsequent documentation commit.
+
+AI RCA and AI test generation remain unimplemented/deferred. No PCI DSS compliance or production payment capability is claimed.
+
+
 **Status date: 15 December 2026.** Version ranges below come from the repository manifests. CI versions are noted separately; dependencies are not all pinned to one exact patch release.
 
 ## Backend and persistence
@@ -13,7 +26,7 @@
 | SQLAlchemy | ORM and database sessions | Implemented (`>=2.0,<3.0`) |
 | psycopg 3 | PostgreSQL driver | Implemented (`>=3.2,<4.0`) |
 | PostgreSQL | Durable payment, event, audit and idempotency state | Implemented; CI uses PostgreSQL 16 |
-| Alembic | Schema migrations | Implemented; current migration head is `009_webhook_event_model` |
+| Alembic | Schema migrations | Implemented; current migration head is `013_transaction_lifecycle_integrity` |
 | python-dotenv | Environment configuration dependency | Present in requirements |
 
 The backend is a modular monolith. Payment services depend on repository interfaces; the active API wiring uses PostgreSQL repositories.
@@ -48,7 +61,7 @@ Not implemented: per-user identity/RBAC, tenant isolation, key rotation/revocati
 | Oxlint | Dashboard lint script | Configured and enforced in CI |
 | Node.js | Frontend runtime | CI uses Node.js 22 |
 
-The dashboard has overview, cards and transaction views. Its API client currently hardcodes localhost and does not send `X-API-Key`, so it is a local development/test UI, not a production-ready authenticated console.
+The dashboard includes overview, cards, transactions, merchants, payment schemes and scenario workflows. Its API client uses the same-origin `/api/backend/*` path. Vite proxies this locally; the hosted Vercel proxy attaches the service key server-side. This is a shared-service-key portfolio deployment, not per-user authentication or RBAC.
 
 ## Test and CI stack
 
@@ -75,9 +88,9 @@ Remaining non-blocking warnings are the Starlette TestClient/httpx deprecation, 
 
 - AI RCA, LLM orchestration, embeddings, ChromaDB and AI test generation.
 - OpenTelemetry tracing, metrics and structured failure-artifact storage.
-- Runnable Docker/Compose deployment. The tracked Docker files are placeholders.
+- Production-grade container orchestration. Docker Compose is implemented for local synthetic development; it is not a production deployment configuration.
 - Selenium automation. Playwright is the active browser test framework; Selenium is not in the current requirements.
-- Production dashboard credential handling.
+- Per-user dashboard authentication, RBAC and tenant isolation.
 
 ## Dependency policy
 

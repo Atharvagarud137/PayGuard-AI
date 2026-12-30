@@ -1,5 +1,12 @@
 # Local development with Docker Compose
 
+## Current dashboard-to-API routing (30 December 2026)
+
+The frontend API client uses the same-origin path `/api/backend/api/v1`. In local development, `dashboard/vite.config.ts` proxies `/api/backend/*` to `http://127.0.0.1:8000` and strips the `/api/backend` prefix. Start FastAPI and Vite using the local workflow; the browser does not need a hardcoded backend URL or a browser-visible API key.
+
+In the hosted Vercel deployment, `dashboard/proxy.ts` forwards the same path to the configured backend origin and attaches `X-API-Key` from server-side environment variables. The local Vite proxy is not an authentication boundary. Keep local synthetic services private and never put service/admin keys in `VITE_*` variables.
+
+
 ## Requirements
 
 - Docker Engine or Docker Desktop with the Compose v2 plugin.
@@ -20,7 +27,7 @@ The API applies Alembic migrations on container start. PostgreSQL data persists 
 - Port conflict: change POSTGRES_PORT, API_PORT or DASHBOARD_PORT in .env.
 - API cannot reach PostgreSQL: inspect docker compose logs db api; the API waits for the database health check.
 - Migration failure: inspect the API logs before retrying; do not manually mark migrations as applied.
-- Dashboard cannot reach API: verify the browser can reach http://localhost:8000; the frontend is browser-side and must use a host-reachable URL, not the Compose service name api.
+- Dashboard cannot reach API: verify FastAPI is healthy on port 8000 and Vite is running. The Vite proxy forwards `/api/backend/*` to `http://127.0.0.1:8000` and strips the prefix; inspect `dashboard/vite.config.ts` if this route is changed.
 - Fresh reset: stop containers and remove the volume only if all local synthetic data can be discarded.
 
 ## Security boundary
@@ -29,4 +36,4 @@ This Compose stack is for local synthetic development only. The default database
 
 ## Staging
 
-The dashboard can be built and hosted separately, but the current API URL is browser-visible configuration. A Vercel deployment requires a separately reachable API, HTTPS, restrictive CORS configuration and a deployment-specific VITE_API_BASE_URL. No backend hosting target or production CORS policy is configured by this repository, so a live Vercel staging deployment is not claimed.
+The hosted portfolio deployment uses separate Vercel projects for the dashboard and FastAPI backend, with Neon PostgreSQL. The dashboard's server-side Vercel proxy forwards `/api/backend/*` to the configured backend origin and attaches `X-API-Key` from server-only environment variables. See [Vercel backend deployment](VERCEL_BACKEND_DEPLOYMENT.md). The Vite local proxy and Vercel hosted proxy are separate implementations of the same browser-facing API path.

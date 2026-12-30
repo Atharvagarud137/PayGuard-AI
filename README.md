@@ -1,5 +1,10 @@
 # PayGuard-AI
 
+## Documentation and verification update (30 December 2026)
+
+The latest main commit at this update is [\`3ff4b2e\`](https://github.com/Atharvagarud137/PayGuard-AI/commit/3ff4b2edd6cc21343d32668e7deaa7a986c111e9). GitHub Actions [run #383](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686301083) completed successfully with all three required jobs passing. The latest detailed implementation test counts are from [run #382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928): 356 Python unit/API tests, 20 PostgreSQL integration tests and 15 Playwright E2E tests (391 total). Dashboard lint/build and both dependency audits also passed. Both Vercel deployment status checks succeeded for `3ff4b2e`; this does not replace full hosted workflow acceptance testing.
+
+
 <p align="center">
   <strong>Test payment reliability. Understand failures. Trust the evidence.</strong><br />
   A synthetic payment reliability and testing platform for exploring transaction lifecycles, failure handling, concurrency, and repeatable scenario execution.
@@ -192,7 +197,7 @@ The GitHub Actions workflow runs three required jobs on pushes and pull requests
 | Dashboard End-to-End Tests | Dashboard lint and production build, service startup, database setup, and Playwright browser tests |
 | Dependency Security Audit | Python dependency audit with `pip-audit` and dashboard dependency audit with `npm audit` |
 
-The latest verified commit at the time of this README update is [`486bbbfa`](https://github.com/Atharvagarud137/PayGuard-AI/commit/486bbbfa6e6704863e9f31e4f8ba2cbddc43de1f). GitHub Actions [run #307](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52109626005) completed successfully, with all three required jobs passing.
+The latest main commit at this update is [`3ff4b2e`](https://github.com/Atharvagarud137/PayGuard-AI/commit/3ff4b2edd6cc21343d32668e7deaa7a986c111e9). GitHub Actions [run #383](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686301083) completed successfully with all three required jobs passing. The latest detailed implementation test counts are from [run #382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928): 356 Python unit/API tests, 20 PostgreSQL integration tests and 15 Playwright E2E tests (391 total). Dashboard lint/build and both dependency audits also passed.
 
 The CI badge above reflects the workflow's current status. A passing CI run verifies the tested code and environment; it does not prove production readiness, disaster recovery, or correctness for every possible workload and deployment topology.
 
