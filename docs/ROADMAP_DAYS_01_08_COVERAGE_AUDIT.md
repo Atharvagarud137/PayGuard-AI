@@ -14,6 +14,28 @@ The remaining merchant detail fetch and merchant existence/status authorization 
 
 This is a current-state audit, not a claim that every roadmap item is fully closed. Evidence is separated from remaining domain decisions.
 
+## LinkedIn build-in-public schedule (updated 30 December 2026)
+
+The first two PayGuard-AI posts are published. This schedule replaces the earlier deferral of LinkedIn activity until after the 30-day roadmap: the 30-day track is complete, and the project is now in its post-roadmap improvement phase.
+
+| Post | Publication date | Theme | Editorial focus |
+|---|---|---|---|
+| 1 | 24 December 2026 | Project introduction | PayGuard-AI's purpose, deterministic-first approach, architecture, technology stack and synthetic-data boundary. **Published:** [Post 1](https://lnkd.in/p/dJAsCE2a). |
+| 2 | 30 December 2026 | From architecture to working payment operations | Merchant management, transaction visibility, payment operations, scenario evidence and integration lessons. **Published:** [Post 2](https://lnkd.in/p/gpGXs2iK). |
+| 3 | 3 January 2027 | Payment-domain modelling decision | Explain why merchant association belongs to a transaction rather than permanent card ownership; show how card activity is derived from transaction history and covered by regression testing. |
+| 4 | 8 January 2027 | Reliability engineering under failure | Explain a focused technical example involving idempotency, ambiguous outcomes, stage-aware failure injection, webhook retries or concurrency. Use only behavior and test evidence verified in the repository. |
+| 5 | 14 January 2027 | End-to-end product walkthrough | Demonstrate a complete synthetic workflow, the evidence it produces, the current architecture and honest limitations. Include current CI/deployment evidence only after checking the exact commit. |
+
+### Publishing rules
+
+- Treat dates as targets, not automatic publication actions. The user reviews and publishes every post; do not publish or schedule on the user's behalf without explicit authorization.
+- Keep a gap of roughly 4–6 days between posts. If a milestone or verification gate slips, move the post rather than announcing unfinished work.
+- Give each post one main engineering idea. Avoid repeating the project introduction, feature inventories or generic reliability claims.
+- Prefer genuine application screenshots, a small architecture diagram or a focused test/evidence visual. Remove secrets, credentials, personal data and production-looking payment details; use synthetic data only.
+- Verify the relevant commit, CI run and deployment state immediately before including test counts, security claims or hosted-demo claims. Clearly distinguish CI evidence from hosted workflow verification.
+- Keep the project boundary explicit: PayGuard-AI is a synthetic payment integration reliability lab, not a payment processor, live network integration or PCI DSS-certified system.
+- After each post, record its actual publication date and URL, then use comments and meaningful technical feedback to inform the next post. Do not invent or infer engagement metrics.
+
 ## Day-by-day status
 
 | Day | Scope | Current status | Evidence and remaining work |
