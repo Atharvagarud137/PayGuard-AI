@@ -12,12 +12,16 @@ import {
     createCard,
     getCard,
     getCards,
+    getMerchants,
+    getTransactions,
     updateCardStatus,
 } from "../services/api"
 
 import type {
     Card,
     CardNetwork,
+    Merchant,
+    Transaction,
 } from "../types/payment"
 
 type CardFormState = {
@@ -25,6 +29,14 @@ type CardFormState = {
     network: CardNetwork
     initial_balance: string
     expiry_date: string
+}
+
+type CardMerchantAssociation = {
+    merchant_id: string
+    merchant_name: string
+    merchant_status: Merchant["status"] | "UNKNOWN"
+    transaction_count: number
+    last_transaction_at: string
 }
 
 const INITIAL_FORM: CardFormState = {
@@ -123,6 +135,9 @@ export default function Cards() {
     const [selectedCard, setSelectedCard] = useState<Card | null>(null)
     const [detailLoading, setDetailLoading] = useState(false)
     const [statusUpdating, setStatusUpdating] = useState(false)
+    const [merchantAssociations, setMerchantAssociations] = useState<CardMerchantAssociation[]>([])
+    const [associationLoading, setAssociationLoading] = useState(false)
+    const [associationError, setAssociationError] = useState<string | null>(null)
 
     /* =========================================================================
        Load Cards
@@ -263,12 +278,63 @@ export default function Cards() {
     const openCardDetails = async (cardId: string) => {
         try {
             setDetailLoading(true)
+            setAssociationLoading(true)
+            setAssociationError(null)
+            setMerchantAssociations([])
             const card = await getCard(cardId)
             setSelectedCard(card)
+
+            try {
+                const [transactions, merchants] = await Promise.all([
+                    getTransactions(),
+                    getMerchants(),
+                ])
+                const merchantById = new Map(
+                    merchants.map((merchant) => [merchant.merchant_id, merchant]),
+                )
+                const associationById = new Map<string, CardMerchantAssociation>()
+
+                transactions
+                    .filter((transaction) => transaction.card_id === cardId && Boolean(transaction.merchant_id))
+                    .forEach((transaction: Transaction) => {
+                        const merchantId = transaction.merchant_id as string
+                        const merchant = merchantById.get(merchantId)
+                        const existing = associationById.get(merchantId)
+                        const transactionDate = transaction.created_at
+
+                        if (existing) {
+                            existing.transaction_count += 1
+                            if (new Date(transactionDate).getTime() > new Date(existing.last_transaction_at).getTime()) {
+                                existing.last_transaction_at = transactionDate
+                            }
+                        } else {
+                            associationById.set(merchantId, {
+                                merchant_id: merchantId,
+                                merchant_name: merchant?.name ?? "Unregistered merchant",
+                                merchant_status: merchant?.status ?? "UNKNOWN",
+                                transaction_count: 1,
+                                last_transaction_at: transactionDate,
+                            })
+                        }
+                    })
+
+                setMerchantAssociations(
+                    [...associationById.values()].sort(
+                        (left, right) => new Date(right.last_transaction_at).getTime() - new Date(left.last_transaction_at).getTime(),
+                    ),
+                )
+            } catch (associationErr) {
+                setAssociationError(
+                    associationErr instanceof Error
+                        ? associationErr.message
+                        : "Unable to load merchant activity for this card.",
+                )
+            }
         } catch (err) {
             setError(err instanceof Error ? err.message : "Unable to load card details.")
         } finally {
             setDetailLoading(false)
+            setAssociationLoading(false)
         }
     }
 
@@ -493,6 +559,36 @@ export default function Cards() {
                         <div><span>Status</span><strong>{selectedCard.status}</strong></div>
                         <div><span>Issued</span><strong>{formatDate(selectedCard.created_at)}</strong></div>
                     </div>
+                    <section className="card-merchant-activity" aria-labelledby="card-merchant-activity-title">
+                        <div className="card-merchant-activity-header">
+                            <div>
+                                <h3 id="card-merchant-activity-title">Merchant activity</h3>
+                                <p>Merchants are inferred from this card's transaction history. Cards are not permanently assigned to one merchant.</p>
+                            </div>
+                            <span className="cards-count">{merchantAssociations.length} {merchantAssociations.length === 1 ? "merchant" : "merchants"}</span>
+                        </div>
+                        {associationLoading ? (
+                            <p className="card-merchant-activity-state" role="status">Loading merchant activity...</p>
+                        ) : associationError ? (
+                            <p className="card-merchant-activity-error" role="alert">{associationError}</p>
+                        ) : merchantAssociations.length === 0 ? (
+                            <p className="card-merchant-activity-state">No merchant activity recorded for this card yet.</p>
+                        ) : (
+                            <div className="card-merchant-activity-list">
+                                {merchantAssociations.map((association) => (
+                                    <article className="card-merchant-activity-item" key={association.merchant_id}>
+                                        <div className="card-merchant-activity-identity">
+                                            <strong>{association.merchant_name}</strong>
+                                            <code>{association.merchant_id}</code>
+                                        </div>
+                                        <span className={"merchant-status " + association.merchant_status.toLowerCase()}>{association.merchant_status}</span>
+                                        <span>{association.transaction_count} {association.transaction_count === 1 ? "transaction" : "transactions"}</span>
+                                        <span>Last activity {formatDate(association.last_transaction_at)}</span>
+                                    </article>
+                                ))}
+                            </div>
+                        )}
+                    </section>
                     {selectedCard.status !== "EXPIRED" && (
                         <div className="card-detail-actions">
                             <button type="button" className="action-button primary" onClick={() => void changeCardStatus()} disabled={statusUpdating}>
