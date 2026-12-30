@@ -26,9 +26,17 @@ class CardStatusUpdateRequest(BaseModel):
         return value
 
 
+def _apply_derived_expiry_status(card: Card) -> Card:
+    """Expose expired cards consistently without mutating persistence on reads."""
+    if parse_card_expiry_date(card.expiry_date) < date.today():
+        card.status = CardStatus.EXPIRED
+    return card
+
+
 @router.get("", response_model=list[Card])
 def list_cards(db: Session = Depends(get_db)) -> list[Card]:
-    return PostgresCardRepository(db).list_all()
+    cards = PostgresCardRepository(db).list_all()
+    return [_apply_derived_expiry_status(card) for card in cards]
 
 
 @router.get("/{card_id}", response_model=Card)
@@ -36,9 +44,7 @@ def get_card(card_id: str, db: Session = Depends(get_db)) -> Card:
     card = PostgresCardRepository(db).get(card_id)
     if card is None:
         raise HTTPException(status_code=404, detail="Card not found")
-    if parse_card_expiry_date(card.expiry_date) < date.today() and card.status != CardStatus.EXPIRED:
-        card.status = CardStatus.EXPIRED
-    return card
+    return _apply_derived_expiry_status(card)
 
 
 @router.patch("/{card_id}/status", response_model=Card)
