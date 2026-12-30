@@ -223,7 +223,7 @@ export default function Cards() {
         }
 
         if (
-            !/^(?:\\d+(?:\\.\\d{1,2})?|\\.\\d{1,2})$/.test(balanceText) ||
+            !/^(?:[0-9]+(?:[.][0-9]{1,2})?|[.][0-9]{1,2})$/.test(balanceText) ||
             !Number.isFinite(initialBalance) ||
             initialBalance <= 0
         ) {
