@@ -254,3 +254,8 @@ PayGuard-AI is an engineering project for exploring payment-domain correctness, 
 </p>
 
 > **License:** PayGuard-AI is distributed under the source-available [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE), which is not an OSI-approved open-source license. Third-party components and dependencies remain under their respective licenses.
+
+## Day 8 card lifecycle update (30 December 2026)
+
+Card-list and card-detail reads now derive `EXPIRED` consistently from the expiry date. The projection is read-only and does not mutate PostgreSQL during GET requests. Manual EXPIRED status remains prohibited, expired cards cannot be reactivated, and authorization independently checks expiry. New API regression tests cover list/detail consistency and read-side non-mutation. CI verification for the Day 8 commits is pending.
+
