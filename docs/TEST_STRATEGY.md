@@ -262,3 +262,5 @@ The Day 1–8 scenario schema, persistence, runner, assertion and evidence test 
 
 `tests/api/test_card_lifecycle.py` now covers expiry projection on `GET /api/v1/cards` and `GET /api/v1/cards/{card_id}`. An expired card must be reported as `EXPIRED` in both read paths, including when the stored status is INACTIVE. The detail-read regression also refreshes the database row and confirms that the derived status is not persisted as a side effect of GET. Existing lifecycle tests cover ACTIVE/INACTIVE transitions, rejection of manual EXPIRED, and rejection of reactivation after expiry. These additions require CI verification on the exact commit before being marked passed.
 
+The Day 8 Playwright regression in `tests/e2e/test_cards.py` now verifies the dashboard's complete ACTIVE → INACTIVE → ACTIVE interaction, including visible status and action-label changes. Existing security coverage protects card list/detail/status endpoints with the service API key and rejects real-card-data request fields. Exact-HEAD CI remains the acceptance gate.
+
