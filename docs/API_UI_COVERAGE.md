@@ -66,3 +66,10 @@ A transaction stores its merchant identifier. A card can transact with multiple 
 ## Data boundaries
 
 Cards and transactions are synthetic. The application must never accept or store real PAN/CVV/CVC data. Card numbers displayed by the API are masked synthetic identifiers.
+
+## Day 8 card lifecycle regression update
+
+Card status lifecycle already supports ACTIVE ↔ INACTIVE through `PATCH /api/v1/cards/{card_id}/status`; clients cannot manually set EXPIRED, and an expired card cannot be reactivated. Day 8 closes a consistency gap: the list endpoint previously returned the persisted status without deriving expiry, while the detail endpoint already derived EXPIRED. Both list and detail reads now apply the same expiry projection. The projection is read-only and does not persist a status mutation. New API regressions verify expired cards appear as EXPIRED in the list and that detail reads do not mutate the stored ACTIVE/INACTIVE status. Authorization continues to enforce expiry independently.
+
+CI for the Day 8 commits is pending; do not treat these changes as verified until the exact HEAD workflow and deployment checks complete.
+
