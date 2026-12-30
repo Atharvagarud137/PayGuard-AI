@@ -65,3 +65,32 @@ def test_legacy_expiry_format_cannot_be_reactivated(client, issued_card, db_sess
         json={"status": "ACTIVE"},
     )
     assert response.status_code == 409
+
+
+def test_list_cards_derives_expired_status_for_past_expiry(client, issued_card, db_session):
+    card = db_session.get(CardDB, issued_card["card_id"])
+    assert card is not None
+    card.expiry_date = (date.today() - timedelta(days=1)).isoformat()
+    db_session.flush()
+
+    response = client.get("/api/v1/cards")
+
+    assert response.status_code == 200
+    listed_card = next(item for item in response.json() if item["card_id"] == issued_card["card_id"])
+    assert listed_card["status"] == "EXPIRED"
+
+
+def test_get_card_derives_expired_status_without_persisting_read_side_effect(
+        client, issued_card, db_session):
+    card = db_session.get(CardDB, issued_card["card_id"])
+    assert card is not None
+    card.expiry_date = (date.today() - timedelta(days=1)).isoformat()
+    card.status = CardStatus.INACTIVE
+    db_session.flush()
+
+    response = client.get(f"/api/v1/cards/{issued_card['card_id']}")
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "EXPIRED"
+    db_session.refresh(card)
+    assert card.status == CardStatus.INACTIVE
