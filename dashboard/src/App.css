@@ -2634,6 +2634,76 @@ select {
   .card-detail-actions .action-button { width:100%; }
 }
 
+.card-merchant-activity {
+  padding:0 20px 18px;
+}
+.card-merchant-activity-header {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:16px;
+  margin:4px 0 12px;
+}
+.card-merchant-activity-header h3 {
+  margin:0 0 5px;
+  color:#e6ebf2;
+  font-size:13px;
+}
+.card-merchant-activity-header p {
+  margin:0;
+  color:#8793a3;
+  font-size:11px;
+  line-height:1.5;
+}
+.card-merchant-activity-list {
+  display:grid;
+  gap:8px;
+}
+.card-merchant-activity-item {
+  display:grid;
+  grid-template-columns:minmax(150px,1.5fr) auto auto auto;
+  align-items:center;
+  gap:12px;
+  padding:11px 13px;
+  border:1px solid #252d39;
+  border-radius:8px;
+  background:#111720;
+  color:#aab5c3;
+  font-size:10px;
+}
+.card-merchant-activity-identity {
+  display:grid;
+  gap:4px;
+  min-width:0;
+}
+.card-merchant-activity-identity strong {
+  color:#e6ebf2;
+  font-size:11px;
+}
+.card-merchant-activity-identity code {
+  color:#8793a3;
+  overflow-wrap:anywhere;
+}
+.card-merchant-activity-state,.card-merchant-activity-error {
+  margin:0;
+  padding:14px;
+  border:1px dashed #303b49;
+  border-radius:8px;
+  color:#9aa6b5;
+  font-size:11px;
+}
+.card-merchant-activity-error { color:#f0a3a3; }
+@media(max-width:760px) {
+  .card-merchant-activity-item { grid-template-columns:1fr 1fr; }
+  .card-merchant-activity-identity { grid-column:1 / -1; }
+}
+@media(max-width:600px) {
+  .card-merchant-activity { padding:0 14px 16px; }
+  .card-merchant-activity-header { flex-direction:column; }
+  .card-merchant-activity-item { grid-template-columns:1fr; }
+  .card-merchant-activity-identity { grid-column:auto; }
+}
+
 /* ==========================================================================
    Payment Scheme Catalogue
    ========================================================================== */
