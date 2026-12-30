@@ -41,6 +41,7 @@ The goal is not to process payments. The goal is to make payment behavior easier
 - Durable scenario definitions, immutable versions, frozen run snapshots, deterministic caller-injected execution handlers, assertions, persisted step evidence, ordered timelines, reports and replay metadata.
 - Webhook event/outbox model, worker dispatch, bounded retries/backoff, dead-letter transition, ordering controls and synthetic HMAC signing/verification. Delivery is at-least-once; consumers still need idempotent handling.
 - Dashboard overview, transactions, cards, merchants, payment schemes, scenario library and scenario-run/evidence workflows.
+- Synthetic card issuance validation: trimmed nonblank cardholder names (maximum 255 characters), configured networks, finite positive two-decimal balances, exact valid non-past `YYYY-MM-DD` expiry dates, and rejection of undeclared PAN/CVV/CVC fields. The dashboard mirrors these constraints with required controls, a local-date expiry minimum and two-decimal balance step.
 - CLI commands for listing, inspecting, running, replaying and exporting scenarios. Run/replay require an explicitly supplied handler factory.
 - Local Docker Compose stack and Vercel-hosted dashboard/API arrangement.
 
@@ -173,6 +174,34 @@ The Days 1–8 coverage audit and later implementation updates identify the foll
 ## 5. Updated active engineering roadmap
 
 The original 30 days are closed. The following is the active post-roadmap sequence. Work is gated: do not begin the next feature while the current acceptance gate is failing or unverified.
+
+### Active 40-day product roadmap
+
+The active 40-day product track began on 25 December 2026 and is separate from the historical 30-day scenario-reliability plan above. The original 30-day plan remains closed and is not renumbered.
+
+| Day / range | Focus | Status |
+|---|---|---|
+| Days 1–5 | Repository baseline, product/domain review and merchant foundation | Completed in prior checkpoints; see the implementation and CI evidence recorded in the project history. |
+| Day 6 | Card listing, card details and transaction-derived merchant activity | Complete. Commit `f771cb6d990e64b031f96cb43a020b0a1552b208`; CI run [#382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928) passed 356 Python unit/API tests, 20 PostgreSQL integration tests and 15 Playwright E2E tests. |
+| Day 7 | Synthetic card creation and validation | **Complete.** Implementation commit [`4af2f56`](https://github.com/Atharvagarud137/PayGuard-AI/commit/4af2f5691895c93b9d9ba9cd8e62893d0ec2ebcd); CI [#397](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52801269574) passed 363 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests, plus lint/build and dependency audits. Both Vercel checks passed. A read-only hosted smoke test passed for dashboard load and form attributes; no hosted card was created. |
+| Days 8–9 | Card lifecycle, masking, access restrictions and end-to-end regression | Existing status/expiry and masking behavior is present; continue with any remaining acceptance gaps and hosted write verification rather than duplicating implemented work. |
+| Days 10–12 | Payment-scheme catalogue and rules | Planned. |
+| Days 13–17 | Transaction workflows and lifecycle correctness | Planned. |
+| Days 18–20 | Audit and webhook reliability | Planned. |
+| Days 21–27 | Security hardening | Planned. |
+| Days 28–32 | AI foundation for evidence analysis | Planned; deterministic payment behavior remains authoritative. |
+| Days 33–36 | Advanced AI capabilities and evaluation | Planned; no AI payment mutation. |
+| Days 37–40 | End-to-end integration, verification and release | Planned. |
+
+#### Day 7 implementation record
+
+- **Input contract:** cardholder name is trimmed, nonblank and limited to 255 characters; network must be `VISA`, `MASTERCARD` or `GENERIC`; initial balance must be finite, positive and no more than two decimal places.
+- **Expiry contract:** card creation accepts only exact `YYYY-MM-DD` strings that represent a real calendar date and are not in the past. The shared expiry parser continues to support legacy `MM/YYYY` and `MM/YY` values for previously stored records; this does not widen the new-card request contract.
+- **Synthetic-data boundary:** request models reject undeclared fields, including PAN/CVV/CVC. The UI has no PAN/card-number/CVV/CVC inputs. Card identifiers remain generated and masked synthetic values.
+- **Dashboard validation:** required controls, a dynamic local-date minimum on expiry, and a positive balance field with `min=0.01` and `step=0.01`; client-side validation also rejects blank names, malformed amounts and past dates.
+- **Regression evidence:** new API tests cover name trimming/blank/length, noncanonical and impossible expiry dates, over-precision balances and forbidden PAN/CVV input. A Playwright test covers whitespace-only cardholder rejection.
+- **Hosted smoke test (30 December 2026):** dashboard and Cards page loaded; issue form showed all four allowed fields; expiry `min=2026-12-30`; balance `step=0.01`; no sensitive card-data inputs. The test was read-only and did not submit a card.
+- **Limitations:** hosted card-creation write persistence was not exercised. Existing demo records include a far-future expiry value; no maximum expiry horizon has been specified, so no arbitrary upper bound was introduced.
 
 ### Phase A — Establish a trustworthy current baseline
 

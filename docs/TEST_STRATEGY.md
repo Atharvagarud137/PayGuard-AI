@@ -2,14 +2,14 @@
 
 ## Current verification baseline (30 December 2026)
 
-The latest detailed implementation run is [GitHub Actions #382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928), on the Day 6 card-detail implementation commit. It passed:
-- Python unit/API suite: 356 tests.
+The latest detailed implementation run is [GitHub Actions #397](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52801269574), on Day 7 card-issuance validation commit [`4af2f56`](https://github.com/Atharvagarud137/PayGuard-AI/commit/4af2f5691895c93b9d9ba9cd8e62893d0ec2ebcd). It passed:
+- Python unit/API suite: 363 tests.
 - PostgreSQL integration suite: 20 tests.
-- Playwright Chromium E2E suite: 15 tests.
+- Playwright Chromium E2E suite: 16 tests.
 - Dashboard lint and production build.
-- Python and JavaScript dependency security audits.
+- Python and JavaScript dependency audits.
 
-The subsequent documentation commit `3ff4b2edd6cc21343d32668e7deaa7a986c111e9` passed all three required jobs in [run #383](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686301083). Its job metadata confirms success but does not provide a new detailed test-count report. Treat run #382 as the detailed test-count baseline and run #383 as the latest full CI job-success evidence.
+This is 399 passing tests across the three test suites. Both Vercel deployment status checks succeeded for the implementation commit. A read-only hosted smoke test confirmed the dashboard and issue form rendered with the expected validation attributes; it did not create or modify hosted records.
 
 The Day 6 card E2E regression verifies that one synthetic card can show activity from multiple merchants through separate transactions. Tests use isolated synthetic PostgreSQL data; they do not validate a real payment network or all possible concurrency schedules.
 
@@ -95,7 +95,7 @@ The audit hash chain is tamper-evident against ordinary application operations, 
 
 The E2E fixtures seed synthetic backend state through the API and use Playwright Chromium for the browser assertions. The frontend and backend are started separately from pytest. The E2E suite does not replace unit or API tests.
 
-Current E2E cases cover card creation, dashboard load, transactions page load/empty state, authorized transaction visibility and lifecycle inspection.
+Current E2E cases cover card creation, required-field validation for a whitespace-only cardholder name, the absence of PAN/CVV/CVC form inputs, dashboard load, transactions page load/empty state, authorized transaction visibility and lifecycle inspection.
 
 ## CI workflow
 
@@ -177,6 +177,12 @@ Each daily increment adds relevant regression coverage and runs existing CI. Fai
 
 The persistence increment adds PostgreSQL integration coverage for definition round trips, ordered versions, insert-only version uniqueness, missing-definition handling, run creation, exact-version frozen snapshots, run retrieval/list filtering and pagination, invalid inputs, and runtime column privileges. Canonical digest comparison, tagged Decimal round trips that preserve numeric strings, and the 64 KiB payload limit are covered. CI run #86 passed all three jobs for the corrected import commit. Run #87 failed 6 persistence tests because plain JSON strings lost Decimal type identity; run #88 failed 3 run-snapshot tests because the create-run path still used the ordinary JSON serializer. The tagged serializer and corrected run-snapshot path are pending CI. Local PostgreSQL execution was unavailable in the scheduled environment.
 \n\n## Day 6 runner skeleton tests\n\nRunner tests cover declared-order execution/context, missing handlers, dependency skips, independent-step continuation, sanitized failures, scalar-output validation, Decimal preservation and the deliberate RUNNING status pending Day 7 assertion evaluation. CI is the verification gate; local execution was unavailable.\n
+
+## Day 7 of the 40-day card-management track: synthetic card creation and validation
+
+The API rejects noncanonical date strings (including compact ISO dates, ISO week dates, unpadded dates and whitespace-padded dates), impossible calendar dates and past dates. It trims cardholder names, rejects blank or over-255-character values, validates configured networks and rejects balances that are zero, negative or have more than two decimal places. Extra `pan` and `cvv` fields are rejected and their submitted values are not echoed in validation responses. The dashboard adds required controls, a local-date minimum for expiry and two-decimal balance validation. The new Playwright regression confirms a whitespace-only cardholder name is rejected before submission.
+
+CI run [#397](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52801269574) passed all three jobs: 363 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests; dashboard lint/build and both dependency audits passed. The hosted read-only smoke test passed for dashboard load and form attributes. A hosted write/create operation was deliberately not performed.
 
 ## Day 7 assertions and finalization
 

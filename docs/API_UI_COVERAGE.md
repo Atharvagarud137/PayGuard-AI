@@ -4,7 +4,7 @@
 
 The card detail workflow fetches the selected card, its transaction history and merchant records. The dashboard derives merchant activity from transaction merchant IDs and displays merchant name/ID, status, transaction count and latest activity. One card may therefore show multiple merchants; there is no permanent card-to-merchant ownership relation.
 
-The regression test `test_card_details_show_all_transaction_merchant_associations` was added in `tests/e2e/test_cards.py`. CI run [#382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928) passed 15 Playwright E2E tests, 356 Python unit/API tests and 20 PostgreSQL integration tests. The subsequent documentation commit passed all three CI jobs in [run #383](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686301083).
+The regression test `test_card_details_show_all_transaction_merchant_associations` was added in `tests/e2e/test_cards.py`. Day 6 CI run [#382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928) passed 15 Playwright E2E tests, 356 Python unit/API tests and 20 PostgreSQL integration tests. Day 7 card-issuance validation was verified on commit [`4af2f56`](https://github.com/Atharvagarud137/PayGuard-AI/commit/4af2f5691895c93b9d9ba9cd8e62893d0ec2ebcd) by CI [run #397](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52801269574): 363 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests passed; dashboard lint/build and both dependency audits passed.
 
 The merchant detail panel still needs a dedicated fetch from `GET /api/v1/merchants/{merchant_id}` if that is the intended product behavior. Merchant existence/status enforcement during authorization also remains a policy decision. Do not silently treat either as complete.
 
@@ -40,8 +40,15 @@ This matrix distinguishes API availability, dashboard behavior, and automated ev
 | Retrieve one card | `GET /api/v1/cards/{card_id}` | Card details panel | API lifecycle tests and Playwright E2E coverage. |
 | Change card status | `PATCH /api/v1/cards/{card_id}/status` | Activate/deactivate actions | API lifecycle tests and Playwright E2E coverage. |
 | Reject manual EXPIRED status | Request validation | No manual EXPIRED action | API test; EXPIRED is derived from expiry. |
-| Expiry validation | Card creation accepts ISO `YYYY-MM-DD`; shared parser also reads legacy `MM/YYYY` and `MM/YY` persisted values | Date input on issuance | API tests; authorization and status changes check expiry at operation time. |
-| Cardholder and balance validation | Request schema | Issue form | API tests; trimmed nonblank cardholder and positive two-decimal balance. |
+| Expiry validation | New card creation accepts only exact `YYYY-MM-DD` dates that are valid calendar dates and not in the past; shared parser retains legacy `MM/YYYY` and `MM/YY` support for existing stored records | Date input with a dynamic minimum of today | API tests reject noncanonical, impossible and past dates; authorization and status changes check expiry at operation time. |
+| Cardholder and balance validation | Request schema and form validation | Issue form | API tests cover trimming, blank/overlong names, positive finite balance and two-decimal precision; UI uses required fields, `min=0.01` and `step=0.01`. |
+| Synthetic-data boundary | Strict request model | Issue form | PAN/CVV/CVC fields are not rendered; extra sensitive fields are rejected with HTTP 422 and submitted values are not echoed. |
+
+## Day 7 card-issuance verification
+
+The card issuance form exposes only cardholder name, configured network, initial balance and expiry date. The browser enforces required fields, a positive balance with `step=0.01`, and an expiry-date minimum set to the user's local current date. The API independently enforces a trimmed nonblank cardholder name (maximum 255 characters), supported network, finite positive two-decimal balance, exact canonical `YYYY-MM-DD` format, valid calendar date and non-past expiry. Extra fields are forbidden; real PAN/CVV/CVC data must never be submitted.
+
+CI [#397](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52801269574) passed 363 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests, plus dashboard lint/build and dependency audits. Both Vercel deployment status checks passed for implementation commit `4af2f5691895c93b9d9ba9cd8e62893d0ec2ebcd`. A read-only hosted smoke test on 30 December 2026 confirmed the dashboard and issue form rendered, the expiry minimum was `2026-12-30`, balance precision was `0.01`, and no PAN/CVV/CVC inputs were present. No hosted card was created during that smoke test.
 
 ## Payment and merchant association
 

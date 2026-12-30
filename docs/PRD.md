@@ -8,10 +8,10 @@ PayGuard-AI currently provides PostgreSQL-backed synthetic payment lifecycle wor
 
 The current Alembic migration head is revision **013**. The dashboard uses a same-origin API proxy path, with Vite forwarding locally and a server-side Vercel proxy attaching the API key in hosted deployments. AI-assisted RCA and AI test generation remain deferred; the application does not make AI-driven payment mutations.
 
-CI run [#382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928) verified the Day 6 card-detail implementation with 391 tests across Python unit/API, PostgreSQL integration and Playwright E2E suites. Documentation commit CI [#383](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686301083) passed all three jobs. The product remains a synthetic portfolio/reliability lab, not a payment processor or PCI-assessed system.
+Day 6 CI run [#382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928) verified card details and transaction-derived merchant activity. Day 7 card-issuance validation was verified on implementation commit [`4af2f56`](https://github.com/Atharvagarud137/PayGuard-AI/commit/4af2f5691895c93b9d9ba9cd8e62893d0ec2ebcd) by CI [run #397](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52801269574): 363 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests passed, with lint/build and dependency audits successful. Both Vercel status checks passed; the hosted smoke test was read-only. The product remains a synthetic portfolio/reliability lab, not a payment processor or PCI-assessed system.
 
 
-**Status date: 15 December 2026.**
+**Status date: 30 December 2026.**
 
 ## Product overview
 
@@ -87,7 +87,7 @@ It is not a payment processor and does not connect to real card networks, banks,
 
 | Requirement | Status |
 |---|---|
-| Card issuance and lookup | Implemented for synthetic records |
+| Card issuance and lookup | Implemented for synthetic records; strict cardholder, network, balance and expiry validation; PAN/CVV/CVC inputs rejected |
 | Authorization / capture / settlement / refund | Implemented |
 | Transaction history and dashboard views | Implemented |
 | Idempotency for authorization, capture, settlement and refund | Implemented |
