@@ -201,6 +201,7 @@ The active 40-day product track began on 25 December 2026 and is separate from t
 - **Dashboard validation:** required controls, a dynamic local-date minimum on expiry, and a positive balance field with `min=0.01` and `step=0.01`; client-side validation also rejects blank names, malformed amounts and past dates.
 - **Regression evidence:** new API tests cover name trimming/blank/length, noncanonical and impossible expiry dates, over-precision balances and forbidden PAN/CVV input. A Playwright test covers whitespace-only cardholder rejection.
 - **Hosted smoke test (30 December 2026):** dashboard and Cards page loaded; issue form showed all four allowed fields; expiry `min=2026-12-30`; balance `step=0.01`; no sensitive card-data inputs. The test was read-only and did not submit a card.
+- **Documentation reconciliation:** the Day 7 contract and evidence were propagated to `README.md`, `docs/API_SPEC.md`, `docs/API_UI_COVERAGE.md`, `docs/TEST_STRATEGY.md`, `docs/PRD.md` and `docs/RELEASE_READINESS.md` in documentation commit `673f51e611d5806ccedee2dc4a27ec6c8d1bad9b`.
 - **Limitations:** hosted card-creation write persistence was not exercised. Existing demo records include a far-future expiry value; no maximum expiry horizon has been specified, so no arbitrary upper bound was introduced.
 
 ### Phase A — Establish a trustworthy current baseline
