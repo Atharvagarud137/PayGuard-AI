@@ -46,6 +46,14 @@ const INITIAL_FORM: CardFormState = {
     expiry_date: "",
 }
 
+function getTodayDateInputValue(): string {
+    const today = new Date()
+    const year = today.getFullYear()
+    const month = String(today.getMonth() + 1).padStart(2, "0")
+    const day = String(today.getDate()).padStart(2, "0")
+    return `${year}-${month}-${day}`
+}
+
 function formatCurrency(amount: number): string {
     return new Intl.NumberFormat("en-US", {
         style: "currency",
@@ -204,8 +212,8 @@ export default function Cards() {
         const cardholderName =
             form.cardholder_name.trim()
 
-        const initialBalance =
-            Number(form.initial_balance)
+        const balanceText = form.initial_balance.trim()
+        const initialBalance = Number(balanceText)
 
         if (!cardholderName) {
             setFormError(
@@ -215,11 +223,12 @@ export default function Cards() {
         }
 
         if (
+            !/^(?:\\d+(?:\\.\\d{1,2})?|\\.\\d{1,2})$/.test(balanceText) ||
             !Number.isFinite(initialBalance) ||
             initialBalance <= 0
         ) {
             setFormError(
-                "Initial balance must be greater than zero.",
+                "Initial balance must be greater than zero and have at most two decimal places.",
             )
             return
         }
@@ -227,6 +236,13 @@ export default function Cards() {
         if (!form.expiry_date) {
             setFormError(
                 "Expiry date is required.",
+            )
+            return
+        }
+
+        if (form.expiry_date < getTodayDateInputValue()) {
+            setFormError(
+                "Expiry date cannot be in the past.",
             )
             return
         }
@@ -651,6 +667,7 @@ export default function Cards() {
                                 }
                                 placeholder="e.g. Demo Cardholder"
                                 maxLength={255}
+                                required
                                 disabled={submitting}
                                 autoComplete="off"
                             />
@@ -678,6 +695,7 @@ export default function Cards() {
                                         }),
                                     )
                                 }
+                                required
                                 disabled={submitting}
                             >
                                 <option value="VISA">
@@ -708,6 +726,7 @@ export default function Cards() {
                                 type="number"
                                 min="0.01"
                                 step="0.01"
+                                required
                                 value={
                                     form.initial_balance
                                 }
@@ -738,6 +757,8 @@ export default function Cards() {
                             <input
                                 id="expiry-date"
                                 type="date"
+                                min={getTodayDateInputValue()}
+                                required
                                 value={
                                     form.expiry_date
                                 }
