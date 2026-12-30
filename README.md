@@ -259,3 +259,5 @@ PayGuard-AI is an engineering project for exploring payment-domain correctness, 
 
 Card-list and card-detail reads now derive `EXPIRED` consistently from the expiry date. The projection is read-only and does not mutate PostgreSQL during GET requests. Manual EXPIRED status remains prohibited, expired cards cannot be reactivated, and authorization independently checks expiry. New API regression tests cover list/detail consistency and read-side non-mutation. CI verification for the Day 8 commits is pending.
 
+The card lifecycle E2E regression also verifies the dashboard's ACTIVE → INACTIVE → ACTIVE status flow. Card management endpoints remain protected by the service API key, and the UI exposes masked identifiers only. The Day 8 CI run is pending.
+
