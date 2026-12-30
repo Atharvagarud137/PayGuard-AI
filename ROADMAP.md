@@ -204,6 +204,15 @@ The active 40-day product track began on 25 December 2026 and is separate from t
 - **Documentation reconciliation:** the Day 7 contract and evidence were propagated to `README.md`, `docs/API_SPEC.md`, `docs/API_UI_COVERAGE.md`, `docs/TEST_STRATEGY.md`, `docs/PRD.md` and `docs/RELEASE_READINESS.md` in documentation commit `673f51e611d5806ccedee2dc4a27ec6c8d1bad9b`.
 - **Limitations:** hosted card-creation write persistence was not exercised. Existing demo records include a far-future expiry value; no maximum expiry horizon has been specified, so no arbitrary upper bound was introduced.
 
+#### Day 8 card lifecycle consistency
+
+- Existing lifecycle behavior was reviewed rather than reimplemented: cards support ACTIVE/INACTIVE transitions; EXPIRED is derived and cannot be set manually; expired cards cannot be reactivated; authorization checks card status and expiry.
+- A read-path inconsistency was fixed: `GET /api/v1/cards` now applies the same derived expiry status as `GET /api/v1/cards/{card_id}`. Expired cards therefore display as `EXPIRED` in list and detail views, including when their stored status is INACTIVE.
+- The derived status is a response projection only. GET requests do not persist a status update to PostgreSQL.
+- API regressions cover expired list results and verify that a detail read does not mutate the stored status.
+- Exact-HEAD CI and deployment verification are pending. Do not mark Day 8 complete until all required checks pass.
+
+
 ### Phase A — Establish a trustworthy current baseline
 
 **Priority: P0. Do this first.**
