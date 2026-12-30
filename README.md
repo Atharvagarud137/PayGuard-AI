@@ -219,6 +219,8 @@ PayGuard-AI includes application-level reliability and security controls, but it
 
 ## Roadmap
 
+The consolidated [ROADMAP.md](ROADMAP.md) is the primary living plan, including completed milestones, current engineering priorities, release gates and the LinkedIn build-in-public schedule. The [30-day reliability roadmap](docs/ROADMAP_30_DAY_RELIABILITY_LAB.md) remains available as the historical day-by-day record, while the [Days 1–8 coverage audit](docs/ROADMAP_DAYS_01_08_COVERAGE_AUDIT.md) records later dashboard and payment-domain follow-ups.
+
 The project is being developed incrementally, with current work focused on completing core payment-domain workflows, strengthening persistence and security, expanding deterministic scenario coverage, and improving evidence and observability.
 
 AI-assisted root-cause analysis and test generation are later-stage goals. The deterministic execution and evidence foundation comes first. The repository's [roadmap documentation](docs/ROADMAP_30_DAY_RELIABILITY_LAB.md) contains an earlier engineering plan and may not reflect the latest active development schedule.
