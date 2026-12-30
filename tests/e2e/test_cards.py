@@ -52,7 +52,11 @@ def test_card_details_and_status_lifecycle(dashboard_page: Page):
 
     detail_panel.get_by_role("button", name="Deactivate Card").click()
     expect(detail_panel.get_by_text("INACTIVE", exact=True)).to_be_visible()
-    expect(detail_panel.get_by_role("button", name="Activate Card")).to_be_visible()
+    activate_button = detail_panel.get_by_role("button", name="Activate Card")
+    expect(activate_button).to_be_visible()
+    activate_button.click()
+    expect(detail_panel.get_by_text("ACTIVE", exact=True)).to_be_visible()
+    expect(detail_panel.get_by_role("button", name="Deactivate Card")).to_be_visible()
 
 def test_card_details_show_all_transaction_merchant_associations(
         dashboard_page: Page,
