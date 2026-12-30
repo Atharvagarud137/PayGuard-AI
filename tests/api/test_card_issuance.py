@@ -100,3 +100,90 @@ def test_issue_card_rejects_expired_date(client):
         "expiry_date": "2020-01-31",
     })
     assert response.status_code == 422
+
+
+def test_issue_card_trims_cardholder_name(client):
+    response = client.post("/api/v1/cards", json={
+        "cardholder_name": "  Demo Cardholder  ",
+        "network": "VISA",
+        "initial_balance": 100.25,
+        "expiry_date": "2028-12-31",
+    })
+
+    assert response.status_code == 201
+    assert response.json()["cardholder_name"] == "Demo Cardholder"
+
+
+def test_issue_card_rejects_blank_cardholder_name(client):
+    response = client.post("/api/v1/cards", json={
+        "cardholder_name": "   ",
+        "network": "VISA",
+        "initial_balance": 100,
+        "expiry_date": "2028-12-31",
+    })
+
+    assert response.status_code == 422
+
+
+def test_issue_card_rejects_cardholder_name_over_255_characters(client):
+    response = client.post("/api/v1/cards", json={
+        "cardholder_name": "A" * 256,
+        "network": "VISA",
+        "initial_balance": 100,
+        "expiry_date": "2028-12-31",
+    })
+
+    assert response.status_code == 422
+
+
+def test_issue_card_rejects_noncanonical_iso_expiry_dates(client):
+    for expiry_date in (
+        "20281231",
+        "2028-W52-7",
+        "2028-2-3",
+        " 2028-12-31 ",
+    ):
+        response = client.post("/api/v1/cards", json={
+            "cardholder_name": "Expiry Format Test",
+            "network": "VISA",
+            "initial_balance": 100,
+            "expiry_date": expiry_date,
+        })
+        assert response.status_code == 422, expiry_date
+
+
+def test_issue_card_rejects_impossible_calendar_date(client):
+    response = client.post("/api/v1/cards", json={
+        "cardholder_name": "Invalid Calendar Date",
+        "network": "VISA",
+        "initial_balance": 100,
+        "expiry_date": "2028-02-30",
+    })
+
+    assert response.status_code == 422
+
+
+def test_issue_card_rejects_balance_with_more_than_two_decimal_places(client):
+    response = client.post("/api/v1/cards", json={
+        "cardholder_name": "Precision Test",
+        "network": "VISA",
+        "initial_balance": 100.001,
+        "expiry_date": "2028-12-31",
+    })
+
+    assert response.status_code == 422
+
+
+def test_issue_card_rejects_pan_and_cvv_input_fields(client):
+    response = client.post("/api/v1/cards", json={
+        "cardholder_name": "Synthetic Only",
+        "network": "VISA",
+        "initial_balance": 100,
+        "expiry_date": "2028-12-31",
+        "pan": "4111111111111111",
+        "cvv": "123",
+    })
+
+    assert response.status_code == 422
+    assert "4111111111111111" not in response.text
+    assert "123" not in response.text
