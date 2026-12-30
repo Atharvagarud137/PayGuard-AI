@@ -1489,3 +1489,8 @@ Day 9 verification: CI run [#101](https://github.com/Atharvagarud137/PayGuard-AI
 ## Reliability implementation note (14 December 2026)
 
 The API's existing payment mutation transaction boundaries, PostgreSQL row locks and idempotency-key advisory locking are covered by PostgreSQL integration tests. The Day 23 concurrency harness is test-only and does not add an API endpoint or change request/response contracts. CI run [#146](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/49212063005) passed 264 Python unit/API tests (1 warning), 6 dashboard E2E tests (2 warnings) and dependency audits. This document remains a descriptive contract; runtime OpenAPI is authoritative for exact endpoint schemas.
+
+## Card lifecycle and derived expiry status
+
+`GET /api/v1/cards` and `GET /api/v1/cards/{card_id}` return `status: EXPIRED` whenever the parsed expiry date is earlier than the current server-local date, regardless of the persisted ACTIVE or INACTIVE value. This is a read-time derived status: these GET requests do not write the derived value back to PostgreSQL. The card status PATCH endpoint rejects manual `EXPIRED` values and returns HTTP 409 when the card's expiry date is in the past; expired cards cannot be reactivated. An expiry date equal to today's date remains valid for that date under the current date-level rule. Authorization independently checks both ACTIVE status and expiry before processing.
+
