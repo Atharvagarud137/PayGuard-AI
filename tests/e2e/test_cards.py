@@ -51,3 +51,38 @@ def test_card_details_and_status_lifecycle(dashboard_page: Page):
     detail_panel.get_by_role("button", name="Deactivate Card").click()
     expect(detail_panel.get_by_text("INACTIVE", exact=True)).to_be_visible()
     expect(detail_panel.get_by_role("button", name="Activate Card")).to_be_visible()
+
+def test_card_details_show_all_transaction_merchant_associations(
+        dashboard_page: Page,
+        backend_url: str,
+        issued_e2e_card: dict,
+        authorized_transaction: dict,
+):
+    """A card can transact with multiple merchants; details show observed history, not ownership."""
+
+    second_merchant_id = "e2e-merchant-002"
+    with Client(base_url=backend_url, timeout=10.0) as client:
+        response = client.post(
+            "/api/v1/transactions/authorize",
+            json={
+                "card_id": issued_e2e_card["card_id"],
+                "amount": 25,
+                "merchant_id": second_merchant_id,
+            },
+        )
+
+    assert response.status_code == 200, response.text
+
+    cards_page = CardsPage(dashboard_page)
+    cards_page.open()
+    cards_page.cards_list_panel.get_by_role("button", name="Details").last.click()
+
+    detail_panel = dashboard_page.locator(".card-detail-panel")
+    activity = detail_panel.get_by_role("region", name="Merchant activity")
+    expect(activity).to_be_visible()
+    expect(activity.get_by_text("e2e-merchant-001", exact=True)).to_be_visible()
+    expect(activity.get_by_text(second_merchant_id, exact=True)).to_be_visible()
+    expect(activity.get_by_text("2 merchants", exact=True)).to_be_visible()
+    expect(activity.get_by_text("1 transaction", exact=True)).to_have_count(2)
+    expect(activity.get_by_text("not permanently assigned to one merchant")).to_be_visible()
+
