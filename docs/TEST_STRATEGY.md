@@ -257,3 +257,8 @@ The Day 23 implementation CI [run #145](https://github.com/Atharvagarud137/PayGu
 ## Current-head verification addendum (27 December 2026)
 
 The Day 1–8 scenario schema, persistence, runner, assertion and evidence test layers were reviewed against current `main` HEAD `2eb24393e2023b975edbc4b68e494361f72295e2`. GitHub Actions [run #292](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/51962263791) passed all three required jobs: Python unit/API/integration tests, dashboard lint/build and E2E, and Python/JavaScript dependency audits. The inspected workflow metadata exposes job success but not reliable aggregate test counts, so none are inferred here. Local execution is not claimed.
+
+## Day 8 card lifecycle regression additions
+
+`tests/api/test_card_lifecycle.py` now covers expiry projection on `GET /api/v1/cards` and `GET /api/v1/cards/{card_id}`. An expired card must be reported as `EXPIRED` in both read paths, including when the stored status is INACTIVE. The detail-read regression also refreshes the database row and confirms that the derived status is not persisted as a side effect of GET. Existing lifecycle tests cover ACTIVE/INACTIVE transitions, rejection of manual EXPIRED, and rejection of reactivation after expiry. These additions require CI verification on the exact commit before being marked passed.
+
