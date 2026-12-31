@@ -292,3 +292,8 @@ The user reports passing all six hosted dashboard acceptance checks below. Recor
 **Acceptance status: 6/6 user-reported checks passed.** Keep these results separate from automated CI evidence. They support the hosted synthetic-data demo acceptance claim but do not establish production readiness, formal accessibility conformance, or exhaustive browser/device coverage.
 
 Automated CI run [#426](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52904751494), for commit `6b75a3b9721fc26828175b738965df4d445323b7`, completed successfully: 367 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests passed. Dashboard lint/build and Python/npm dependency audits passed. Both Vercel status checks succeeded for the same commit.
+
+
+## Payment scheme catalogue regression additions (31 December 2026)
+
+The scheme catalogue API tests validate seeded Visa/Mastercard/RuPay debit and credit profiles, status/card-type/network filters, detail and not-found behavior, invalid filter values, configuration schema constraints, market/funding consistency, database integrity constraints and duplicate profile rejection. Service-key tests protect list and detail endpoints outside test mode. PostgreSQL privilege coverage asserts the runtime role can SELECT from `payment_schemes` but cannot INSERT, UPDATE or DELETE and is not the table owner. Playwright verifies all six dashboard profiles, card-type/network filters and read-only detail rendering. Exact-commit CI remains the acceptance gate for these additions; hosted scheme acceptance is tracked separately.
