@@ -244,3 +244,10 @@ The payment-scheme catalogue is intentionally isolated from the payment executio
 Consequently, the catalogue currently supports inspection of six synthetic Visa/Mastercard/RuPay debit/credit profiles only. It does not provide scheme selection, payment eligibility, network routing, issuer/acquirer behavior, certification or live network integration. No merchant-to-scheme relationship exists or is implied. The merchant identifier remains transaction-level context, not a scheme association.
 
 This separation is deliberate for the current scope. Do not introduce a scheme relationship, runtime compatibility check, routing component or schema migration without an approved product contract that defines how a profile is selected, what compatibility means, and how unsupported combinations fail. The catalogue remains migration-maintained and SELECT-only to the runtime database role.
+
+
+## Day 12 scheme integration requirements and compatibility boundary (31 December 2026)
+
+No scheme integration component is introduced. PaymentSchemeDB remains an isolated, read-only catalogue. The card model's network attribute is not a scheme-profile foreign key; transactions have no scheme reference; merchant records have no scheme association; and the payment service does not resolve catalogue profiles. This avoids coupling payment mutations to descriptive metadata before selection and compatibility semantics are approved.
+
+A future design must define deterministic profile selection, card and merchant compatibility, geography, profile lifecycle, operation mapping, failure timing, transaction atomicity/idempotency, evidence snapshotting and replay semantics before introducing relationships or routing. See [Payment Scheme Integration Requirements](PAYMENT_SCHEME_INTEGRATION_REQUIREMENTS.md). No migration or runtime code change is part of Day 12.
