@@ -264,3 +264,12 @@ The Day 1–8 scenario schema, persistence, runner, assertion and evidence test 
 
 The Day 8 Playwright regression in `tests/e2e/test_cards.py` now verifies the dashboard's complete ACTIVE → INACTIVE → ACTIVE interaction, including visible status and action-label changes. Existing security coverage protects card list/detail/status endpoints with the service API key and rejects real-card-data request fields. Exact-HEAD CI remains the acceptance gate.
 
+
+
+## Day 9 card expiry boundary tests
+
+The card lifecycle API suite now adds explicit regression checks for:
+- Read-only list projection: an expired card stored as INACTIVE is returned as EXPIRED, while a refreshed database entity remains INACTIVE.
+- Expiry-date boundary: a card expiring on the current server-local date remains ACTIVE in both list and detail responses.
+
+These complement existing tests for list/detail expiry consistency, manual EXPIRED rejection, expired-card reactivation rejection, ACTIVE/INACTIVE transitions, masking and protected card routes. The new tests were committed in `0ed4fd898b07dd9d871d114c42cbf32fa4ad3a60`; exact-HEAD CI is the acceptance gate and is pending.
