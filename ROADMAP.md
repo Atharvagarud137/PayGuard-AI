@@ -186,8 +186,8 @@ The active 40-day product track began on 25 December 2026 and is separate from t
 | Day 7 | Synthetic card creation and validation | **Complete.** Implementation commit [`4af2f56`](https://github.com/Atharvagarud137/PayGuard-AI/commit/4af2f5691895c93b9d9ba9cd8e62893d0ec2ebcd); CI [#397](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52801269574) passed 363 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests, plus lint/build and dependency audits. Both Vercel checks passed. A read-only hosted smoke test passed for dashboard load and form attributes; no hosted card was created. |
 | Day 8 | Card lifecycle consistency and expiry projection | **Complete.** List/detail expiry projection and dashboard ACTIVE ↔ INACTIVE E2E regression; exact-commit CI #413 and both Vercel checks passed. |
 | Day 9 | Card expiry boundary and read-only lifecycle regression | **Complete.** Expiry boundary/read-only API regressions passed in exact-commit CI #426; both Vercel checks passed. Six hosted dashboard acceptance checks were subsequently user-confirmed as passed; see hosted acceptance update below. |
-| Day 10 | Payment-scheme catalogue verification and regression hardening | **Complete with one hosted observation under reconciliation.** A read-only hosted browser session on 31 December confirmed all six profiles, correct card-type/network/combined filtering and RuPay Credit detail rendering. A post-deployment browser automation pass reported that the visible result counter remained at `6 results` while the filtered card grid changed. The counter is derived from `visible.length` in React, and the current Playwright test asserts `6`, `3`, `2` and `1` result counts; exact-HEAD CI #452 passed. Treat the hosted counter discrepancy as unconfirmed until reproduced with direct browser instrumentation. Hosted DevTools console/network and tablet/mobile checks were not available. |\n| Day 11 | Scheme-domain decisions and integration-boundary audit | **Complete (documentation-only).** Catalogue remains descriptive/read-only; no scheme foreign key, merchant-scheme relation, eligibility enforcement or routing. Exact-HEAD CI pending for this documentation increment. |
-| Days 13–17 | Transaction workflows and lifecycle correctness | Planned. |
+| Day 10 | Payment-scheme catalogue verification and regression hardening | **Complete with one hosted observation under reconciliation.** A read-only hosted browser session on 31 December confirmed all six profiles, correct card-type/network/combined filtering and RuPay Credit detail rendering. A post-deployment browser automation pass reported that the visible result counter remained at `6 results` while the filtered card grid changed. The counter is derived from `visible.length` in React, and the current Playwright test asserts `6`, `3`, `2` and `1` result counts; exact-HEAD CI #452 passed. Treat the hosted counter discrepancy as unconfirmed until reproduced with direct browser instrumentation. Hosted DevTools console/network and tablet/mobile checks were not available. |\n| Day 11 | Scheme-domain decisions and integration-boundary audit | **Complete.** Catalogue remains descriptive/read-only; no scheme foreign key, merchant-scheme relation, eligibility enforcement or routing. Exact-HEAD CI #459 passed all required jobs and both Vercel checks for `cd129b15c298eea32844e1790f7b98d0622cdf2a`. |
+| Day 12 | Scheme integration requirements and transaction compatibility decisions | **Complete (documentation-only).** Defined the future selection, compatibility, lifecycle, operation-mapping, rejection, atomicity/idempotency and evidence/replay requirements. No runtime enforcement or migration. |\n| Days 13–17 | Transaction workflows and lifecycle correctness | Planned. |
 | Days 18–20 | Audit and webhook reliability | Planned. |
 | Days 21–27 | Security hardening | Planned. |
 | Days 28–32 | AI foundation for evidence analysis | Planned; deterministic payment behavior remains authoritative. |
@@ -487,3 +487,39 @@ The baseline immediately before this documentation increment was commit 66821f67
 The Day 10 hosted result-counter discrepancy remains unconfirmed and is not closed by this audit. No new hosted mutations, network integrations or payment behavior were exercised.
 
 **Exit:** domain boundary and current non-integration are explicit across the catalogue, architecture, API, UI coverage and test strategy documents. Day 12 remains gated on this documentation commit's exact-HEAD CI verification.
+
+
+## Day 12 — Scheme integration requirements and transaction compatibility decisions (31 December 2026)
+
+**Status: Complete (requirements and decisions only; no runtime integration).**
+
+Day 12 builds on the Day 11 boundary audit. It converts the open questions into an explicit pre-implementation contract without inventing scheme behavior.
+
+### Decisions
+
+- The six synthetic profiles remain a read-only descriptive catalogue.
+- No profile is inferred from a card network, merchant or transaction operation.
+- Catalogue labels `PURCHASE`, `REFUND`, `REVERSAL` and `AUTHORIZATION_HOLD` are not aliases for authorization, capture, settlement or refund service methods.
+- No scheme eligibility check, routing, merchant-scheme association, transaction scheme reference, API field or migration is approved.
+- A future implementation must define selection source, card/merchant/geography compatibility, profile lifecycle, operation mapping, stable pre-mutation rejection semantics, atomicity/idempotency, evidence snapshot and replay behavior.
+- A minimum positive/negative, lifecycle, concurrency and replay test matrix is recorded before implementation.
+
+### Documents updated
+
+- `docs/PAYMENT_SCHEME_INTEGRATION_REQUIREMENTS.md` (new requirements and decision record).
+- `docs/PAYMENT_SCHEME_CATALOGUE_RULES.md`.
+- `docs/ARCHITECTURE.md`.
+- `docs/API_SPEC.md`.
+- `docs/API_UI_COVERAGE.md`.
+- `docs/TEST_STRATEGY.md`.
+- `docs/PRD.md`.
+- `docs/RELEASE_READINESS.md`.
+- `ROADMAP.md`.
+
+### Verification and limitations
+
+This is a documentation-only increment. No payment behavior, API, UI, database schema, migration, role privilege or hosted record was changed. Existing Day 11 exact-HEAD CI evidence is not evidence for this new commit; the new exact-HEAD CI and deployment checks must pass before this documentation increment is marked verified. No new test count is claimed.
+
+The Day 10 hosted result-counter discrepancy remains unconfirmed and is not addressed by this design checkpoint. Production/public payment use remains NO-GO.
+
+**Exit:** the integration boundary and the minimum contract required before scheme-aware behavior are documented consistently. Day 13 may proceed only within its separate transaction-workflow scope and must not silently introduce scheme enforcement.
