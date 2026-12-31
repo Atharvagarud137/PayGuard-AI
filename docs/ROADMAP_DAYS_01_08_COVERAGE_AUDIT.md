@@ -64,7 +64,7 @@ The first two PayGuard-AI posts are published. This schedule replaces the earlie
 - CI uses an isolated PostgreSQL database and does not prove the production Neon schema or hosted Vercel workflows.
 - User previously confirmed the merchant create/edit flow on the hosted dashboard after applying migration 010. Hosted card detail/status workflows have not yet been independently verified after their latest implementation.
 
-## Day 9: masking, access restrictions and card-management E2E
+## Day 9: masking, access restrictions and card-management E2E (existing coverage)
 
 The agreed Day 9 scope is card-number masking, access restrictions and card-management browser tests.
 
@@ -115,3 +115,14 @@ Implemented on 28 December 2026:
 **Verification boundary:** CI validates migration and catalogue behavior in isolated PostgreSQL. The current repository migration head has advanced through revision 013. Both Vercel projects report successful deployment for main commit 3ff4b2e; that status does not independently prove all hosted catalogue workflows or production operations.
 
 **Architecture boundary:** Do not link a scheme record directly to a specific merchant. Scheme eligibility and routing are separate concerns and should be introduced only when later transaction-routing requirements define them.
+
+
+## Day 9 follow-up: expiry boundary and read-only list regression
+
+The Day 8 implementation already established consistent derived expiry status in card list and detail responses. Day 9 adds focused regression coverage rather than reimplementing masking, service-key protection or the dashboard lifecycle controls:
+
+- An expired card persisted as INACTIVE is reported as EXPIRED by the list endpoint, while a database refresh confirms the stored status remains INACTIVE.
+- A card whose expiry date is today remains ACTIVE in both list and detail responses under the current date-level expiry rule.
+- Existing tests continue to cover rejection of manual EXPIRED, rejection of reactivation after expiry, ACTIVE/INACTIVE transitions, and masked detail identifiers. Existing security tests cover service-key protection for list, detail and status routes.
+
+Implementation commit: `0ed4fd898b07dd9d871d114c42cbf32fa4ad3a60`. Exact-HEAD CI and Vercel verification are pending. This increment does not perform hosted card creation or status mutations; those remain in the controlled hosted acceptance phase.
