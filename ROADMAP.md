@@ -153,8 +153,8 @@ The Days 1–8 coverage audit and later implementation updates identify the foll
 | PG-01 | P0 | Verify exact current `main` CI and Vercel status | Documentation commits occurred after the last detailed test-count baseline. | All required CI jobs and both Vercel checks succeed for the exact HEAD; record commit SHA and run links. |
 | PG-02 | P1 | Wire merchant detail UI to the merchant detail API | The current detail panel has been documented as using list data rather than fetching the individual merchant endpoint. | Browser test confirms selecting a merchant fetches and renders its detail endpoint; loading/error/not-found states covered. |
 | PG-03 | P1 | Decide merchant existence/status authorization policy | Current authorization requires a nonblank merchant ID but does not enforce a matching ACTIVE merchant record. | Explicit product/domain decision for unknown, INACTIVE and SUSPENDED merchants; API tests cover allow/deny behavior and no unintended mutation. |
-| PG-04 | P1 | Verify hosted payment lifecycle workflows | CI and deployment status alone do not prove complete hosted behavior. | Controlled synthetic hosted checks for authorization/decline, full/partial capture, settlement, full/partial refund, invalid transitions/amounts, idempotency, history and totals. |
-| PG-05 | P1 | Verify hosted card, merchant and scheme workflows | Latest code paths need end-to-end validation through the deployed proxy and database. | Create/read/update/status operations verified with synthetic data; verify masking and scheme read-only behavior; document exactly what was tested. |
+| PG-04 | P1 | Verify hosted payment lifecycle workflows | CI and deployment status alone do not prove complete hosted behavior. | **User-confirmed passed** for hosted transaction workflows with controlled synthetic records; detailed transaction-by-transaction evidence was not supplied. |
+| PG-05 | P1 | Verify hosted card, merchant and scheme workflows | Latest code paths need end-to-end validation through the deployed proxy and database. | Hosted merchant create/edit/persistence **user-confirmed passed**. Hosted card and scheme workflows remain separately unverified. |
 | PG-06 | P2 | Add merchant detail and authorization regression coverage | Protect the resolved policy and UI/API contract. | Unit/API/integration/E2E tests pass in CI. |
 | PG-07 | P2 | Review payment-scheme domain boundaries | Scheme profiles are synthetic capabilities, not real network rules or integrations. | Document eligibility/routing requirements before adding merchant-to-scheme links or write APIs. |
 | PG-08 | P2 | Webhook operational recovery | Stale `in_progress` delivery recovery and automated dead-letter redrive remain future work. | Safe lease/timeout recovery, bounded redrive, duplicate safety and durable audit/evidence tests. |
@@ -185,7 +185,7 @@ The active 40-day product track began on 25 December 2026 and is separate from t
 | Day 6 | Card listing, card details and transaction-derived merchant activity | Complete. Commit `f771cb6d990e64b031f96cb43a020b0a1552b208`; CI run [#382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928) passed 356 Python unit/API tests, 20 PostgreSQL integration tests and 15 Playwright E2E tests. |
 | Day 7 | Synthetic card creation and validation | **Complete.** Implementation commit [`4af2f56`](https://github.com/Atharvagarud137/PayGuard-AI/commit/4af2f5691895c93b9d9ba9cd8e62893d0ec2ebcd); CI [#397](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52801269574) passed 363 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests, plus lint/build and dependency audits. Both Vercel checks passed. A read-only hosted smoke test passed for dashboard load and form attributes; no hosted card was created. |
 | Day 8 | Card lifecycle consistency and expiry projection | **Complete.** List/detail expiry projection and dashboard ACTIVE ↔ INACTIVE E2E regression; exact-commit CI #413 and both Vercel checks passed. |
-| Day 9 | Card expiry boundary and read-only lifecycle regression | **In progress.** Added list-read nonmutation and expiry-today boundary tests; final exact-HEAD CI/deployment verification remains. |
+| Day 9 | Card expiry boundary and read-only lifecycle regression | **Complete.** Expiry boundary/read-only API regressions passed in exact-commit CI #426; both Vercel checks passed. Six hosted dashboard acceptance checks were subsequently user-confirmed as passed; see hosted acceptance update below. |
 | Days 10–12 | Payment-scheme catalogue and rules | Planned. |
 | Days 13–17 | Transaction workflows and lifecycle correctness | Planned. |
 | Days 18–20 | Audit and webhook reliability | Planned. |
@@ -403,3 +403,22 @@ Use this template when closing a work item:
 **Implementation:** API regressions were added in `tests/api/test_card_lifecycle.py` for (1) list reads deriving EXPIRED for a persisted INACTIVE expired card without mutating its stored status, and (2) a card expiring today remaining ACTIVE in both list and detail responses.
 
 **Current status:** implementation commit `0ed4fd898b07dd9d871d114c42cbf32fa4ad3a60`. Exact-HEAD CI and Vercel checks are pending. Day 9 must not be marked complete until CI passes for the final documentation-inclusive HEAD.
+
+
+
+## Hosted dashboard acceptance update (31 December 2026)
+
+The user reports that all six hosted dashboard acceptance checks passed. These are recorded as **user-confirmed results**, not independently observed test evidence:
+
+| ID | Acceptance check | Reported result | Evidence qualification |
+|---|---|---|---|
+| HOST-01 | Hosted merchant creation, editing and persistence | Passed | User-confirmed; no independent session artifact supplied. |
+| HOST-02 | Hosted transaction workflows using controlled synthetic records | Passed | User-confirmed; no independent session artifact supplied. |
+| HOST-03 | Responsive layout at mobile and tablet widths | Passed | User-confirmed; exact viewport/browser matrix not supplied. |
+| HOST-04 | Keyboard navigation and accessibility | Passed | User-confirmed; no formal accessibility audit or assistive-technology evidence supplied. |
+| HOST-05 | Browser console and network error inspection | Passed | User-confirmed; logs/trace not attached. |
+| HOST-06 | Hosted API failure and recovery behaviour | Passed | User-confirmed; failure injection method and trace not attached. |
+
+**Hosted acceptance summary: 6/6 user-reported checks passed.** This closes the corresponding user-confirmed acceptance items, while retaining the evidence qualification above. It does not certify all browser/device combinations or production readiness.
+
+Exact-commit CI run [#426](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52904751494) completed successfully for documentation commit `6b75a3b9721fc26828175b738965df4d445323b7`: 367 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests passed; dashboard lint/build and Python/npm dependency audits passed. Both Vercel checks succeeded for that commit. The automated results are distinct from the six user-confirmed hosted checks.
