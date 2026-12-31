@@ -108,3 +108,10 @@ GitHub Actions [run #443](https://github.com/Atharvagarud137/PayGuard-AI/actions
 The Day 10 automated scheme-catalogue implementation and core hosted read-only listing/filter/detail acceptance are complete. The hosted browser automation reported a result-counter mismatch that conflicts with the source-derived counter and passing Playwright assertions; this remains an unconfirmed observation pending direct browser instrumentation. Tablet/mobile and DevTools-level console/network checks were not available. Existing release blockers, including missing per-user RBAC/tenant isolation, lack of PCI assessment, incomplete operational recovery/monitoring and no production payment processing, remain unchanged.
 
 Exact code HEAD `cf70a6b5db99fa4bcc8ebdd2f638c75cc577bf39` passed CI [#452](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52916399028): 367 Python unit/API tests, 20 PostgreSQL integration tests and 17 Playwright E2E tests, plus dashboard lint/build and both dependency audits. Both Vercel checks succeeded for the same SHA.
+
+
+## Day 12 scheme integration boundary
+
+Day 12 formalized requirements for any future scheme-aware payment behavior. The current release remains a synthetic-data demonstration with a descriptive, read-only catalogue. Scheme compatibility, merchant eligibility, scheme-based routing and live network connectivity are not implemented or approved. Catalogue metadata must not be presented as evidence of real network support or payment authorization.
+
+No runtime or database change was made. The future implementation gate is documented in [Payment Scheme Integration Requirements](PAYMENT_SCHEME_INTEGRATION_REQUIREMENTS.md). This documentation checkpoint does not change the existing NO-GO decision for public or production payment use.
