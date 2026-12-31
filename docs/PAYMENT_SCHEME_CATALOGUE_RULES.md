@@ -77,3 +77,12 @@ A profile's network, card type, funding model, market scope, regional flags and 
 Do not add a scheme foreign key, merchant-scheme relation, runtime compatibility check, routing behavior or migration until an explicit product requirement defines the selection source, compatibility semantics, lifecycle behavior and required failure responses. Any future enforcement must have an approved domain contract and focused tests before implementation.
 
 **Day 11 outcome:** existing implementation is consistent with a read-only descriptive catalogue. No runtime code change or database migration is justified by this audit.
+
+
+## Day 12 integration requirements and compatibility decision (31 December 2026)
+
+The catalogue remains descriptive and read-only. No runtime compatibility enforcement is approved. A profile is not selected from a card's network, merchant identity or transaction operation, and no mapping is assumed between catalogue labels (`PURCHASE`, `REFUND`, `REVERSAL`, `AUTHORIZATION_HOLD`) and the payment service's authorization, capture, settlement or refund methods. In particular, capture and settlement are not silently represented by `PURCHASE`, and reversal is not treated as a synonym for refund.
+
+Before any future enforcement, the product contract must define profile selection, card network/type compatibility, merchant eligibility, geography, profile lifecycle behavior, operation mapping, stable rejection semantics, atomicity/idempotency, evidence snapshots and replay behavior. The full decision checklist and minimum test matrix are in [Payment Scheme Integration Requirements](PAYMENT_SCHEME_INTEGRATION_REQUIREMENTS.md).
+
+**Day 12 outcome:** no runtime code, API route, database relationship, privilege change or migration was justified. The six profiles remain synthetic catalogue metadata, not network rules or payment authorization controls.
