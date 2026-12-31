@@ -73,7 +73,7 @@ GitHub Actions run [#382](https://github.com/Atharvagarud137/PayGuard-AI/actions
 
 That is **391 tests** across the reported suites. The subsequent full CI run [#383](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686301083) passed all three required jobs, although detailed test counts were not available from its job metadata.
 
-**Verification caveat:** these are the last detailed test counts recorded in the documentation. They do not automatically certify later documentation commits or hosted mutations. Before treating the current `main` HEAD as verified, check the CI run and Vercel checks for the exact current commit. The previous documentation update recorded CI run #388 as pending; its final result and the checks for later commits must be confirmed rather than assumed.
+**Verification caveat:** these are the last detailed test counts recorded in the documentation. They do not automatically certify later documentation commits or hosted mutations. Before treating the current `main` HEAD as verified, check the CI run and Vercel checks for the exact current commit. Current exact-HEAD verification is recorded in the Day 10 verification addendum below; later documentation commits still require their own exact-HEAD check.
 
 ## 3. Project history and completed roadmap
 
@@ -186,7 +186,7 @@ The active 40-day product track began on 25 December 2026 and is separate from t
 | Day 7 | Synthetic card creation and validation | **Complete.** Implementation commit [`4af2f56`](https://github.com/Atharvagarud137/PayGuard-AI/commit/4af2f5691895c93b9d9ba9cd8e62893d0ec2ebcd); CI [#397](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52801269574) passed 363 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests, plus lint/build and dependency audits. Both Vercel checks passed. A read-only hosted smoke test passed for dashboard load and form attributes; no hosted card was created. |
 | Day 8 | Card lifecycle consistency and expiry projection | **Complete.** List/detail expiry projection and dashboard ACTIVE ↔ INACTIVE E2E regression; exact-commit CI #413 and both Vercel checks passed. |
 | Day 9 | Card expiry boundary and read-only lifecycle regression | **Complete.** Expiry boundary/read-only API regressions passed in exact-commit CI #426; both Vercel checks passed. Six hosted dashboard acceptance checks were subsequently user-confirmed as passed; see hosted acceptance update below. |
-| Day 10 | Payment-scheme catalogue verification and regression hardening | In progress: API/UI catalogue audit complete; runtime read-only privilege assertion and Playwright filter/detail coverage added; exact-commit CI pending. |\n| Days 11–12 | Scheme-domain decisions and integration boundaries | Planned; no live network integration or scheme-based payment routing without explicit domain requirements. |
+| Day 10 | Payment-scheme catalogue verification and regression hardening | **Automated implementation complete.** Exact-commit CI #443 passed 367 Python unit/API, 20 PostgreSQL integration and 17 Playwright E2E tests; lint/build, Python/npm audits and both Vercel checks passed for `5033e338ebba7ae12ac3891773987ff2b4957611`. Hosted scheme listing/filter/detail acceptance remains a separate manual gate. |\n| Days 11–12 | Scheme-domain decisions and integration boundaries | Planned; no live network integration or scheme-based payment routing without explicit domain requirements. |
 | Days 13–17 | Transaction workflows and lifecycle correctness | Planned. |
 | Days 18–20 | Audit and webhook reliability | Planned. |
 | Days 21–27 | Security hardening | Planned. |
@@ -402,7 +402,7 @@ Use this template when closing a work item:
 
 **Implementation:** API regressions were added in `tests/api/test_card_lifecycle.py` for (1) list reads deriving EXPIRED for a persisted INACTIVE expired card without mutating its stored status, and (2) a card expiring today remaining ACTIVE in both list and detail responses.
 
-**Current status:** implementation commit `0ed4fd898b07dd9d871d114c42cbf32fa4ad3a60`. Exact-HEAD CI and Vercel checks are pending. Day 9 must not be marked complete until CI passes for the final documentation-inclusive HEAD.
+**Verification:** Day 9 regression tests are included in the 367 passing Python unit/API tests in exact-commit CI #443. Both Vercel checks also passed for commit `5033e338ebba7ae12ac3891773987ff2b4957611`.
 
 
 
@@ -433,4 +433,13 @@ Day 10 regression hardening adds:
 - A Playwright catalogue workflow covering all six profiles, card-type and network filtering, and RuPay Credit configuration details.
 - Continued API coverage for list/detail, status filters, unsupported query values, service-key protection, invalid configuration and database constraint enforcement.
 
-The implementation is **not complete until CI passes for the exact resulting commit**. Hosted scheme listing/filter/detail acceptance remains a separate manual gate and must not be inferred from local CI or deployment status. The six profiles remain synthetic product-level capability descriptions; they are not Visa/Mastercard/RuPay network rules, certifications, routing decisions or live integrations. No scheme write endpoint or merchant-to-scheme relationship is introduced.
+**Automated status: complete and CI-verified.** Exact-commit CI [#443](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52909676344) passed for `5033e338ebba7ae12ac3891773987ff2b4957611`: 367 Python unit/API tests, 20 PostgreSQL integration tests and 17 Playwright E2E tests; dashboard lint/build and Python/npm dependency audits passed. Both Vercel status checks succeeded for the same commit. Hosted scheme listing/filter/detail acceptance remains a separate manual gate and must not be inferred from CI or deployment status. The six profiles remain synthetic product-level capability descriptions; they are not Visa/Mastercard/RuPay network rules, certifications, routing decisions or live integrations. No scheme write endpoint or merchant-to-scheme relationship is introduced.
+
+
+## Day 10 exact-commit verification (31 December 2026)
+
+The final Day 10 implementation commit is [`5033e338ebba7ae12ac3891773987ff2b4957611`](https://github.com/Atharvagarud137/PayGuard-AI/commit/5033e338ebba7ae12ac3891773987ff2b4957611). GitHub Actions [run #443](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52909676344) completed successfully on that exact commit. Results: 367 Python unit/API tests passed (1 warning), 20 PostgreSQL integration tests passed (1 warning), and 17 Playwright E2E tests passed (2 warnings). Dashboard lint and production build passed; Python and npm dependency audits passed. Both Vercel checks succeeded for the same commit.
+
+The CI correction keeps ordinary application/API tests on the least-privilege `payguard_app` role and uses the separate migration-owner session only for deliberate database-constraint violation tests. The status-filter API test now verifies the seeded catalogue without inserting through the runtime role. No runtime write permission was restored to `payment_schemes`.
+
+**Day 10 automated implementation and CI gate: complete.** Hosted scheme listing/filter/detail acceptance is still **not run** in this verification and remains a manual follow-up. The catalogue remains synthetic and read-only; this does not authorize live scheme routing or network integration.
