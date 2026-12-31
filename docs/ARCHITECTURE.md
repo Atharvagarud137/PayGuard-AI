@@ -251,3 +251,12 @@ This separation is deliberate for the current scope. Do not introduce a scheme r
 No scheme integration component is introduced. PaymentSchemeDB remains an isolated, read-only catalogue. The card model's network attribute is not a scheme-profile foreign key; transactions have no scheme reference; merchant records have no scheme association; and the payment service does not resolve catalogue profiles. This avoids coupling payment mutations to descriptive metadata before selection and compatibility semantics are approved.
 
 A future design must define deterministic profile selection, card and merchant compatibility, geography, profile lifecycle, operation mapping, failure timing, transaction atomicity/idempotency, evidence snapshotting and replay semantics before introducing relationships or routing. See [Payment Scheme Integration Requirements](PAYMENT_SCHEME_INTEGRATION_REQUIREMENTS.md). No migration or runtime code change is part of Day 12.
+
+
+## Days 13–17 transaction lifecycle hardening
+
+The existing service continues to use a card-row lock for authorization and a transaction-row lock for capture, settlement and refund. This milestone adds PostgreSQL integration regressions for valid concurrent partial captures, capture-versus-settlement and settlement-versus-refund interleavings. The assertions focus on persisted totals, state and lifecycle-event consistency rather than assuming a particular thread wins. The tests use independent sessions and the existing bounded concurrency harness.
+
+The milestone does not change transaction boundaries, locks, persistence models, API schemas or migrations. Existing idempotency coordination remains transaction-scoped advisory locking with the mutation and replay response committed in the request transaction. The added interleaving tests are not a proof of every possible schedule or infrastructure failure.
+
+**Balance-model limitation:** authorization subtracts the authorized amount from `Card.balance`. Capture does not release any uncaptured authorization remainder, and refund does not restore `Card.balance`. The code does not currently model separate ledger, posted balance, available balance or authorization-hold records. This behavior is documented as an unresolved product/domain decision, not silently redefined as a complete financial ledger. Any future change requires a specified balance model, authorization expiry/reversal behavior, partial-capture release rules, refund-credit rules, transaction/audit semantics and migration/reconciliation plan.
