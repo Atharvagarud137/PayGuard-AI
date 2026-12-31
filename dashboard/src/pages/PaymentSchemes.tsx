@@ -80,7 +80,7 @@ export default function PaymentSchemes() {
                             {networks.map((item) => <option key={item} value={item}>{item}</option>)}
                         </select>
                     </label>
-                    <span>{visible.length} results</span>
+                    <span aria-live="polite" aria-atomic="true">{visible.length} {visible.length === 1 ? "result" : "results"}</span>
                 </div>
 
                 {loading ? <div className="scheme-state">Loading payment schemes...</div> :
