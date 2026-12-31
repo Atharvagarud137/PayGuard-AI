@@ -1524,3 +1524,12 @@ No new API contract is introduced. The scheme list/detail endpoints remain read-
 The catalogue's `configuration.transaction_types` values remain descriptive metadata. They are not aliases for payment service operations: in particular, `PURCHASE` does not define the capture/settlement lifecycle, and `REVERSAL` is not equivalent to refund. No new error codes, status codes, request fields or response fields are implied.
 
 Any future enforcement requires an approved selection and compatibility contract, including stable pre-mutation rejection behavior, idempotency semantics and replay evidence. The decision checklist is documented in [Payment Scheme Integration Requirements](PAYMENT_SCHEME_INTEGRATION_REQUIREMENTS.md).
+
+
+## Days 13–17 transaction lifecycle reliability boundary
+
+No endpoint, request field, response field, status code or payment operation was added or changed in this milestone. Existing contracts remain: authorization reserves the requested amount by deducting it from the synthetic card balance; capture can be performed in partial increments without exceeding the authorization; settlement records the cumulative captured amount; and refunds can be partial or full up to the settled amount.
+
+The API contract does not currently define release of an uncaptured authorization remainder or restoration of card balance on refund. Do not infer either behavior from the word "balance". The meaning of `Card.balance` and the future treatment of authorization holds, reversals, partial capture remainder and refund credits require an explicit domain decision before changing behavior.
+
+PostgreSQL regression tests now exercise two partial captures that both fit, a capture/settlement race, and a settlement/refund race. They assert that lifecycle order and persisted monetary totals remain valid under the tested interleavings. These tests do not guarantee universal exactly-once behavior or correctness across all network/infrastructure failures.
