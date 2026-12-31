@@ -140,7 +140,7 @@ def test_scheme_response_rejects_unknown_configuration_fields():
     ],
 )
 def test_database_rejects_invalid_payment_scheme_records(
-    db_session, field, value
+    migration_db_session, field, value
 ):
     payload = valid_scheme_payload()
     payload.update({
@@ -150,14 +150,14 @@ def test_database_rejects_invalid_payment_scheme_records(
         "primary_region": "SG",
     })
     payload[field] = value
-    db_session.add(PaymentSchemeDB(**payload))
+    migration_db_session.add(PaymentSchemeDB(**payload))
 
     with pytest.raises(IntegrityError):
         migration_db_session.flush()
 
 
 def test_database_rejects_duplicate_network_type_region_profile(migration_db_session):
-    db_session.add(
+    migration_db_session.add(
         PaymentSchemeDB(
             scheme_id="duplicate_visa_debit_global",
             scheme_name="Duplicate Visa Debit Global",
@@ -177,7 +177,7 @@ def test_database_rejects_duplicate_network_type_region_profile(migration_db_ses
     )
 
     with pytest.raises(IntegrityError):
-        db_session.flush()
+        migration_db_session.flush()
 
 
 @pytest.mark.parametrize(
@@ -209,7 +209,7 @@ def test_database_rejects_domestic_scheme_with_international_support(migration_d
         "primary_region": "IN",
         "supports_international": True,
     })
-    db_session.add(PaymentSchemeDB(**payload))
+    migration_db_session.add(PaymentSchemeDB(**payload))
 
     with pytest.raises(IntegrityError):
-        db_session.flush()
+        migration_db_session.flush()
