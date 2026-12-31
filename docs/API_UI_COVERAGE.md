@@ -114,3 +114,14 @@ Exact-commit automation: [CI run #426](https://github.com/Atharvagarud137/PayGua
 | API read boundary | API/security and PostgreSQL privilege tests | List/detail require service key outside test mode; runtime database role has SELECT only on the catalogue. |
 
 Automated scheme listing/filter/detail UI coverage passed in CI #452 (17 Playwright E2E tests total), including exact result-counter assertions for all card-type, network and combined filters. A read-only hosted browser session confirmed the six profiles, filtered card sets and RuPay Credit detail panel. The hosted browser automation also reported a result-counter text mismatch (remaining at `6 results`); this conflicts with the current React source and passing Playwright assertions and remains unconfirmed pending direct browser instrumentation. No hosted data mutations were performed; DevTools console/network and tablet/mobile viewport checks were not available.
+
+
+## Day 11 payment-scheme API/UI boundary audit (31 December 2026)
+
+| Capability | API / persistence | Dashboard | Evidence / status |
+|---|---|---|---|
+| Read synthetic scheme catalogue | GET list/detail; payment_schemes table | Payment Schemes listing and read-only configuration detail | Existing API, PostgreSQL privilege and Playwright coverage; Day 10 exact-commit CI #453 passed. |
+| Scheme-based card/transaction eligibility | Not implemented; no card/transaction scheme_id relation and payment service does not consult catalogue configuration | No eligibility or routing control | Explicitly out of current scope; catalogue transaction types are descriptive metadata only. |
+| Scheme routing or merchant-scheme mapping | No API/model relation | No UI workflow | Not implemented and not implied by the catalogue. Requires an approved product/domain contract. |
+
+The Day 11 audit confirmed that the dashboard presents the catalogue for inspection only. It does not configure a live network connection or influence payment mutation outcomes. No code or migration change was required.
