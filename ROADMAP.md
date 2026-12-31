@@ -186,7 +186,7 @@ The active 40-day product track began on 25 December 2026 and is separate from t
 | Day 7 | Synthetic card creation and validation | **Complete.** Implementation commit [`4af2f56`](https://github.com/Atharvagarud137/PayGuard-AI/commit/4af2f5691895c93b9d9ba9cd8e62893d0ec2ebcd); CI [#397](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52801269574) passed 363 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests, plus lint/build and dependency audits. Both Vercel checks passed. A read-only hosted smoke test passed for dashboard load and form attributes; no hosted card was created. |
 | Day 8 | Card lifecycle consistency and expiry projection | **Complete.** List/detail expiry projection and dashboard ACTIVE ↔ INACTIVE E2E regression; exact-commit CI #413 and both Vercel checks passed. |
 | Day 9 | Card expiry boundary and read-only lifecycle regression | **Complete.** Expiry boundary/read-only API regressions passed in exact-commit CI #426; both Vercel checks passed. Six hosted dashboard acceptance checks were subsequently user-confirmed as passed; see hosted acceptance update below. |
-| Day 10 | Payment-scheme catalogue verification and regression hardening | **Complete with one hosted observation under reconciliation.** A read-only hosted browser session on 31 December confirmed all six profiles, correct card-type/network/combined filtering and RuPay Credit detail rendering. A post-deployment browser automation pass reported that the visible result counter remained at `6 results` while the filtered card grid changed. The counter is derived from `visible.length` in React, and the current Playwright test asserts `6`, `3`, `2` and `1` result counts; exact-HEAD CI #452 passed. Treat the hosted counter discrepancy as unconfirmed until reproduced with direct browser instrumentation. Hosted DevTools console/network and tablet/mobile checks were not available. |\n| Days 11–12 | Scheme-domain decisions and integration boundaries | Planned; no live network integration or scheme-based payment routing without explicit domain requirements. |
+| Day 10 | Payment-scheme catalogue verification and regression hardening | **Complete with one hosted observation under reconciliation.** A read-only hosted browser session on 31 December confirmed all six profiles, correct card-type/network/combined filtering and RuPay Credit detail rendering. A post-deployment browser automation pass reported that the visible result counter remained at `6 results` while the filtered card grid changed. The counter is derived from `visible.length` in React, and the current Playwright test asserts `6`, `3`, `2` and `1` result counts; exact-HEAD CI #452 passed. Treat the hosted counter discrepancy as unconfirmed until reproduced with direct browser instrumentation. Hosted DevTools console/network and tablet/mobile checks were not available. |\n| Day 11 | Scheme-domain decisions and integration-boundary audit | **Complete (documentation-only).** Catalogue remains descriptive/read-only; no scheme foreign key, merchant-scheme relation, eligibility enforcement or routing. Exact-HEAD CI pending for this documentation increment. |
 | Days 13–17 | Transaction workflows and lifecycle correctness | Planned. |
 | Days 18–20 | Audit and webhook reliability | Planned. |
 | Days 21–27 | Security hardening | Planned. |
@@ -452,3 +452,38 @@ The hosted Payment Scheme Catalogue at `https://pay-guard-ai-livid.vercel.app/` 
 The browser automation reported a conflicting result-counter observation: it continued to report `6 results` while the card grid changed. The source renders the counter from the filtered `visible.length`; the Playwright E2E regression now asserts the exact result count for all filter cases, including the singular `1 result`, and passed in CI #452. The discrepancy is therefore recorded as **unconfirmed and requiring direct reproduction**, not as a verified code defect. The dashboard environment labels were corrected from misleading `Local demo` / `API: localhost` to `Synthetic demo` / `API: same-origin proxy`.
 
 Exact code HEAD [`cf70a6b5db99fa4bcc8ebdd2f638c75cc577bf39`](https://github.com/Atharvagarud137/PayGuard-AI/commit/cf70a6b5db99fa4bcc8ebdd2f638c75cc577bf39) passed CI [#452](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52916399028): 367 Python unit/API tests, 20 PostgreSQL integration tests and 17 Playwright E2E tests; dashboard lint/build and Python/npm dependency audits passed. Both Vercel checks passed for that exact commit. This closes the Day 10 automated and core hosted catalogue gates, with the counter discrepancy retained as a follow-up. Production/public payment use remains NO-GO.
+
+
+## Day 11 — Scheme-domain decisions and integration-boundary audit (31 December 2026)
+
+**Status: Complete (audit and documentation only).**
+
+The Day 11 checkpoint validated the existing scheme-domain decisions against the current implementation instead of rebuilding already-completed catalogue work.
+
+### Findings
+
+- The catalogue remains a read-only registry with list/detail GET routes. No scheme write API exists.
+- The six synthetic profiles are descriptive capability records. Their configuration.transaction_types values are validated metadata and are not consulted by the payment service during authorization, capture, settlement or refund.
+- Cards store a network attribute independently; neither card nor transaction records reference payment_schemes through a scheme foreign key.
+- No merchant-to-scheme relationship, scheme selection, eligibility engine, network routing or live Visa/Mastercard/RuPay integration exists.
+- Runtime access to payment_schemes remains SELECT-only; catalogue changes belong to reviewed migration-owner operations.
+
+### Decision
+
+No implementation or migration change was warranted. Adding a scheme foreign key, merchant-scheme mapping, compatibility enforcement or routing without an approved product contract would turn descriptive catalogue data into invented payment policy. Future enforcement must first define profile selection, compatibility semantics, lifecycle behavior and API failure responses, then add focused regression coverage.
+
+### Documents reconciled
+
+- docs/PAYMENT_SCHEME_CATALOGUE_RULES.md
+- docs/ARCHITECTURE.md
+- docs/API_SPEC.md
+- docs/API_UI_COVERAGE.md
+- docs/TEST_STRATEGY.md
+
+### Verification and limitations
+
+The baseline immediately before this documentation increment was commit 66821f67898e8bdf3df9b5ce93964a7b9d304865. GitHub Actions run [#453](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52916941914) passed on that exact commit, including 367 Python unit/API tests, 20 PostgreSQL integration tests and 17 Playwright E2E tests, plus dashboard lint/build and Python/npm dependency audits. Both Vercel status checks succeeded for the same commit. These are baseline code verification results; the Day 11 changes below are documentation-only and require their own exact-HEAD CI check.
+
+The Day 10 hosted result-counter discrepancy remains unconfirmed and is not closed by this audit. No new hosted mutations, network integrations or payment behavior were exercised.
+
+**Exit:** domain boundary and current non-integration are explicit across the catalogue, architecture, API, UI coverage and test strategy documents. Day 12 remains gated on this documentation commit's exact-HEAD CI verification.
