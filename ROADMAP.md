@@ -527,7 +527,7 @@ The Day 10 hosted result-counter discrepancy remains unconfirmed and is not addr
 
 ## Days 13–17 — Transaction lifecycle reliability hardening (31 December 2026)
 
-Days 13–17 are consolidated into one engineering milestone with five internal checkpoints. The existing authorization, partial capture, settlement, refund, idempotency and row-lock implementations were audited before adding tests. This increment adds three PostgreSQL-backed interleaving regressions in `tests/api/test_transaction_atomicity.py`:
+Days 13–17 are consolidated into one engineering milestone with five internal checkpoints. The detailed decision record is [Transaction Lifecycle Hardening](docs/TRANSACTION_LIFECYCLE_HARDENING.md). The existing authorization, partial capture, settlement, refund, idempotency and row-lock implementations were audited before adding tests. This increment adds three PostgreSQL-backed interleaving regressions in `tests/api/test_transaction_atomicity.py`:
 
 - Two independent partial captures of 400.00 against a 1,000.00 authorization both commit, with a cumulative captured amount of 800.00 and two capture events.
 - Capture racing settlement ends in a valid CAPTURED or SETTLED state. Settlement cannot precede the capture it depends on; if it commits, settled amount equals captured amount.
