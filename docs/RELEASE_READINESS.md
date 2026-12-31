@@ -80,3 +80,22 @@ Day 8 implementation and test commits were verified by CI run [#413](https://git
 ## Day 9 verification scope
 
 Day 9 adds automated checks that list reads do not persist a derived EXPIRED status and that a card expiring today remains valid in list and detail responses. This is CI-level regression coverage, not a hosted mutation acceptance test. Hosted card creation, status changes and payment workflows remain separately unverified until exercised with a controlled synthetic record set.
+
+
+
+## Hosted dashboard acceptance update (31 December 2026)
+
+The user reports successful completion of all six hosted dashboard acceptance checks. Record this as user-confirmed manual acceptance evidence, distinct from independently captured test artifacts:
+
+| ID | Hosted acceptance check | Result | Evidence qualification |
+|---|---|---|---|
+| HOST-01 | Merchant creation, editing and persistence | Passed (user-confirmed) | No independent session artifact supplied. |
+| HOST-02 | Transaction workflows with controlled synthetic records | Passed (user-confirmed) | No independent session artifact supplied. |
+| HOST-03 | Mobile and tablet responsive layout | Passed (user-confirmed) | Exact viewport/browser matrix not supplied. |
+| HOST-04 | Keyboard navigation and accessibility | Passed (user-confirmed) | Not a formal WCAG conformance assessment. |
+| HOST-05 | Browser console and network inspection | Passed (user-confirmed) | Diagnostic exports not supplied. |
+| HOST-06 | Hosted API failure and recovery | Passed (user-confirmed) | Failure/recovery trace not supplied. |
+
+**Hosted dashboard acceptance: 6/6 user-reported checks passed.** This supports the controlled synthetic-data portfolio-demo acceptance position. It does not change the NO-GO decision for public or production payment use, and it does not establish PCI DSS compliance, production security, exhaustive accessibility or comprehensive operational resilience.
+
+Automated verification is separately established by GitHub Actions [run #426](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52904751494) on commit `6b75a3b9721fc26828175b738965df4d445323b7`: 367 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests passed; dashboard lint/build and both dependency audits passed. Both Vercel status checks succeeded for that exact commit.
