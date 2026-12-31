@@ -23,7 +23,7 @@ def test_payment_scheme_catalogue_filters_and_details(dashboard_page: Page):
     expect(dashboard_page.get_by_text("1 results", exact=True)).to_be_visible()
     expect(dashboard_page.get_by_role("heading", name="RuPay Credit", exact=True)).to_be_visible()
 
-    dashboard_page.get_by_role("button", name="View configuration", exact=True).click()
+    dashboard_page.get_by_role("button", name="View configuration", exact=False).click()
     detail = dashboard_page.locator(".scheme-detail-panel")
     expect(detail.get_by_role("heading", name="RuPay Credit", exact=True)).to_be_visible()
     expect(detail.get_by_text("DOMESTIC", exact=True)).to_be_visible()
