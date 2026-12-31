@@ -101,3 +101,16 @@ The user reports that the following hosted checks passed using controlled synthe
 The six checks are recorded as **6/6 user-confirmed hosted acceptance passes**. They do not imply that every browser, viewport, assistive technology or failure mode has been tested. They also do not close the separate merchant-detail API wiring or merchant authorization-policy decisions documented above.
 
 Exact-commit automation: [CI run #426](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52904751494) passed 367 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests; dashboard lint/build and both dependency audits passed. Both Vercel checks succeeded for commit `6b75a3b9721fc26828175b738965df4d445323b7`.
+
+
+## Payment scheme catalogue UI regression
+
+| Surface | Automated coverage | Expected result |
+|---|---|---|
+| Navigation and listing | Playwright `tests/e2e/test_payment_schemes.py` | Payment Schemes page loads and displays all six seeded profiles. |
+| Card-type filter | Playwright | CREDIT filter returns only credit profiles. |
+| Network filter | Playwright | RuPay + CREDIT returns the RuPay Credit profile. |
+| Configuration detail | Playwright | Detail shows domestic market, credit-line funding and configured transaction types. |
+| API read boundary | API/security and PostgreSQL privilege tests | List/detail require service key outside test mode; runtime database role has SELECT only on the catalogue. |
+
+Hosted scheme listing, filtering and detail remain unverified until manually exercised against the deployed dashboard and API.
