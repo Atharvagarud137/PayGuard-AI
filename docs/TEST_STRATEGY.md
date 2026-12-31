@@ -329,3 +329,18 @@ No new runtime behavior was introduced, so no test was added merely to assert an
 Before future compatibility enforcement is implemented, tests must cover explicit profile selection, card network/type mismatch, merchant eligibility, region missing/conflict, inactive/unknown profiles, operation-specific semantics (authorization, capture, settlement, refund, reversal and authorization hold), stable pre-mutation errors, unchanged balances and transaction/audit/outbox/idempotency state on rejection, same-key replay, conflicting-key reuse, concurrent profile lifecycle changes, and scenario snapshot/replay behavior. The exact minimum matrix is recorded in [Payment Scheme Integration Requirements](PAYMENT_SCHEME_INTEGRATION_REQUIREMENTS.md).
 
 Day 12 is a documentation-only design checkpoint. CI verification of the documentation commit is still required; no new test counts are claimed here.
+
+
+## Days 13–17 transaction lifecycle regression additions
+
+Three PostgreSQL integration tests extend `tests/api/test_transaction_atomicity.py`:
+
+- Concurrent partial captures that individually and cumulatively fit the authorization both commit, and the persisted captured total equals the sum of the two captures.
+- Capture racing settlement: capture must commit; settlement may reject if it observes the pre-capture state or may commit after capture. The final transaction status, settled amount and event history must agree.
+- Settlement racing refund: settlement must commit; refund may reject if it observes the pre-settlement state or may commit after settlement. The final refund amount, status and event history must agree.
+
+The tests use separate PostgreSQL sessions and the shared bounded concurrency harness. They do not rely on arbitrary sleeps or assert a deterministic winner. Existing tests continue to cover concurrent authorization overdraw prevention, competing over-limit captures/refunds, concurrent duplicate idempotency requests for each payment operation, rollback on injected authorization/capture persistence failures, request validation and lifecycle constraints.
+
+The balance model is not considered resolved by these tests. Current behavior deducts the authorization amount from `Card.balance`, does not release an uncaptured remainder, and does not credit refunds back to the card. Tests must not encode a guessed accounting rule. A future balance-model decision should add explicit tests for holds, release/reversal, partial capture, refunds, audit records and retry/concurrency interactions.
+
+Exact-HEAD CI is the verification gate. Test totals must be reported only from the run associated with the final commit SHA.
