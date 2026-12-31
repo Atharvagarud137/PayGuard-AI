@@ -185,7 +185,7 @@ The active 40-day product track began on 25 December 2026 and is separate from t
 | Day 6 | Card listing, card details and transaction-derived merchant activity | Complete. Commit `f771cb6d990e64b031f96cb43a020b0a1552b208`; CI run [#382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928) passed 356 Python unit/API tests, 20 PostgreSQL integration tests and 15 Playwright E2E tests. |
 | Day 7 | Synthetic card creation and validation | **Complete.** Implementation commit [`4af2f56`](https://github.com/Atharvagarud137/PayGuard-AI/commit/4af2f5691895c93b9d9ba9cd8e62893d0ec2ebcd); CI [#397](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52801269574) passed 363 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests, plus lint/build and dependency audits. Both Vercel checks passed. A read-only hosted smoke test passed for dashboard load and form attributes; no hosted card was created. |
 | Day 8 | Card lifecycle consistency and expiry projection | **Complete.** List/detail expiry projection and dashboard ACTIVE ↔ INACTIVE E2E regression; exact-commit CI #413 and both Vercel checks passed. |
-| Day 9 | Card expiry boundary and read-only lifecycle regression | **In progress.** Add coverage for list-read nonmutation and expiry-date boundary semantics; verify CI on the exact resulting HEAD. |
+| Day 9 | Card expiry boundary and read-only lifecycle regression | **In progress.** Added list-read nonmutation and expiry-today boundary tests; final exact-HEAD CI/deployment verification remains. |
 | Days 10–12 | Payment-scheme catalogue and rules | Planned. |
 | Days 13–17 | Transaction workflows and lifecycle correctness | Planned. |
 | Days 18–20 | Audit and webhook reliability | Planned. |
