@@ -156,7 +156,7 @@ The Days 1–8 coverage audit and later implementation updates identify the foll
 | PG-04 | P1 | Verify hosted payment lifecycle workflows | CI and deployment status alone do not prove complete hosted behavior. | **User-confirmed passed** for hosted transaction workflows with controlled synthetic records; detailed transaction-by-transaction evidence was not supplied. |
 | PG-05 | P1 | Verify hosted card, merchant and scheme workflows | Latest code paths need end-to-end validation through the deployed proxy and database. | Hosted merchant create/edit/persistence **user-confirmed passed**. Hosted card and scheme workflows remain separately unverified. |
 | PG-06 | P2 | Add merchant detail and authorization regression coverage | Protect the resolved policy and UI/API contract. | Unit/API/integration/E2E tests pass in CI. |
-| PG-07 | P2 | Review payment-scheme domain boundaries | Scheme profiles are synthetic capabilities, not real network rules or integrations. | Document eligibility/routing requirements before adding merchant-to-scheme links or write APIs. |
+| PG-07 | P2 | Review payment-scheme domain boundaries | Scheme profiles are synthetic capabilities, not real network rules or integrations. | **Reviewed and documented.** Keep catalogue read-only; do not add merchant-to-scheme links or write APIs until concrete eligibility/routing requirements are approved. |
 | PG-08 | P2 | Webhook operational recovery | Stale `in_progress` delivery recovery and automated dead-letter redrive remain future work. | Safe lease/timeout recovery, bounded redrive, duplicate safety and durable audit/evidence tests. |
 | PG-09 | P2 | Observability and performance baseline | Production-grade metrics/tracing and systematic latency/load evidence are not established. | Structured operational metrics/logging, request correlation, latency baseline and bounded load tests in a controlled environment. |
 | PG-10 | P3 | AI-assisted evidence analysis | AI RCA and test generation are future goals, not implemented capabilities. | Offline evaluation set, grounded citations to evidence, abstention for insufficient data, hallucination/unsupported-claim measurements and human review. |
@@ -186,7 +186,7 @@ The active 40-day product track began on 25 December 2026 and is separate from t
 | Day 7 | Synthetic card creation and validation | **Complete.** Implementation commit [`4af2f56`](https://github.com/Atharvagarud137/PayGuard-AI/commit/4af2f5691895c93b9d9ba9cd8e62893d0ec2ebcd); CI [#397](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52801269574) passed 363 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests, plus lint/build and dependency audits. Both Vercel checks passed. A read-only hosted smoke test passed for dashboard load and form attributes; no hosted card was created. |
 | Day 8 | Card lifecycle consistency and expiry projection | **Complete.** List/detail expiry projection and dashboard ACTIVE ↔ INACTIVE E2E regression; exact-commit CI #413 and both Vercel checks passed. |
 | Day 9 | Card expiry boundary and read-only lifecycle regression | **Complete.** Expiry boundary/read-only API regressions passed in exact-commit CI #426; both Vercel checks passed. Six hosted dashboard acceptance checks were subsequently user-confirmed as passed; see hosted acceptance update below. |
-| Days 10–12 | Payment-scheme catalogue and rules | Planned. |
+| Day 10 | Payment-scheme catalogue verification and regression hardening | In progress: API/UI catalogue audit complete; runtime read-only privilege assertion and Playwright filter/detail coverage added; exact-commit CI pending. |\n| Days 11–12 | Scheme-domain decisions and integration boundaries | Planned; no live network integration or scheme-based payment routing without explicit domain requirements. |
 | Days 13–17 | Transaction workflows and lifecycle correctness | Planned. |
 | Days 18–20 | Audit and webhook reliability | Planned. |
 | Days 21–27 | Security hardening | Planned. |
@@ -422,3 +422,15 @@ The user reports that all six hosted dashboard acceptance checks passed. These a
 **Hosted acceptance summary: 6/6 user-reported checks passed.** This closes the corresponding user-confirmed acceptance items, while retaining the evidence qualification above. It does not certify all browser/device combinations or production readiness.
 
 Exact-commit CI run [#426](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52904751494) completed successfully for documentation commit `6b75a3b9721fc26828175b738965df4d445323b7`: 367 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests passed; dashboard lint/build and Python/npm dependency audits passed. Both Vercel checks succeeded for that commit. The automated results are distinct from the six user-confirmed hosted checks.
+
+
+## Day 10 payment-scheme catalogue verification (31 December 2026)
+
+The existing catalogue foundation was audited rather than rebuilt. The current implementation already contains six seeded synthetic profiles (Visa, Mastercard and RuPay debit/credit), read-only list/detail endpoints, supported-value and cross-field validation, database integrity constraints, and a read-only dashboard with card-type/network filters and configuration details.
+
+Day 10 regression hardening adds:
+- A PostgreSQL privilege assertion that the runtime role can SELECT from `payment_schemes` but cannot INSERT, UPDATE or DELETE, and does not own the table.
+- A Playwright catalogue workflow covering all six profiles, card-type and network filtering, and RuPay Credit configuration details.
+- Continued API coverage for list/detail, status filters, unsupported query values, service-key protection, invalid configuration and database constraint enforcement.
+
+The implementation is **not complete until CI passes for the exact resulting commit**. Hosted scheme listing/filter/detail acceptance remains a separate manual gate and must not be inferred from local CI or deployment status. The six profiles remain synthetic product-level capability descriptions; they are not Visa/Mastercard/RuPay network rules, certifications, routing decisions or live integrations. No scheme write endpoint or merchant-to-scheme relationship is introduced.
