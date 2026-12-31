@@ -184,3 +184,12 @@ The Cards API and dashboard must present expired cards consistently. `EXPIRED` i
 ## Card lifecycle expiry semantics — Day 9 regression clarification
 
 Card expiry is date-based. A card is expired only when its expiry date is earlier than the current server-local date; the expiry date itself remains valid for that date. Card list and detail reads expose the same derived EXPIRED status and do not persist that projection. Manual EXPIRED assignment remains prohibited, expired cards cannot be reactivated, and authorization independently enforces ACTIVE status and expiry. Day 9 adds API regression coverage for list-read nonmutation and the expiry-today boundary. Implementation commit: `0ed4fd898b07dd9d871d114c42cbf32fa4ad3a60`; exact-HEAD CI is pending.
+
+
+## Day 12 payment-scheme integration decision (31 December 2026)
+
+The six synthetic payment-scheme profiles remain a read-only catalogue. They do not define card or merchant eligibility, do not influence payment execution, and do not establish network support. Catalogue transaction labels are descriptive and are not mapped to authorization, capture, settlement, refund, reversal or authorization-hold operations.
+
+No scheme selection workflow, merchant-scheme relationship, transaction scheme reference, compatibility validation, routing or live network adapter is approved in this milestone. A future proposal must specify deterministic selection, compatibility dimensions, lifecycle behavior, operation semantics, rejection contract, atomicity/idempotency, evidence/replay and test coverage before implementation. See [Payment Scheme Integration Requirements](PAYMENT_SCHEME_INTEGRATION_REQUIREMENTS.md).
+
+Day 12 changes documentation only; no runtime capability or migration is claimed.
