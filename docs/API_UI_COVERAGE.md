@@ -82,3 +82,22 @@ The Day 8 Playwright card lifecycle regression now exercises both directions in 
 The Day 9 API regression increment verifies two edge conditions: an expired card persisted as INACTIVE is presented as EXPIRED by the list endpoint without changing the database value, and a card expiring today remains ACTIVE in both list and detail responses. Existing coverage remains in place for manual EXPIRED rejection, expired-card reactivation rejection, ACTIVE/INACTIVE transitions, masked identifiers, absence of PAN/CVV/CVC form inputs and service-key protection of card routes. No new UI behavior or hosted write operation is introduced in this increment.
 
 Implementation commit: `0ed4fd898b07dd9d871d114c42cbf32fa4ad3a60`. Exact-HEAD CI is pending.
+
+
+
+## Hosted dashboard acceptance update (31 December 2026)
+
+The user reports that the following hosted checks passed using controlled synthetic data where applicable. These results are user-confirmed and were not independently observed in this session; no screenshots, browser trace, console export or accessibility report was supplied.
+
+| ID | Dashboard area / concern | Hosted result | Evidence qualification |
+|---|---|---|---|
+| HOST-01 | Merchant creation, editing and persistence | Passed (user-confirmed) | Hosted CRUD/persistence acceptance reported by user. |
+| HOST-02 | Transaction workflows | Passed (user-confirmed) | Synthetic-record workflow acceptance reported by user. |
+| HOST-03 | Responsive layout | Passed (user-confirmed) | Mobile and tablet widths; exact dimensions not recorded. |
+| HOST-04 | Keyboard navigation and accessibility | Passed (user-confirmed) | Not a formal WCAG audit. |
+| HOST-05 | Browser console and network inspection | Passed (user-confirmed) | No exported diagnostics attached. |
+| HOST-06 | Hosted API failure and recovery | Passed (user-confirmed) | Failure/recovery trace not attached. |
+
+The six checks are recorded as **6/6 user-confirmed hosted acceptance passes**. They do not imply that every browser, viewport, assistive technology or failure mode has been tested. They also do not close the separate merchant-detail API wiring or merchant authorization-policy decisions documented above.
+
+Exact-commit automation: [CI run #426](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52904751494) passed 367 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests; dashboard lint/build and both dependency audits passed. Both Vercel checks succeeded for commit `6b75a3b9721fc26828175b738965df4d445323b7`.
