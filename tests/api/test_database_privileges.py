@@ -27,6 +27,12 @@ def test_runtime_database_role_has_no_schema_ownership_or_ddl_privileges(
                     AS can_update_payment_schemes,
                 has_table_privilege(current_user, 'public.payment_schemes', 'DELETE')
                     AS can_delete_payment_schemes,
+                has_table_privilege(current_user, 'public.payment_schemes', 'TRUNCATE')
+                    AS can_truncate_payment_schemes,
+                has_table_privilege(current_user, 'public.payment_schemes', 'REFERENCES')
+                    AS can_reference_payment_schemes,
+                has_table_privilege(current_user, 'public.payment_schemes', 'TRIGGER')
+                    AS can_manage_payment_scheme_triggers,
                 (SELECT pg_get_userbyid(relowner) FROM pg_class
                  WHERE oid = 'public.payment_schemes'::regclass) AS payment_schemes_owner,
                 has_table_privilege(current_user, 'public.audit_events', 'SELECT')
@@ -63,6 +69,9 @@ def test_runtime_database_role_has_no_schema_ownership_or_ddl_privileges(
     assert privileges["can_insert_payment_schemes"] is False
     assert privileges["can_update_payment_schemes"] is False
     assert privileges["can_delete_payment_schemes"] is False
+    assert privileges["can_truncate_payment_schemes"] is False
+    assert privileges["can_reference_payment_schemes"] is False
+    assert privileges["can_manage_payment_scheme_triggers"] is False
     assert privileges["can_read_audit"] is True
     assert privileges["can_insert_audit"] is True
     assert privileges["can_update_audit"] is False
