@@ -75,3 +75,10 @@ CI for the Day 8 commits is pending; do not treat these changes as verified unti
 
 The Day 8 Playwright card lifecycle regression now exercises both directions in the dashboard: Deactivate Card changes the detail status to INACTIVE, then Activate Card restores ACTIVE. The test also confirms the corresponding action label changes. Existing service-key tests cover protection of card list, detail and status-update endpoints; existing card-detail E2E coverage confirms only a masked identifier is displayed and no PAN/CVV/CVC form fields are present.
 
+
+
+## Day 9 card lifecycle regression coverage
+
+The Day 9 API regression increment verifies two edge conditions: an expired card persisted as INACTIVE is presented as EXPIRED by the list endpoint without changing the database value, and a card expiring today remains ACTIVE in both list and detail responses. Existing coverage remains in place for manual EXPIRED rejection, expired-card reactivation rejection, ACTIVE/INACTIVE transitions, masked identifiers, absence of PAN/CVV/CVC form inputs and service-key protection of card routes. No new UI behavior or hosted write operation is introduced in this increment.
+
+Implementation commit: `0ed4fd898b07dd9d871d114c42cbf32fa4ad3a60`. Exact-HEAD CI is pending.
