@@ -99,3 +99,10 @@ The user reports successful completion of all six hosted dashboard acceptance ch
 **Hosted dashboard acceptance: 6/6 user-reported checks passed.** This supports the controlled synthetic-data portfolio-demo acceptance position. It does not change the NO-GO decision for public or production payment use, and it does not establish PCI DSS compliance, production security, exhaustive accessibility or comprehensive operational resilience.
 
 Automated verification is separately established by GitHub Actions [run #426](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52904751494) on commit `6b75a3b9721fc26828175b738965df4d445323b7`: 367 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests passed; dashboard lint/build and both dependency audits passed. Both Vercel status checks succeeded for that exact commit.
+
+
+## Current-head CI and deployment verification addendum (31 December 2026)
+
+GitHub Actions [run #443](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52909676344) completed successfully on exact commit [`5033e338ebba7ae12ac3891773987ff2b4957611`](https://github.com/Atharvagarud137/PayGuard-AI/commit/5033e338ebba7ae12ac3891773987ff2b4957611). The run passed 367 Python unit/API tests, 20 PostgreSQL integration tests and 17 Playwright E2E tests. Dashboard lint/build and Python/npm dependency audits passed. Both Vercel status checks succeeded for the same commit. This confirms the automated regression and deployment-status gates for the current code commit; it does not change the NO-GO decision for public or production payment use.
+
+The Day 10 automated scheme-catalogue implementation is complete. Manual hosted scheme listing/filter/detail acceptance remains not run. Existing release blockers, including missing per-user RBAC/tenant isolation, lack of PCI assessment, incomplete operational recovery/monitoring and no production payment processing, remain unchanged.
