@@ -465,3 +465,238 @@ def test_concurrent_refunds_cannot_exceed_settled_amount(test_engine):
             ]
     finally:
         _cleanup_card(factory, card_id)
+
+
+def test_concurrent_partial_captures_that_fit_authorization_both_commit(
+        test_engine,
+):
+    """Two partial captures may both commit when their sum fits the authorization."""
+    factory = _session_factory(test_engine)
+    card_id = str(uuid4())
+    transaction_id = str(uuid4())
+    _seed_card(factory, card_id, Decimal("1000.00"))
+    transaction = Transaction(
+        transaction_id=transaction_id,
+        card_id=card_id,
+        merchant_id="merchant-concurrency-test",
+        authorized_amount=Decimal("1000.00"),
+        status=TransactionStatus.AUTHORIZED,
+        history=[
+            TransactionEvent(
+                status=TransactionStatus.AUTHORIZED,
+                detail="Payment authorized",
+            )
+        ],
+    )
+    with factory() as db:
+        PostgresTransactionRepository(db).add(transaction)
+        db.commit()
+
+    def capture(_worker_index):
+        with factory() as db:
+            service = PaymentService(
+                PostgresTransactionRepository(db),
+                PostgresCardRepository(db),
+            )
+            service.capture(
+                transaction_id=transaction_id,
+                capture_amount=Decimal("400.00"),
+            )
+            db.commit()
+            return "CAPTURED"
+
+    try:
+        outcomes = run_concurrently(capture, worker_count=2, timeout=10)
+        assert outcomes == ["CAPTURED", "CAPTURED"]
+        with factory() as db:
+            persisted = db.get(TransactionDB, transaction_id)
+            assert persisted is not None
+            assert persisted.captured_amount == Decimal("800.00")
+            assert persisted.captured_amount <= persisted.authorized_amount
+            captured_events = db.scalar(
+                select(func.count())
+                .select_from(TransactionEventDB)
+                .where(
+                    TransactionEventDB.transaction_id == transaction_id,
+                    TransactionEventDB.status == TransactionStatus.CAPTURED.value,
+                )
+            )
+            assert captured_events == 2
+    finally:
+        _cleanup_card(factory, card_id)
+
+
+def test_capture_and_settlement_race_preserves_valid_lifecycle_order(
+        test_engine,
+):
+    """Settlement either observes no capture or follows the committed capture."""
+    factory = _session_factory(test_engine)
+    card_id = str(uuid4())
+    transaction_id = str(uuid4())
+    _seed_card(factory, card_id, Decimal("1000.00"))
+    transaction = Transaction(
+        transaction_id=transaction_id,
+        card_id=card_id,
+        merchant_id="merchant-concurrency-test",
+        authorized_amount=Decimal("1000.00"),
+        status=TransactionStatus.AUTHORIZED,
+        history=[
+            TransactionEvent(
+                status=TransactionStatus.AUTHORIZED,
+                detail="Payment authorized",
+            )
+        ],
+    )
+    with factory() as db:
+        PostgresTransactionRepository(db).add(transaction)
+        db.commit()
+
+    def capture(_worker_index):
+        with factory() as db:
+            service = PaymentService(
+                PostgresTransactionRepository(db),
+                PostgresCardRepository(db),
+            )
+            service.capture(transaction_id, Decimal("600.00"))
+            db.commit()
+            return "CAPTURED"
+
+    def settle(_worker_index):
+        with factory() as db:
+            service = PaymentService(
+                PostgresTransactionRepository(db),
+                PostgresCardRepository(db),
+            )
+            try:
+                service.settle(transaction_id)
+                db.commit()
+                return "SETTLED"
+            except InvalidTransactionStateError:
+                db.rollback()
+                return "REJECTED"
+
+    try:
+        outcomes = run_concurrently(
+            lambda index: capture(index) if index == 0 else settle(index),
+            worker_count=2,
+            timeout=10,
+        )
+        assert outcomes[0] == "CAPTURED"
+        assert outcomes[1] in {"SETTLED", "REJECTED"}
+        with factory() as db:
+            persisted = db.get(TransactionDB, transaction_id)
+            assert persisted is not None
+            assert persisted.status in {
+                TransactionStatus.CAPTURED.value,
+                TransactionStatus.SETTLED.value,
+            }
+            assert persisted.captured_amount == Decimal("600.00")
+            if persisted.status == TransactionStatus.SETTLED.value:
+                assert persisted.settled_amount == Decimal("600.00")
+            else:
+                assert persisted.settled_amount == Decimal("0.00")
+            statuses = db.execute(
+                select(TransactionEventDB.status)
+                .where(TransactionEventDB.transaction_id == transaction_id)
+            ).scalars().all()
+            assert statuses.count(TransactionStatus.AUTHORIZED.value) == 1
+            assert statuses.count(TransactionStatus.CAPTURED.value) == 1
+            assert statuses.count(TransactionStatus.SETTLED.value) == (
+                1 if persisted.status == TransactionStatus.SETTLED.value else 0
+            )
+    finally:
+        _cleanup_card(factory, card_id)
+
+
+def test_settlement_and_refund_race_preserves_valid_lifecycle_order(
+        test_engine,
+):
+    """Refund either rejects before settlement or follows the committed settlement."""
+    factory = _session_factory(test_engine)
+    card_id = str(uuid4())
+    transaction_id = str(uuid4())
+    _seed_card(factory, card_id, Decimal("1000.00"))
+    transaction = Transaction(
+        transaction_id=transaction_id,
+        card_id=card_id,
+        merchant_id="merchant-concurrency-test",
+        authorized_amount=Decimal("1000.00"),
+        captured_amount=Decimal("1000.00"),
+        status=TransactionStatus.CAPTURED,
+        history=[
+            TransactionEvent(
+                status=TransactionStatus.AUTHORIZED,
+                detail="Payment authorized",
+            ),
+            TransactionEvent(
+                status=TransactionStatus.CAPTURED,
+                detail="Amount captured",
+            ),
+        ],
+    )
+    with factory() as db:
+        PostgresTransactionRepository(db).add(transaction)
+        db.commit()
+
+    def settle(_worker_index):
+        with factory() as db:
+            service = PaymentService(
+                PostgresTransactionRepository(db),
+                PostgresCardRepository(db),
+            )
+            service.settle(transaction_id)
+            db.commit()
+            return "SETTLED"
+
+    def refund(_worker_index):
+        with factory() as db:
+            service = PaymentService(
+                PostgresTransactionRepository(db),
+                PostgresCardRepository(db),
+            )
+            try:
+                updated, _remaining = service.refund(
+                    transaction_id=transaction_id,
+                    refund_amount=Decimal("250.00"),
+                )
+                db.commit()
+                return updated.status.value
+            except InvalidTransactionStateError:
+                db.rollback()
+                return "REJECTED"
+
+    try:
+        outcomes = run_concurrently(
+            lambda index: settle(index) if index == 0 else refund(index),
+            worker_count=2,
+            timeout=10,
+        )
+        assert outcomes[0] == "SETTLED"
+        assert outcomes[1] in {
+            "REJECTED",
+            TransactionStatus.PARTIALLY_REFUNDED.value,
+        }
+        with factory() as db:
+            persisted = db.get(TransactionDB, transaction_id)
+            assert persisted is not None
+            assert persisted.status in {
+                TransactionStatus.SETTLED.value,
+                TransactionStatus.PARTIALLY_REFUNDED.value,
+            }
+            assert persisted.settled_amount == Decimal("1000.00")
+            expected_refund = (
+                Decimal("250.00")
+                if persisted.status == TransactionStatus.PARTIALLY_REFUNDED.value
+                else Decimal("0.00")
+            )
+            assert persisted.refunded_amount == expected_refund
+            statuses = db.execute(
+                select(TransactionEventDB.status)
+                .where(TransactionEventDB.transaction_id == transaction_id)
+            ).scalars().all()
+            assert statuses.count(TransactionStatus.SETTLED.value) == 1
+            assert statuses.count(
+                TransactionStatus.PARTIALLY_REFUNDED.value
+            ) == (1 if expected_refund else 0)
+    finally:
+        _cleanup_card(factory, card_id)
