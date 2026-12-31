@@ -71,7 +71,7 @@ Cards and transactions are synthetic. The application must never accept or store
 
 Card status lifecycle already supports ACTIVE ↔ INACTIVE through `PATCH /api/v1/cards/{card_id}/status`; clients cannot manually set EXPIRED, and an expired card cannot be reactivated. Day 8 closes a consistency gap: the list endpoint previously returned the persisted status without deriving expiry, while the detail endpoint already derived EXPIRED. Both list and detail reads now apply the same expiry projection. The projection is read-only and does not persist a status mutation. New API regressions verify expired cards appear as EXPIRED in the list and that detail reads do not mutate the stored ACTIVE/INACTIVE status. Authorization continues to enforce expiry independently.
 
-CI for the Day 8 commits is pending; do not treat these changes as verified until the exact HEAD workflow and deployment checks complete.
+Day 8 exact-commit CI run #413 passed all three required jobs, and both Vercel checks succeeded for commit `f3cba9a988e06f4f817e469f8f25fbe35c189a40`.
 
 The Day 8 Playwright card lifecycle regression now exercises both directions in the dashboard: Deactivate Card changes the detail status to INACTIVE, then Activate Card restores ACTIVE. The test also confirms the corresponding action label changes. Existing service-key tests cover protection of card list, detail and status-update endpoints; existing card-detail E2E coverage confirms only a masked identifier is displayed and no PAN/CVV/CVC form fields are present.
 
