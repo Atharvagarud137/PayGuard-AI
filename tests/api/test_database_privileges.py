@@ -19,6 +19,16 @@ def test_runtime_database_role_has_no_schema_ownership_or_ddl_privileges(
                     AS can_update_cards,
                 has_table_privilege(current_user, 'public.cards', 'DELETE')
                     AS can_delete_cards,
+                has_table_privilege(current_user, 'public.payment_schemes', 'SELECT')
+                    AS can_read_payment_schemes,
+                has_table_privilege(current_user, 'public.payment_schemes', 'INSERT')
+                    AS can_insert_payment_schemes,
+                has_table_privilege(current_user, 'public.payment_schemes', 'UPDATE')
+                    AS can_update_payment_schemes,
+                has_table_privilege(current_user, 'public.payment_schemes', 'DELETE')
+                    AS can_delete_payment_schemes,
+                (SELECT pg_get_userbyid(relowner) FROM pg_class
+                 WHERE oid = 'public.payment_schemes'::regclass) AS payment_schemes_owner,
                 has_table_privilege(current_user, 'public.audit_events', 'SELECT')
                     AS can_read_audit,
                 has_table_privilege(current_user, 'public.audit_events', 'INSERT')
@@ -42,12 +52,17 @@ def test_runtime_database_role_has_no_schema_ownership_or_ddl_privileges(
     assert privileges["runtime_role"] not in {
         privileges["cards_owner"],
         privileges["audit_owner"],
+        privileges["payment_schemes_owner"],
     }
     assert privileges["can_create_in_schema"] is False
     assert privileges["can_read_cards"] is True
     assert privileges["can_insert_cards"] is True
     assert privileges["can_update_cards"] is True
     assert privileges["can_delete_cards"] is True
+    assert privileges["can_read_payment_schemes"] is True
+    assert privileges["can_insert_payment_schemes"] is False
+    assert privileges["can_update_payment_schemes"] is False
+    assert privileges["can_delete_payment_schemes"] is False
     assert privileges["can_read_audit"] is True
     assert privileges["can_insert_audit"] is True
     assert privileges["can_update_audit"] is False
