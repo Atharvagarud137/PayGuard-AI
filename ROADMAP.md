@@ -187,7 +187,7 @@ The active 40-day product track began on 25 December 2026 and is separate from t
 | Day 8 | Card lifecycle consistency and expiry projection | **Complete.** List/detail expiry projection and dashboard ACTIVE ↔ INACTIVE E2E regression; exact-commit CI #413 and both Vercel checks passed. |
 | Day 9 | Card expiry boundary and read-only lifecycle regression | **Complete.** Expiry boundary/read-only API regressions passed in exact-commit CI #426; both Vercel checks passed. Six hosted dashboard acceptance checks were subsequently user-confirmed as passed; see hosted acceptance update below. |
 | Day 10 | Payment-scheme catalogue verification and regression hardening | **Complete with one hosted observation under reconciliation.** A read-only hosted browser session on 31 December confirmed all six profiles, correct card-type/network/combined filtering and RuPay Credit detail rendering. A post-deployment browser automation pass reported that the visible result counter remained at `6 results` while the filtered card grid changed. The counter is derived from `visible.length` in React, and the current Playwright test asserts `6`, `3`, `2` and `1` result counts; exact-HEAD CI #452 passed. Treat the hosted counter discrepancy as unconfirmed until reproduced with direct browser instrumentation. Hosted DevTools console/network and tablet/mobile checks were not available. |\n| Day 11 | Scheme-domain decisions and integration-boundary audit | **Complete.** Catalogue remains descriptive/read-only; no scheme foreign key, merchant-scheme relation, eligibility enforcement or routing. Exact-HEAD CI #459 passed all required jobs and both Vercel checks for `cd129b15c298eea32844e1790f7b98d0622cdf2a`. |
-| Day 12 | Scheme integration requirements and transaction compatibility decisions | **Complete (documentation-only).** Defined the future selection, compatibility, lifecycle, operation-mapping, rejection, atomicity/idempotency and evidence/replay requirements. No runtime enforcement or migration. |\n| Days 13–17 | Transaction workflows and lifecycle correctness | Planned. |
+| Day 12 | Scheme integration requirements and transaction compatibility decisions | **Complete (documentation-only).** Defined the future selection, compatibility, lifecycle, operation-mapping, rejection, atomicity/idempotency and evidence/replay requirements. No runtime enforcement or migration. |\n| Days 13–17 | Transaction lifecycle reliability hardening | **Implementation and regression additions complete; exact-HEAD CI/deployment verification pending.**
 | Days 18–20 | Audit and webhook reliability | Planned. |
 | Days 21–27 | Security hardening | Planned. |
 | Days 28–32 | AI foundation for evidence analysis | Planned; deterministic payment behavior remains authoritative. |
@@ -523,3 +523,20 @@ This is a documentation-only increment. No payment behavior, API, UI, database s
 The Day 10 hosted result-counter discrepancy remains unconfirmed and is not addressed by this design checkpoint. Production/public payment use remains NO-GO.
 
 **Exit:** the integration boundary and the minimum contract required before scheme-aware behavior are documented consistently. Day 13 may proceed only within its separate transaction-workflow scope and must not silently introduce scheme enforcement.
+
+
+## Days 13–17 — Transaction lifecycle reliability hardening (31 December 2026)
+
+Days 13–17 are consolidated into one engineering milestone with five internal checkpoints. The existing authorization, partial capture, settlement, refund, idempotency and row-lock implementations were audited before adding tests. This increment adds three PostgreSQL-backed interleaving regressions in `tests/api/test_transaction_atomicity.py`:
+
+- Two independent partial captures of 400.00 against a 1,000.00 authorization both commit, with a cumulative captured amount of 800.00 and two capture events.
+- Capture racing settlement ends in a valid CAPTURED or SETTLED state. Settlement cannot precede the capture it depends on; if it commits, settled amount equals captured amount.
+- Settlement racing refund ends in SETTLED or PARTIALLY_REFUNDED. A refund cannot commit before settlement; if it commits, the refund total and lifecycle event agree.
+
+Existing tests remain the coverage for amount boundaries, invalid transitions, partial/full refund limits, idempotency replay/conflict, duplicate concurrent requests and rollback after injected persistence failures. The new tests use independent PostgreSQL sessions and the existing bounded concurrency harness. No sleeps or assumptions about which worker wins are used.
+
+**Monetary semantics decision remains open:** authorization currently deducts the authorized amount from `Card.balance`; capture does not release an uncaptured remainder; refund does not credit the card balance. The current code therefore treats the card balance as a synthetic authorization-available balance with no implemented release/refund ledger. Whether that is the intended product model is not established by the current requirements. Do not change balance behavior, add a ledger, or infer refund-credit semantics until an explicit product decision defines balance meaning, authorization expiry/reversal, partial-capture release, refund crediting and audit representation.
+
+No runtime payment behavior, API contract, migration, scheme integration or hosted payment data was changed. No real PAN/CVV, customer, merchant or payment-network data is used.
+
+**Exit gate:** exact-HEAD CI must pass the Python/API/PostgreSQL, dashboard E2E and dependency-audit jobs; both Vercel checks must succeed for the same SHA. Test counts and deployment status are recorded only after querying that exact commit. Public/production payment use remains NO-GO.
