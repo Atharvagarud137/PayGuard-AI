@@ -307,3 +307,16 @@ GitHub Actions [run #443](https://github.com/Atharvagarud137/PayGuard-AI/actions
 ## Day 10 hosted acceptance follow-up (31 December 2026)
 
 The current Playwright scheme test verifies `6 results` initially, `3 results` for Debit and Credit, `2 results` for each network, and `1 result` for CREDIT + RUPAY, then checks RuPay Credit detail fields and Close behavior. Exact-HEAD CI #452 passed the 17-test E2E suite. The hosted browser session confirmed the filtered card sets and detail panel, but reported the result counter remaining at `6 results`. Because the current React source derives the counter from `visible.length` and CI assertions pass, do not mark this observation as a confirmed implementation defect; reproduce with direct browser DOM/DevTools instrumentation before changing the logic.
+
+
+## Day 11 payment-scheme domain-boundary audit (31 December 2026)
+
+The Day 11 review was a contract-to-implementation audit, not a new runtime feature. It checked the scheme SQLAlchemy model and constraints, read-only list/detail routes, card/transaction persistence shape, payment service boundary, existing API/privilege tests and dashboard coverage.
+
+Confirmed invariants:
+- Scheme catalogue access is read-only through the API and for the runtime database role.
+- No card or transaction foreign key points to a scheme profile; no merchant-to-scheme relation exists.
+- Payment execution does not consume configuration.transaction_types; catalogue capability metadata does not gate authorization, capture, settlement or refund.
+- No scheme selection, network routing or live network adapter is implemented.
+
+No additional automated test was added because the intended behavior is the absence of scheme-driven payment behavior, and no implementation change was made. Existing read-only API, database privilege and Playwright catalogue tests remain the regression gate. If a future requirement adds scheme-based eligibility or routing, add explicit positive and negative compatibility tests, unknown/inactive profile behavior, and persistence/transaction invariants before enabling it. Do not treat descriptive catalogue metadata as runtime coverage.
