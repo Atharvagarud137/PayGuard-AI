@@ -1494,3 +1494,10 @@ The API's existing payment mutation transaction boundaries, PostgreSQL row locks
 
 `GET /api/v1/cards` and `GET /api/v1/cards/{card_id}` return `status: EXPIRED` whenever the parsed expiry date is earlier than the current server-local date, regardless of the persisted ACTIVE or INACTIVE value. This is a read-time derived status: these GET requests do not write the derived value back to PostgreSQL. The card status PATCH endpoint rejects manual `EXPIRED` values and returns HTTP 409 when the card's expiry date is in the past; expired cards cannot be reactivated. An expiry date equal to today's date remains valid for that date under the current date-level rule. Authorization independently checks both ACTIVE status and expiry before processing.
 
+
+
+## Day 9 card expiry boundary and read semantics
+
+The expiry status projection is consistent across `GET /api/v1/cards` and `GET /api/v1/cards/{card_id}`. A card is exposed as `EXPIRED` only when its parsed expiry date is earlier than the current server-local date. A card expiring today remains valid for that date. Both GET operations are read-only: the derived response status must not be written back to the persisted ACTIVE/INACTIVE status. The status PATCH endpoint continues to reject manual `EXPIRED` and returns HTTP 409 when an expired card is requested for reactivation. Authorization independently checks expiry and ACTIVE status.
+
+Day 9 regression tests cover list-read nonmutation for an expired card persisted as INACTIVE and the expiry-today boundary in both list and detail responses. Implementation commit: `0ed4fd898b07dd9d871d114c42cbf32fa4ad3a60`; exact-HEAD CI verification is pending.
