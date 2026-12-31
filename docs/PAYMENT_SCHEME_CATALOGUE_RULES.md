@@ -51,3 +51,8 @@ The runtime role `payguard_app` is granted SELECT on `payment_schemes` and is no
 ## Validation and release evidence
 
 Automated tests cover seeded profiles, card-type/network/status filtering, detail retrieval, missing IDs, invalid query values, configuration validation, funding-model and market consistency, database rejection of invalid records and duplicate profiles, and service-key protection for list and detail endpoints. CI also runs the broader Python, dashboard, and dependency-security checks.
+
+
+## Regression coverage
+
+The API suite covers seeded profiles, list/detail behavior, status/card-type/network filters, unsupported query values, service-key protection, response-schema validation, database constraint rejection and duplicate profile rejection. PostgreSQL privilege tests additionally assert that the runtime role can read the catalogue but cannot insert, update or delete catalogue rows and does not own the table. Playwright covers the six-profile dashboard listing, card-type/network filtering and read-only configuration detail. These automated checks do not establish hosted acceptance or live network compatibility.
