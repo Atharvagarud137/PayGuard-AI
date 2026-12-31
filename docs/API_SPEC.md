@@ -1501,3 +1501,17 @@ The API's existing payment mutation transaction boundaries, PostgreSQL row locks
 The expiry status projection is consistent across `GET /api/v1/cards` and `GET /api/v1/cards/{card_id}`. A card is exposed as `EXPIRED` only when its parsed expiry date is earlier than the current server-local date. A card expiring today remains valid for that date. Both GET operations are read-only: the derived response status must not be written back to the persisted ACTIVE/INACTIVE status. The status PATCH endpoint continues to reject manual `EXPIRED` and returns HTTP 409 when an expired card is requested for reactivation. Authorization independently checks expiry and ACTIVE status.
 
 Day 9 regression tests cover list-read nonmutation for an expired card persisted as INACTIVE and the expiry-today boundary in both list and detail responses. Implementation commit: `0ed4fd898b07dd9d871d114c42cbf32fa4ad3a60`; exact-HEAD CI verification is pending.
+
+
+## Day 11 payment-scheme API and execution boundary
+
+The scheme API is a read-only catalogue contract:
+
+- GET /api/v1/schemes lists profiles, with the documented status, card-type and network filters.
+- GET /api/v1/schemes/{scheme_id} retrieves one profile or returns 404.
+- Both routes require the service API key outside the test environment. Invalid filter values are rejected by request validation.
+- No POST, PUT, PATCH or DELETE scheme endpoint is part of the current API.
+
+The scheme profile's configuration.transaction_types field is descriptive metadata. The payment mutation endpoints do not resolve a scheme profile or consult this list when processing authorization, capture, settlement or refund. Card records store their network independently; transaction records have no scheme_id. The API therefore does not currently expose scheme-based eligibility enforcement or network routing. A scheme profile must not be treated as proof of compatibility with a real network or as an authorization decision.
+
+No scheme write endpoint, scheme foreign key, merchant-scheme association or new migration is implied by the current contract. Any future enforcement requires an explicit domain/API decision and corresponding validation/error semantics before implementation.
