@@ -109,6 +109,35 @@ def migration_engine() -> Generator[Engine, None, None]:
 
 
 @pytest.fixture
+def migration_db_session(
+    migration_engine: Engine,
+) -> Generator[Session, None, None]:
+    """Provide an isolated owner-level session for database constraint tests.
+
+    Application/API tests must continue using db_session, which connects as
+    the least-privilege runtime role. This fixture is only for tests that
+    deliberately insert invalid rows to exercise database constraints.
+    """
+    connection = migration_engine.connect()
+    outer_transaction = connection.begin()
+    owner_session_local = sessionmaker(
+        bind=connection,
+        class_=Session,
+        autoflush=False,
+        expire_on_commit=False,
+        join_transaction_mode="create_savepoint",
+    )
+    session = owner_session_local()
+    try:
+        yield session
+    finally:
+        session.close()
+        if outer_transaction.is_active:
+            outer_transaction.rollback()
+        connection.close()
+
+
+@pytest.fixture
 def db_session(
     test_engine: Engine,
 ) -> Generator[Session, None, None]:
