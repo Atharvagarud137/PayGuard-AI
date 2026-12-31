@@ -1515,3 +1515,12 @@ The scheme API is a read-only catalogue contract:
 The scheme profile's configuration.transaction_types field is descriptive metadata. The payment mutation endpoints do not resolve a scheme profile or consult this list when processing authorization, capture, settlement or refund. Card records store their network independently; transaction records have no scheme_id. The API therefore does not currently expose scheme-based eligibility enforcement or network routing. A scheme profile must not be treated as proof of compatibility with a real network or as an authorization decision.
 
 No scheme write endpoint, scheme foreign key, merchant-scheme association or new migration is implied by the current contract. Any future enforcement requires an explicit domain/API decision and corresponding validation/error semantics before implementation.
+
+
+## Day 12 scheme compatibility API decision (31 December 2026)
+
+No new API contract is introduced. The scheme list/detail endpoints remain read-only catalogue operations and do not participate in payment authorization, capture, settlement or refund. The API does not accept a scheme ID on payment mutation requests, infer a profile from card network, or validate merchant/profile eligibility.
+
+The catalogue's `configuration.transaction_types` values remain descriptive metadata. They are not aliases for payment service operations: in particular, `PURCHASE` does not define the capture/settlement lifecycle, and `REVERSAL` is not equivalent to refund. No new error codes, status codes, request fields or response fields are implied.
+
+Any future enforcement requires an approved selection and compatibility contract, including stable pre-mutation rejection behavior, idempotency semantics and replay evidence. The decision checklist is documented in [Payment Scheme Integration Requirements](PAYMENT_SCHEME_INTEGRATION_REQUIREMENTS.md).
