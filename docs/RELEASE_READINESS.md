@@ -115,3 +115,12 @@ Exact code HEAD `cf70a6b5db99fa4bcc8ebdd2f638c75cc577bf39` passed CI [#452](http
 Day 12 formalized requirements for any future scheme-aware payment behavior. The current release remains a synthetic-data demonstration with a descriptive, read-only catalogue. Scheme compatibility, merchant eligibility, scheme-based routing and live network connectivity are not implemented or approved. Catalogue metadata must not be presented as evidence of real network support or payment authorization.
 
 No runtime or database change was made. The future implementation gate is documented in [Payment Scheme Integration Requirements](PAYMENT_SCHEME_INTEGRATION_REQUIREMENTS.md). This documentation checkpoint does not change the existing NO-GO decision for public or production payment use.
+
+
+## Days 13–17 transaction lifecycle hardening
+
+The transaction lifecycle regression suite was extended with three independent-session PostgreSQL concurrency tests covering two valid partial captures, capture-versus-settlement and settlement-versus-refund. The acceptance assertions require lifecycle ordering, totals and persisted event history to remain consistent for the tested interleavings. No payment runtime behavior, database schema, migration or hosted data was changed.
+
+The card-balance semantics remain an open product decision. Authorization deducts the authorized amount from `Card.balance`; partial capture does not release the uncaptured remainder; refund does not restore the card balance. This is not a complete ledger or a verified available-balance model. The project must not claim otherwise until the balance meaning and hold/release/refund rules are explicitly specified and tested.
+
+The existing release decision is unchanged: GO only for a controlled synthetic-data portfolio demonstration; NO-GO for public or production payment use. Exact-HEAD CI and both Vercel checks remain required before this milestone can be marked verified.
