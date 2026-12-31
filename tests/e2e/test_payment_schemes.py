@@ -8,6 +8,8 @@ def test_payment_scheme_catalogue_filters_and_details(dashboard_page: Page):
         dashboard_page.get_by_role("heading", name="Payment Scheme Catalogue", exact=True)
     ).to_be_visible()
     expect(dashboard_page.get_by_text("6 configured schemes", exact=True)).to_be_visible()
+    expect(dashboard_page.get_by_text("Synthetic demo", exact=True)).to_have_count(2)
+    expect(dashboard_page.get_by_text("API: same-origin proxy", exact=True)).to_be_visible()
     expect(dashboard_page.get_by_text("6 results", exact=True)).to_be_visible()
 
     for name in (
