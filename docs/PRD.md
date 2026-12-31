@@ -179,3 +179,8 @@ Days 1–23 of the 30-day reliability roadmap are complete. Day 23 delivered a r
 
 The Cards API and dashboard must present expired cards consistently. `EXPIRED` is derived from the expiry date and must be reported by both card-list and card-detail reads when the expiry date is before the current server-local date. Read operations must not silently mutate persisted card status. Manual assignment of `EXPIRED` is rejected, expired cards cannot be reactivated, and authorization must independently reject expired cards. The current date-level rule treats a card expiring today as valid for that date.
 
+
+
+## Card lifecycle expiry semantics — Day 9 regression clarification
+
+Card expiry is date-based. A card is expired only when its expiry date is earlier than the current server-local date; the expiry date itself remains valid for that date. Card list and detail reads expose the same derived EXPIRED status and do not persist that projection. Manual EXPIRED assignment remains prohibited, expired cards cannot be reactivated, and authorization independently enforces ACTIVE status and expiry. Day 9 adds API regression coverage for list-read nonmutation and the expiry-today boundary. Implementation commit: `0ed4fd898b07dd9d871d114c42cbf32fa4ad3a60`; exact-HEAD CI is pending.
