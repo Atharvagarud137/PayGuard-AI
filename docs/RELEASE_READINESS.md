@@ -73,5 +73,10 @@ A future deployment milestone must first implement a safe dashboard-to-API authe
 
 A consistency gap was identified between card-list and card-detail reads: detail reads derived `EXPIRED` from the expiry date, but list reads could still show the persisted ACTIVE/INACTIVE status. Both GET paths now apply the same read-time expiry projection without writing the derived status to PostgreSQL. API tests were added for list projection and non-mutating detail projection. Existing controls remain: manual EXPIRED status is rejected, expired cards cannot be reactivated, and authorization checks expiry independently.
 
-The Day 8 code and test commits are awaiting exact-HEAD CI and deployment verification. This change does not alter the release decision: GO only for a controlled synthetic-data portfolio demonstration; NO-GO for public or production payment use.
+Day 8 implementation and test commits were verified by CI run [#413](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52805500525), which passed all three required jobs; both Vercel checks also succeeded for exact commit `f3cba9a988e06f4f817e469f8f25fbe35c189a40`. Day 9 adds expiry-boundary and read-only list regression tests in commit `0ed4fd898b07dd9d871d114c42cbf32fa4ad3a60`; exact-HEAD CI and deployment checks for this increment are pending. This change does not alter the release decision: GO only for a controlled synthetic-data portfolio demonstration; NO-GO for public or production payment use.
 
+
+
+## Day 9 verification scope
+
+Day 9 adds automated checks that list reads do not persist a derived EXPIRED status and that a card expiring today remains valid in list and detail responses. This is CI-level regression coverage, not a hosted mutation acceptance test. Hosted card creation, status changes and payment workflows remain separately unverified until exercised with a controlled synthetic record set.
