@@ -56,3 +56,24 @@ Automated tests cover seeded profiles, card-type/network/status filtering, detai
 ## Regression coverage
 
 The API suite covers seeded profiles, list/detail behavior, status/card-type/network filters, unsupported query values, service-key protection, response-schema validation, database constraint rejection and duplicate profile rejection. PostgreSQL privilege tests additionally assert that the runtime role can read the catalogue but cannot insert, update or delete catalogue rows and does not own the table. Playwright covers the six-profile dashboard listing, card-type/network filtering and read-only configuration detail. These automated checks do not establish hosted acceptance or live network compatibility.
+
+
+## Day 11 domain-boundary audit (31 December 2026)
+
+The Day 11 audit compared this catalogue contract with the SQLAlchemy models, scheme routes, transaction/card persistence and service-layer payment lifecycle.
+
+### Confirmed implementation boundary
+
+- The catalogue is a read-only descriptive registry. The only scheme routes are list and detail GET operations; there are no scheme create/update/delete routes.
+- PaymentSchemeDB has no relationship to cards, transactions or merchants. The transaction model has no scheme_id field, and the card model stores its network as a card attribute rather than a foreign key to a catalogue row.
+- Payment execution does not consult configuration.transaction_types when authorizing, capturing, settling or refunding. Those values are validated catalogue metadata, not runtime enforcement or routing rules.
+- No merchant-to-scheme association, scheme selection algorithm, network routing, issuer/acquirer behavior or live network adapter is implemented.
+- The runtime database role remains read-only for payment_schemes; catalogue changes require reviewed migrations under the migration-owner workflow.
+
+### Contract interpretation
+
+A profile's network, card type, funding model, market scope, regional flags and transaction-type list describe a synthetic test profile for inspection and future product discussion. They do not establish that a card, merchant or transaction is eligible for a particular real-world network operation. In particular, a listed transaction type must not be interpreted as proof that the corresponding transaction workflow is currently integrated with or governed by that scheme profile.
+
+Do not add a scheme foreign key, merchant-scheme relation, runtime compatibility check, routing behavior or migration until an explicit product requirement defines the selection source, compatibility semantics, lifecycle behavior and required failure responses. Any future enforcement must have an approved domain contract and focused tests before implementation.
+
+**Day 11 outcome:** existing implementation is consistent with a read-only descriptive catalogue. No runtime code change or database migration is justified by this audit.
