@@ -125,3 +125,18 @@ Automated scheme listing/filter/detail UI coverage passed in CI #452 (17 Playwri
 | Scheme routing or merchant-scheme mapping | No API/model relation | No UI workflow | Not implemented and not implied by the catalogue. Requires an approved product/domain contract. |
 
 The Day 11 audit confirmed that the dashboard presents the catalogue for inspection only. It does not configure a live network connection or influence payment mutation outcomes. No code or migration change was required.
+
+
+## Day 12 scheme integration requirements coverage
+
+| Capability | Current contract | Day 12 decision |
+|---|---|---|
+| Catalogue list/detail/filter | Read-only scheme endpoints and dashboard | Existing behavior retained. |
+| Select scheme for a payment | No request field or selection UI | Not implemented; no inferred selection. |
+| Card/profile compatibility | Card stores network independently; no profile FK | No runtime check. |
+| Merchant/profile eligibility | No merchant-scheme relation or policy | Not implemented. |
+| Operation/profile compatibility | Catalogue transaction labels are descriptive | No mapping to authorization/capture/settlement/refund. |
+| Rejection/error presentation | No scheme compatibility errors | No new UI/API error state. |
+| Scenario evidence/replay | No selected profile snapshot | No profile-dependent replay behavior. |
+
+The dashboard continues to expose the catalogue for inspection only. The requirements for any future integration are in [Payment Scheme Integration Requirements](PAYMENT_SCHEME_INTEGRATION_REQUIREMENTS.md). No UI, API or persistence changes were made on Day 12.
