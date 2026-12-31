@@ -103,6 +103,9 @@ jobs:
           GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO payguard_app;
           GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO payguard_app;
 
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
+  ON TABLE public.payment_schemes FROM payguard_app;
+
           GRANT SELECT, INSERT ON TABLE public.audit_events TO payguard_app;
           REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
             ON TABLE public.audit_events FROM payguard_app;
@@ -233,6 +236,9 @@ jobs:
           psql -h localhost -U postgres -d payguard_test -v ON_ERROR_STOP=1 <<'SQL'
           GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO payguard_app;
           GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO payguard_app;
+
+REVOKE INSERT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
+  ON TABLE public.payment_schemes FROM payguard_app;
 
           GRANT SELECT, INSERT ON TABLE public.audit_events TO payguard_app;
           REVOKE UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER
