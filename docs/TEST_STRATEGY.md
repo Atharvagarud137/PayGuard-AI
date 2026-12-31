@@ -320,3 +320,12 @@ Confirmed invariants:
 - No scheme selection, network routing or live network adapter is implemented.
 
 No additional automated test was added because the intended behavior is the absence of scheme-driven payment behavior, and no implementation change was made. Existing read-only API, database privilege and Playwright catalogue tests remain the regression gate. If a future requirement adds scheme-based eligibility or routing, add explicit positive and negative compatibility tests, unknown/inactive profile behavior, and persistence/transaction invariants before enabling it. Do not treat descriptive catalogue metadata as runtime coverage.
+
+
+## Day 12 scheme compatibility test requirements
+
+No new runtime behavior was introduced, so no test was added merely to assert an invented compatibility policy. Existing catalogue read/filter/detail, response validation and runtime-role SELECT-only tests remain the applicable regression suite.
+
+Before future compatibility enforcement is implemented, tests must cover explicit profile selection, card network/type mismatch, merchant eligibility, region missing/conflict, inactive/unknown profiles, operation-specific semantics (authorization, capture, settlement, refund, reversal and authorization hold), stable pre-mutation errors, unchanged balances and transaction/audit/outbox/idempotency state on rejection, same-key replay, conflicting-key reuse, concurrent profile lifecycle changes, and scenario snapshot/replay behavior. The exact minimum matrix is recorded in [Payment Scheme Integration Requirements](PAYMENT_SCHEME_INTEGRATION_REQUIREMENTS.md).
+
+Day 12 is a documentation-only design checkpoint. CI verification of the documentation commit is still required; no new test counts are claimed here.
