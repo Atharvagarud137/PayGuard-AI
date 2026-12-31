@@ -211,7 +211,7 @@ The active 40-day product track began on 25 December 2026 and is separate from t
 - A read-path inconsistency was fixed: `GET /api/v1/cards` now applies the same derived expiry status as `GET /api/v1/cards/{card_id}`. Expired cards therefore display as `EXPIRED` in list and detail views, including when their stored status is INACTIVE.
 - The derived status is a response projection only. GET requests do not persist a status update to PostgreSQL.
 - API regressions cover expired list results and verify that a detail read does not mutate the stored status.
-- Exact-HEAD CI and deployment verification are pending. Do not mark Day 8 complete until all required checks pass.
+- **Verified:** exact-commit CI run #413 passed all three required jobs and both Vercel checks succeeded for commit `f3cba9a988e06f4f817e469f8f25fbe35c189a40`. Day 8 is complete.
 
 
 ### Phase A — Establish a trustworthy current baseline
