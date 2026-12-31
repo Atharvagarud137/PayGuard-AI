@@ -257,7 +257,12 @@ PayGuard-AI is an engineering project for exploring payment-domain correctness, 
 
 ## Day 8 card lifecycle update (30 December 2026)
 
-Card-list and card-detail reads now derive `EXPIRED` consistently from the expiry date. The projection is read-only and does not mutate PostgreSQL during GET requests. Manual EXPIRED status remains prohibited, expired cards cannot be reactivated, and authorization independently checks expiry. New API regression tests cover list/detail consistency and read-side non-mutation. CI verification for the Day 8 commits is pending.
+Card-list and card-detail reads now derive `EXPIRED` consistently from the expiry date. The projection is read-only and does not mutate PostgreSQL during GET requests. Manual EXPIRED status remains prohibited, expired cards cannot be reactivated, and authorization independently checks expiry. New API regression tests cover list/detail consistency and read-side non-mutation. Day 8 exact-commit CI verification passed in run [#413](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52805500525), with both Vercel checks successful. Day 9 adds regression tests for read-only list expiry projection and the expiry-today boundary; exact-HEAD CI for Day 9 is pending.
 
-The card lifecycle E2E regression also verifies the dashboard's ACTIVE → INACTIVE → ACTIVE status flow. Card management endpoints remain protected by the service API key, and the UI exposes masked identifiers only. The Day 8 CI run is pending.
+The card lifecycle E2E regression also verifies the dashboard's ACTIVE → INACTIVE → ACTIVE status flow. Card management endpoints remain protected by the service API key, and the UI exposes masked identifiers only. The Day 8 lifecycle changes passed exact-commit CI run [#413](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52805500525), including all three required jobs; both Vercel checks succeeded for that exact commit.
 
+
+
+## Day 9 card lifecycle regression update
+
+The card expiry contract is explicitly tested at its boundary: a card expiring today remains ACTIVE in list and detail responses, while an expired card stored as INACTIVE is presented as EXPIRED by the list endpoint without mutating the persisted status. Existing protections remain unchanged: manual EXPIRED assignment is rejected, expired cards cannot be reactivated, card routes require the service API key, and identifiers shown in the dashboard are masked. Day 9 test commit: `0ed4fd898b07dd9d871d114c42cbf32fa4ad3a60`. CI verification for the final Day 9 HEAD is pending.
