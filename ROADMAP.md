@@ -184,7 +184,8 @@ The active 40-day product track began on 25 December 2026 and is separate from t
 | Days 1–5 | Repository baseline, product/domain review and merchant foundation | Completed in prior checkpoints; see the implementation and CI evidence recorded in the project history. |
 | Day 6 | Card listing, card details and transaction-derived merchant activity | Complete. Commit `f771cb6d990e64b031f96cb43a020b0a1552b208`; CI run [#382](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52686032928) passed 356 Python unit/API tests, 20 PostgreSQL integration tests and 15 Playwright E2E tests. |
 | Day 7 | Synthetic card creation and validation | **Complete.** Implementation commit [`4af2f56`](https://github.com/Atharvagarud137/PayGuard-AI/commit/4af2f5691895c93b9d9ba9cd8e62893d0ec2ebcd); CI [#397](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52801269574) passed 363 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests, plus lint/build and dependency audits. Both Vercel checks passed. A read-only hosted smoke test passed for dashboard load and form attributes; no hosted card was created. |
-| Days 8–9 | Card lifecycle, masking, access restrictions and end-to-end regression | Existing status/expiry and masking behavior is present; continue with any remaining acceptance gaps and hosted write verification rather than duplicating implemented work. |
+| Day 8 | Card lifecycle consistency and expiry projection | **Complete.** List/detail expiry projection and dashboard ACTIVE ↔ INACTIVE E2E regression; exact-commit CI #413 and both Vercel checks passed. |
+| Day 9 | Card expiry boundary and read-only lifecycle regression | **In progress.** Add coverage for list-read nonmutation and expiry-date boundary semantics; verify CI on the exact resulting HEAD. |
 | Days 10–12 | Payment-scheme catalogue and rules | Planned. |
 | Days 13–17 | Transaction workflows and lifecycle correctness | Planned. |
 | Days 18–20 | Audit and webhook reliability | Planned. |
@@ -387,3 +388,18 @@ Use this template when closing a work item:
 
 - The Playwright lifecycle flow now verifies both deactivation and reactivation in the dashboard. Existing API security tests cover service-key protection for list, detail and status-update routes; existing UI/API tests cover masked identifiers and rejection of PAN/CVV/CVC fields.
 
+
+
+#### Day 9 — Card expiry boundary and read-only lifecycle regression
+
+**Objective:** close the remaining regression gap around derived expiry status without duplicating the Day 8 implementation or changing card lifecycle policy.
+
+- Preserve the existing contract: an expiry date earlier than the current server-local date is exposed as `EXPIRED`; a card expiring today remains valid for that date.
+- Verify that list and detail GET responses both expose the derived status without persisting it to PostgreSQL.
+- Retain the existing controls: manual EXPIRED assignment is rejected, expired cards cannot be reactivated, and authorization independently checks card status and expiry.
+- Retain service-key protection for card list/detail/status routes and masked synthetic card identifiers; do not add PAN/CVV/CVC fields.
+- No hosted status mutation or card creation is part of this Day 9 code increment. Hosted write acceptance remains a separately controlled phase.
+
+**Implementation:** API regressions were added in `tests/api/test_card_lifecycle.py` for (1) list reads deriving EXPIRED for a persisted INACTIVE expired card without mutating its stored status, and (2) a card expiring today remaining ACTIVE in both list and detail responses.
+
+**Current status:** implementation commit `0ed4fd898b07dd9d871d114c42cbf32fa4ad3a60`. Exact-HEAD CI and Vercel checks are pending. Day 9 must not be marked complete until CI passes for the final documentation-inclusive HEAD.
