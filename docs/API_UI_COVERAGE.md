@@ -81,7 +81,7 @@ The Day 8 Playwright card lifecycle regression now exercises both directions in 
 
 The Day 9 API regression increment verifies two edge conditions: an expired card persisted as INACTIVE is presented as EXPIRED by the list endpoint without changing the database value, and a card expiring today remains ACTIVE in both list and detail responses. Existing coverage remains in place for manual EXPIRED rejection, expired-card reactivation rejection, ACTIVE/INACTIVE transitions, masked identifiers, absence of PAN/CVV/CVC form inputs and service-key protection of card routes. No new UI behavior or hosted write operation is introduced in this increment.
 
-Implementation commit: `0ed4fd898b07dd9d871d114c42cbf32fa4ad3a60`. Exact-HEAD CI is pending.
+Implementation commit: `0ed4fd898b07dd9d871d114c42cbf32fa4ad3a60`. The regression tests are included in exact-commit CI #443 for `5033e338ebba7ae12ac3891773987ff2b4957611` and passed; both Vercel checks succeeded for that exact commit.
 
 
 
@@ -113,4 +113,4 @@ Exact-commit automation: [CI run #426](https://github.com/Atharvagarud137/PayGua
 | Configuration detail | Playwright | Detail shows domestic market, credit-line funding and configured transaction types. |
 | API read boundary | API/security and PostgreSQL privilege tests | List/detail require service key outside test mode; runtime database role has SELECT only on the catalogue. |
 
-Hosted scheme listing, filtering and detail remain unverified until manually exercised against the deployed dashboard and API.
+Automated scheme listing/filter/detail UI coverage passed in CI #443 (17 Playwright E2E tests total). Hosted scheme listing, filtering and detail remain **not run** until manually exercised against the deployed dashboard and API; CI and deployment status do not substitute for that manual acceptance.
