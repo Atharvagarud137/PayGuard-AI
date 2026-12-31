@@ -42,7 +42,7 @@ export default function Header({ activePage }: HeaderProps) {
                     <span className="status-dot online" />
                     <div>
                         <span className="health-label">Environment</span>
-                        <span className="health-value">Local demo</span>
+                        <span className="health-value">Synthetic demo</span>
                     </div>
                 </div>
 
