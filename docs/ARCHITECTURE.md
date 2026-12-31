@@ -235,3 +235,12 @@ The test suite now uses `tests/concurrency.py` as a reusable, test-only barrier-
 ## Current-head verification addendum (27 December 2026)
 
 This architecture was rechecked as part of the Day 1–8 repository audit against `main` HEAD `2eb24393e2023b975edbc4b68e494361f72295e2`. CI [run #292](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/51962263791) passed all three required jobs, including Python/API/integration tests, dashboard lint/build and E2E, and dependency audits. The scenario runner remains a deterministic injected-handler component and does not grant scenario definitions arbitrary code execution.
+
+
+## Day 11 payment-scheme integration boundary audit (31 December 2026)
+
+The payment-scheme catalogue is intentionally isolated from the payment execution path. PaymentSchemeDB is a read-only descriptive registry exposed through scheme list/detail routes. Cards and transactions do not hold a scheme foreign key; cards retain their own network attribute, and transactions do not reference a scheme profile. The payment service does not read the catalogue or enforce configuration.transaction_types during authorization, capture, settlement or refund.
+
+Consequently, the catalogue currently supports inspection of six synthetic Visa/Mastercard/RuPay debit/credit profiles only. It does not provide scheme selection, payment eligibility, network routing, issuer/acquirer behavior, certification or live network integration. No merchant-to-scheme relationship exists or is implied. The merchant identifier remains transaction-level context, not a scheme association.
+
+This separation is deliberate for the current scope. Do not introduce a scheme relationship, runtime compatibility check, routing component or schema migration without an approved product contract that defines how a profile is selected, what compatibility means, and how unsupported combinations fail. The catalogue remains migration-maintained and SELECT-only to the runtime database role.
