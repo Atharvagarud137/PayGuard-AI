@@ -273,3 +273,22 @@ The card lifecycle API suite now adds explicit regression checks for:
 - Expiry-date boundary: a card expiring on the current server-local date remains ACTIVE in both list and detail responses.
 
 These complement existing tests for list/detail expiry consistency, manual EXPIRED rejection, expired-card reactivation rejection, ACTIVE/INACTIVE transitions, masking and protected card routes. The new tests were committed in `0ed4fd898b07dd9d871d114c42cbf32fa4ad3a60`; exact-HEAD CI is the acceptance gate and is pending.
+
+
+
+## Hosted dashboard acceptance results (31 December 2026)
+
+The user reports passing all six hosted dashboard acceptance checks below. Record these as user-confirmed manual acceptance results; no independent browser trace, screenshots, console export or test report was supplied in this conversation.
+
+| ID | Hosted acceptance test | Result | Qualification |
+|---|---|---|---|
+| HOST-01 | Create and edit a synthetic merchant; verify persistence | Passed (user-confirmed) | No independent evidence artifact supplied. |
+| HOST-02 | Execute hosted transaction workflows using controlled synthetic records | Passed (user-confirmed) | No independent evidence artifact supplied. |
+| HOST-03 | Check responsive layout at mobile and tablet widths | Passed (user-confirmed) | Exact viewport dimensions and browser versions not recorded. |
+| HOST-04 | Check keyboard navigation and accessibility | Passed (user-confirmed) | This is not a formal WCAG conformance audit. |
+| HOST-05 | Inspect browser console and network errors | Passed (user-confirmed) | Console/network exports not supplied. |
+| HOST-06 | Exercise hosted API failure and recovery behaviour | Passed (user-confirmed) | Failure method and recovery trace not supplied. |
+
+**Acceptance status: 6/6 user-reported checks passed.** Keep these results separate from automated CI evidence. They support the hosted synthetic-data demo acceptance claim but do not establish production readiness, formal accessibility conformance, or exhaustive browser/device coverage.
+
+Automated CI run [#426](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52904751494), for commit `6b75a3b9721fc26828175b738965df4d445323b7`, completed successfully: 367 Python unit/API tests, 20 PostgreSQL integration tests and 16 Playwright E2E tests passed. Dashboard lint/build and Python/npm dependency audits passed. Both Vercel status checks succeeded for the same commit.
