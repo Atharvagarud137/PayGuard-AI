@@ -482,11 +482,11 @@ No implementation or migration change was warranted. Adding a scheme foreign key
 
 ### Verification and limitations
 
-The baseline immediately before this documentation increment was commit 66821f67898e8bdf3df9b5ce93964a7b9d304865. GitHub Actions run [#453](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52916941914) passed on that exact commit, including 367 Python unit/API tests, 20 PostgreSQL integration tests and 17 Playwright E2E tests, plus dashboard lint/build and Python/npm dependency audits. Both Vercel status checks succeeded for the same commit. These are baseline code verification results; the Day 11 changes below are documentation-only and require their own exact-HEAD CI check.
+The baseline immediately before this documentation increment was commit 66821f67898e8bdf3df9b5ce93964a7b9d304865. GitHub Actions run [#453](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52916941914) passed on that exact commit, including 367 Python unit/API tests, 20 PostgreSQL integration tests and 17 Playwright E2E tests, plus dashboard lint/build and Python/npm dependency audits. Both Vercel status checks succeeded for the same commit. The Day 11 documentation commit `cd129b15c298eea32844e1790f7b98d0622cdf2a` was subsequently verified by CI run [#459](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/52920677493): all three required jobs passed and both Vercel checks succeeded for that exact SHA.
 
 The Day 10 hosted result-counter discrepancy remains unconfirmed and is not closed by this audit. No new hosted mutations, network integrations or payment behavior were exercised.
 
-**Exit:** domain boundary and current non-integration are explicit across the catalogue, architecture, API, UI coverage and test strategy documents. Day 12 remains gated on this documentation commit's exact-HEAD CI verification.
+**Exit:** domain boundary and current non-integration are explicit across the catalogue, architecture, API, UI coverage and test strategy documents. Exact-HEAD CI #459 and both Vercel checks passed for `cd129b15c298eea32844e1790f7b98d0622cdf2a`.
 
 
 ## Day 12 — Scheme integration requirements and transaction compatibility decisions (31 December 2026)
