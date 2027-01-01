@@ -102,6 +102,14 @@ def require_service_access(
 logger = logging.getLogger("payguard")
 logger.addFilter(RedactingFilter())
 
+app = FastAPI(
+    title="PayGuard AI - Mock Payment Gateway",
+    version="1.0.0",
+    docs_url="/docs" if settings.docs_enabled else None,
+    redoc_url="/redoc" if settings.docs_enabled else None,
+    openapi_url="/openapi.json" if settings.docs_enabled else None,
+)
+
 @app.middleware("http")
 async def correlation_logging_middleware(request: Request, call_next):
     """Attach a safe request correlation ID and emit one structured outcome log."""
@@ -123,14 +131,6 @@ async def correlation_logging_middleware(request: Request, call_next):
         response.status_code,
     )
     return response
-
-app = FastAPI(
-    title="PayGuard AI - Mock Payment Gateway",
-    version="1.0.0",
-    docs_url="/docs" if settings.docs_enabled else None,
-    redoc_url="/redoc" if settings.docs_enabled else None,
-    openapi_url="/openapi.json" if settings.docs_enabled else None,
-)
 
 allowed_headers = [
     "Content-Type",
