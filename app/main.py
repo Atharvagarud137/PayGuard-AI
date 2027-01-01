@@ -124,7 +124,7 @@ async def correlation_logging_middleware(request: Request, call_next):
     route_template = getattr(route, "path", "unmatched")
     response.headers["X-Correlation-ID"] = correlation_id
     logger.info(
-        "request_complete correlation_id=%s method=%s route=%s status_code=%s",
+        "request_complete correlation_id=%r method=%s route=%s status_code=%s",
         correlation_id,
         request.method,
         route_template,

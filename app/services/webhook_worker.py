@@ -319,7 +319,7 @@ def dispatch_pending_deliveries(
                     retryable += 1
 
             logger.info(
-                "webhook_delivery_complete correlation_id=%s event_id=%s "
+                "webhook_delivery_complete correlation_id=%r event_id=%s "
                 "delivery_id=%s outcome=%s attempt_count=%s",
                 envelope.get("correlation_id") or "unavailable",
                 envelope["event_id"],

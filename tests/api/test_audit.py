@@ -67,7 +67,7 @@ def test_request_log_exposes_safe_correlation_id(
 
     assert response.status_code == 200
     assert response.headers["X-Correlation-ID"] == correlation_id
-    assert f"request_complete correlation_id={correlation_id}" in caplog.text
+    assert f"request_complete correlation_id='{correlation_id}'" in caplog.text
     assert "status_code=200" in caplog.text
     assert issued_card["card_number"] not in caplog.text
 
