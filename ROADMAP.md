@@ -645,7 +645,7 @@ Target one focused session of approximately 2–3 hours. If the inspection finds
 
 ## Vercel deployment recovery (1 January 2027)
 
-**Status: In progress; exact-HEAD release gate remains open.**
+**Historical checkpoint: superseded by the Day 18 verification closeout below.**
 
 The Vercel projects had healthy Production deployments on older commits (`d8f357e` for the dashboard and `93909c4` for the FastAPI project), while GitHub's then-current `main` commit `42a37663e7d486c806b2bbc67a6f0cc3a1eccab1` retained two failed Vercel statuses reporting a 24-hour deployment rate limit. The old Ready deployments were not evidence that the latest commit had deployed.
 
@@ -658,3 +658,5 @@ A follow-up commit initially made the proxy's Node environment access explicit t
 - Therefore the exact-HEAD combined status was pending, not green. No claim is made that the backend deployment or full CI gate has passed.
 
 **Next gate:** verify both Vercel checks and all three required CI jobs against the final `main` HEAD after this roadmap addendum. If the proxy type error persists, inspect the exact Vercel build output before making another code change. Do not overwrite commit statuses manually or treat a deployment on an older SHA as current.
+
+**Follow-up after Day 18 closeout:** the roadmap-only commit `06a561be16b010f869e757f7bbcbaa717ff83efc` records the completed Day 18 evidence and checklist. It changes documentation only; it does not alter application code. At the time of this update, both Vercel checks for this documentation commit were still pending. The successful Day 18 application-code verification remains the exact implementation commit `2a5772f1f73f0f8df6267af51c2519e7c68b9fb3`, with CI #488 and both Vercel checks passing. Do not describe the newer documentation commit's deployment checks as passed until their statuses finish.
