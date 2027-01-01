@@ -544,7 +544,7 @@ No runtime payment behavior, API contract, migration, scheme integration or host
 
 ## Day 18 — Audit, webhook and observability baseline (2 January 2027)
 
-**Status: In progress.** Baseline reviewed at `8ccdf8c21beb7100fb78fb7136481c959cf80bab`; focused regression and correlation-logging changes are staged on branch `day18/audit-webhook-observability` at `36f7d4e96c0bac08e32446032851fed5b95d4641`. CI and Vercel checks for the implementation branch have not yet been verified. This remains a bounded inspection, regression and instrumentation increment.
+**Status: In progress.** Baseline reviewed at `8ccdf8c21beb7100fb78fb7136481c959cf80bab`; focused regression and correlation-logging changes are under review in [PR #3](https://github.com/Atharvagarud137/PayGuard-AI/pull/3). CI and Vercel checks for the current PR head have not yet been verified. This remains a bounded inspection, regression and instrumentation increment.
 
 ### Objective
 
