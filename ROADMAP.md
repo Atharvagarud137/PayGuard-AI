@@ -540,3 +540,18 @@ Existing tests remain the coverage for amount boundaries, invalid transitions, p
 No runtime payment behavior, API contract, migration, scheme integration or hosted payment data was changed. No real PAN/CVV, customer, merchant or payment-network data is used.
 
 **Exit gate:** exact-HEAD CI must pass the Python/API/PostgreSQL, dashboard E2E and dependency-audit jobs; both Vercel checks must succeed for the same SHA. Test counts and deployment status are recorded only after querying that exact commit. Public/production payment use remains NO-GO.
+## Vercel deployment recovery (1 January 2027)
+
+**Status: In progress; exact-HEAD release gate remains open.**
+
+The Vercel projects had healthy Production deployments on older commits (`d8f357e` for the dashboard and `93909c4` for the FastAPI project), while GitHub's then-current `main` commit `42a37663e7d486c806b2bbc67a6f0cc3a1eccab1` retained two failed Vercel statuses reporting a 24-hour deployment rate limit. The old Ready deployments were not evidence that the latest commit had deployed.
+
+A follow-up commit initially made the proxy's Node environment access explicit through `node:process`. Vercel's subsequent build diagnostics still reported missing Node global types, so this was replaced with a minimal local TypeScript declaration for the runtime `process.env` shape in `dashboard/proxy.ts`. This keeps the Vercel proxy's server-only environment access typed without depending on ambient Node global declarations. The effective source change is in commit `88714db1fc72f3e3816cb9d8f8c4d88c7ba1030a`.
+
+**Verification at this checkpoint:**
+- GitHub Actions run [#479](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/53137548931) was still running. Dependency Security Audit had passed; Python/API/integration and Dashboard E2E jobs were in progress.
+- The Vercel frontend check for the same commit had completed successfully.
+- The Vercel FastAPI check was still pending.
+- Therefore the exact-HEAD combined status was pending, not green. No claim is made that the backend deployment or full CI gate has passed.
+
+**Next gate:** verify both Vercel checks and all three required CI jobs against the final `main` HEAD after this roadmap addendum. If the proxy type error persists, inspect the exact Vercel build output before making another code change. Do not overwrite commit statuses manually or treat a deployment on an older SHA as current.
