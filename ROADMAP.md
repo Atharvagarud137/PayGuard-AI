@@ -160,6 +160,7 @@ The Days 1–8 coverage audit and later implementation updates identify the foll
 | PG-08 | P2 | Webhook operational recovery | Stale `in_progress` delivery recovery and automated dead-letter redrive remain future work. | Safe lease/timeout recovery, bounded redrive, duplicate safety and durable audit/evidence tests. |
 | PG-09 | P2 | Observability and performance baseline | Production-grade metrics/tracing and systematic latency/load evidence are not established. | Structured operational metrics/logging, request correlation, latency baseline and bounded load tests in a controlled environment. |
 | PG-10 | P3 | AI-assisted evidence analysis | AI RCA and test generation are future goals, not implemented capabilities. | Offline evaluation set, grounded citations to evidence, abstention for insufficient data, hallucination/unsupported-claim measurements and human review. |
+| PG-11 | P2 | Dashboard notification centre | The header's diamond control is currently a non-functional Notifications placeholder; the roadmap has observability and event evidence but no user-facing notification workflow. | A persisted, deduplicated notification feed for payment failures, webhook delivery failures/dead-letter events, scenario-run outcomes and actionable system warnings; accessible dropdown/panel; read/unread state; history; severity and timestamps; safe redaction; API/UI/E2E coverage. |
 
 ### Domain decisions that must remain explicit
 
@@ -193,7 +194,7 @@ The active 40-day product track began on 25 December 2026 and is separate from t
 | Days 21–27 | Security hardening | Planned. |
 | Days 28–32 | AI foundation for evidence analysis | Planned; deterministic payment behavior remains authoritative. |
 | Days 33–36 | Advanced AI capabilities and evaluation | Planned; no AI payment mutation. |
-| Days 37–40 | End-to-end integration, verification and release | Planned. |
+| Days 37–40 | End-to-end integration, notification centre, verification and release | Planned. Notification Centre is explicitly included in this final phase; see Phase F below. |
 
 #### Day 7 implementation record
 
@@ -283,6 +284,61 @@ Use a disposable synthetic record set and record created IDs. Do not run destruc
 8. Review rate limiting, key rotation/revocation, secret management, CORS, abuse controls and deployment configuration. These are not solved merely by hiding a shared API key in a proxy.
 
 **Exit criteria:** each new control has tests and evidence; operational gaps remain explicitly documented; no unsupported production-readiness claim is introduced.
+
+### Phase F — Dashboard notification centre (Days 37–40)
+
+**Priority: P2.** Deliver the notification experience as part of the existing final integration and release phase; do not extend the 40-day track without a separate decision.
+
+The header's diamond control is labelled **Notifications** in the current React component but has no click handler or notification behavior. Replace the placeholder with a functional, accessible notification centre backed by real application evidence.
+
+#### Scope and source events
+
+1. Payment failures: surface failed/declined lifecycle outcomes where the existing domain contract identifies them as failures. Do not classify ordinary business declines as infrastructure incidents without an explicit severity rule.
+2. Webhook delivery failures: surface terminal/dead-letter outcomes and meaningful delivery failure states. Preserve the existing at-least-once semantics; do not imply a notification means the receiver did not process the event.
+3. Scenario-run outcomes: notify on completed success and failure, linking to the persisted run/evidence view.
+4. System warnings: surface only actionable, evidence-backed warnings from existing health/operational signals. Do not invent a monitoring signal or claim continuous monitoring where none exists.
+
+#### Functional requirements
+
+- Make the diamond header control open and close a keyboard-accessible notification panel or dropdown, with a clear empty state and an unread indicator/count.
+- Show notification title/message, severity, source/category, creation time and a safe link to the relevant transaction, webhook delivery, scenario run or system view where one exists.
+- Persist notification history and read/unread state if the agreed user/account model supports it. Until user identity and multi-user authorization are implemented, document the single-demo-user limitation and do not imply per-user isolation.
+- Deduplicate repeated delivery/retry signals using stable source identifiers and a defined event key; a retry must not create a flood of indistinguishable alerts.
+- Define retention and cleanup behavior before implementation. Avoid unbounded history growth.
+- Keep notification content minimal and redacted: never include PAN, CVV/CVC, credentials, raw webhook payloads, full request bodies or secrets.
+- Use existing persisted lifecycle, scenario and webhook evidence as the source of truth. Do not derive alerts from transient frontend toast messages or browser-only state.
+- Distinguish informational completion notifications from warnings and failures. Severity mapping must be documented and tested.
+
+#### Day allocation
+
+| Day | Focus | Expected result |
+|---|---|---|
+| 37 | Event inventory, domain contract and persistence design | Map existing payment, webhook, scenario-run and system-health sources; define notification event schema, deduplication key, severity mapping, retention and current single-user assumptions. Record an ADR before adding schema or migration. |
+| 38 | Notification generation and API | Generate notifications from durable source events without breaking source transactions; provide bounded list, unread count and read-state API behavior; cover idempotency and duplicate delivery/retry cases. |
+| 39 | Header control and notification panel | Replace the diamond placeholder with an accessible panel, unread indicator, loading/empty/error states, timestamps, severity labels and safe deep links. |
+| 40 | Integration, verification and release closeout | Add API, persistence, security/redaction and Playwright coverage; verify payment, webhook and scenario notifications end-to-end; update README, API/UI coverage, test strategy and release documentation; pass exact-HEAD CI and both Vercel checks. |
+
+#### Acceptance criteria
+
+- [ ] Header notification control opens/closes a working panel and is keyboard accessible.
+- [ ] Payment failure, webhook terminal failure, scenario success/failure and approved system warning sources are covered.
+- [ ] Notifications persist with stable IDs, timestamps, severity, category and safe target references.
+- [ ] Unread count and read/unread transitions work and survive refresh within the documented demo-user model.
+- [ ] Duplicate source events and webhook retries do not create duplicate notification rows.
+- [ ] Retention/cleanup is bounded and documented.
+- [ ] Notification content and logs are redacted; no sensitive payment data, credentials or raw payloads are exposed.
+- [ ] API, database, UI and Playwright tests cover normal, duplicate, empty, failure and authorization/error paths.
+- [ ] Exact-HEAD CI and both Vercel checks pass; hosted behavior is separately exercised and recorded.
+
+#### Explicit non-goals
+
+- Email, SMS, push, Slack or third-party notification delivery.
+- Claims of real-time monitoring or production incident response without supporting infrastructure.
+- Multi-user inbox isolation before authentication, RBAC and tenant boundaries exist.
+- Treating every declined synthetic authorization as a system incident.
+- Creating notifications from unverified AI hypotheses or transient UI-only events.
+
+**Exit:** the diamond control is a functional, evidence-backed notification centre for the controlled synthetic demo, with documented single-user and monitoring limitations. This does not make PayGuard-AI production-ready.
 
 ### Phase E — AI-assisted evidence intelligence
 
@@ -663,7 +719,7 @@ A follow-up commit initially made the proxy's Node environment access explicit t
 
 ## Dashboard traffic analytics (1 January 2027)
 
-**Status: Implementation proposed in [PR #4](https://github.com/Atharvagarud137/PayGuard-AI/pull/4); merge, exact-HEAD CI/deployment verification and Vercel dashboard enablement are pending.**
+**Status: Merged and deployment checks passed.** [PR #4](https://github.com/Atharvagarud137/PayGuard-AI/pull/4) was merged as `bf6018fc6402507fb07f86333ad3e1cc8a96e95c`. GitHub Actions [run #493](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/53180532904) passed all three required jobs, and both Vercel checks succeeded for that exact commit. The Vercel Production deployment is Ready; the user-provided Vercel screenshot also shows Enable Web Analytics marked complete. Traffic collection still requires real visits and visible analytics data; no historical traffic is backfilled.
 
 The dashboard uses React 19 and Vite 8, not Next.js. The proposed integration adds `@vercel/analytics` to `dashboard/package.json` and its npm lockfile, then initializes the Vercel analytics client once from `dashboard/src/main.tsx`. No backend, database, payment flow, API key or server-side secret is changed.
 
@@ -671,4 +727,4 @@ After the PR is merged, enable Web Analytics in the Vercel dashboard for the fro
 
 **Scope limitation:** the dashboard uses local React state to switch between sections rather than URL routes. The generic React `inject()` integration does not provide route-level reporting for those internal sections. This increment is intended to measure overall site visits and page views, referrers and available visitor/device/browser/location breakdowns, not per-section feature usage. Custom events are not included in the Hobby plan.
 
-**Verification:** PR #4's Vercel preview checks were pending at the time this entry was written; no successful CI or production deployment is claimed for this increment. Recheck the exact PR head before merge.
+**Verification closeout:** exact-commit CI #493 passed Python/API/PostgreSQL, dashboard E2E and dependency audit; both Vercel checks passed for `bf6018fc6402507fb07f86333ad3e1cc8a96e95c`. The user screenshot confirms a Ready production deployment on `main` at this commit and the Vercel recommendation **Enable Web Analytics** is checked. Confirm actual visitor/page-view data separately after production visits.
