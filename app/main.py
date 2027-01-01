@@ -102,28 +102,6 @@ def require_service_access(
 logger = logging.getLogger("payguard")
 logger.addFilter(RedactingFilter())
 
-@app.middleware("http")
-async def correlation_logging_middleware(request: Request, call_next):
-    """Attach a safe request correlation ID and emit one structured outcome log."""
-    supplied_id = request.headers.get("X-Correlation-ID", "").strip()
-    correlation_id = (
-        supplied_id
-        if supplied_id and len(supplied_id) <= 128
-        else str(uuid.uuid4())
-    )
-    response = await call_next(request)
-    route = request.scope.get("route")
-    route_template = getattr(route, "path", "unmatched")
-    response.headers["X-Correlation-ID"] = correlation_id
-    logger.info(
-        "request_complete correlation_id=%s method=%s route=%s status_code=%s",
-        correlation_id,
-        request.method,
-        route_template,
-        response.status_code,
-    )
-    return response
-
 app = FastAPI(
     title="PayGuard AI - Mock Payment Gateway",
     version="1.0.0",

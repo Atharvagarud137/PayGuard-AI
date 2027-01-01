@@ -44,34 +44,6 @@ def test_authorization_creates_audit_event(
     assert event["transaction_id"] == transaction_id
 
 
-
-def test_request_log_exposes_safe_correlation_id(
-        client,
-        issued_card,
-        caplog,
-):
-    import logging
-
-    correlation_id = "day18-correlation-regression"
-    caplog.set_level(logging.INFO, logger="payguard")
-
-    response = client.post(
-        "/api/v1/transactions/authorize",
-        json={
-            "card_id": issued_card["card_id"],
-            "amount": "100.00",
-            "merchant_id": "merchant-correlation-test",
-        },
-        headers={"X-Correlation-ID": correlation_id},
-    )
-
-    assert response.status_code == 200
-    assert response.headers["X-Correlation-ID"] == correlation_id
-    assert f"request_complete correlation_id={correlation_id}" in caplog.text
-    assert "status_code=200" in caplog.text
-    assert issued_card["card_number"] not in caplog.text
-
-
 def test_declined_authorization_creates_audit_event(
         client,
         issued_card,

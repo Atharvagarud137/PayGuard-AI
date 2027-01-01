@@ -13,7 +13,6 @@ from typing import Callable
 from urllib.parse import urlsplit
 
 import httpx
-import logging
 from sqlalchemy import and_, exists, or_, select
 from sqlalchemy.orm import Session, aliased
 
@@ -21,9 +20,6 @@ from app.database import SessionLocal
 from app.database_models import WebhookDeliveryDB, WebhookEventDB
 from app.domain.webhooks import WebhookDeliveryRecord, WebhookDeliveryStatus
 from app.services.webhook_signing import canonical_event_bytes, sign_webhook
-
-
-logger = logging.getLogger("payguard.webhooks")
 
 
 @dataclass(frozen=True)
@@ -317,16 +313,6 @@ def dispatch_pending_deliveries(
                     dead_lettered += 1
                 else:
                     retryable += 1
-
-            logger.info(
-                "webhook_delivery_complete correlation_id=%s event_id=%s "
-                "delivery_id=%s outcome=%s attempt_count=%s",
-                envelope.get("correlation_id") or "unavailable",
-                envelope["event_id"],
-                delivery.delivery_id,
-                outcome.value,
-                delivery.attempt_count,
-            )
 
     return DispatchSummary(
         claimed=claimed,
