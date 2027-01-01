@@ -187,8 +187,9 @@ The active 40-day product track began on 25 December 2026 and is separate from t
 | Day 8 | Card lifecycle consistency and expiry projection | **Complete.** List/detail expiry projection and dashboard ACTIVE ↔ INACTIVE E2E regression; exact-commit CI #413 and both Vercel checks passed. |
 | Day 9 | Card expiry boundary and read-only lifecycle regression | **Complete.** Expiry boundary/read-only API regressions passed in exact-commit CI #426; both Vercel checks passed. Six hosted dashboard acceptance checks were subsequently user-confirmed as passed; see hosted acceptance update below. |
 | Day 10 | Payment-scheme catalogue verification and regression hardening | **Complete with one hosted observation under reconciliation.** A read-only hosted browser session on 31 December confirmed all six profiles, correct card-type/network/combined filtering and RuPay Credit detail rendering. A post-deployment browser automation pass reported that the visible result counter remained at `6 results` while the filtered card grid changed. The counter is derived from `visible.length` in React, and the current Playwright test asserts `6`, `3`, `2` and `1` result counts; exact-HEAD CI #452 passed. Treat the hosted counter discrepancy as unconfirmed until reproduced with direct browser instrumentation. Hosted DevTools console/network and tablet/mobile checks were not available. |\n| Day 11 | Scheme-domain decisions and integration-boundary audit | **Complete.** Catalogue remains descriptive/read-only; no scheme foreign key, merchant-scheme relation, eligibility enforcement or routing. Exact-HEAD CI #459 passed all required jobs and both Vercel checks for `cd129b15c298eea32844e1790f7b98d0622cdf2a`. |
-| Day 12 | Scheme integration requirements and transaction compatibility decisions | **Complete (documentation-only).** Defined the future selection, compatibility, lifecycle, operation-mapping, rejection, atomicity/idempotency and evidence/replay requirements. No runtime enforcement or migration. |\n| Days 13–17 | Transaction lifecycle reliability hardening | **Implementation and regression additions complete; exact-HEAD CI/deployment verification pending.**
-| Days 18–20 | Audit and webhook reliability | Planned. |
+| Day 12 | Scheme integration requirements and transaction compatibility decisions | **Complete (documentation-only).** Defined the future selection, compatibility, lifecycle, operation-mapping, rejection, atomicity/idempotency and evidence/replay requirements. No runtime enforcement or migration. |\n| Days 13–17 | Transaction lifecycle reliability hardening | **Complete and exact-HEAD verified.** Regression additions are included in `main`; CI run [#480](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/53137628849) passed all three required jobs on `0a07b9a1ea892a6a929492436f0332c74ffb8c66`, and both Vercel checks succeeded for that same SHA. |
+| Day 18 | Audit, webhook and observability baseline | **Formalized; planned for 2 January 2027.** See the Day 18 execution plan below. |
+| Days 19–20 | Webhook recovery and controlled redrive | Planned; dependent on the Day 18 audit and delivery-state baseline. |
 | Days 21–27 | Security hardening | Planned. |
 | Days 28–32 | AI foundation for evidence analysis | Planned; deterministic payment behavior remains authoritative. |
 | Days 33–36 | Advanced AI capabilities and evaluation | Planned; no AI payment mutation. |
@@ -540,6 +541,73 @@ Existing tests remain the coverage for amount boundaries, invalid transitions, p
 No runtime payment behavior, API contract, migration, scheme integration or hosted payment data was changed. No real PAN/CVV, customer, merchant or payment-network data is used.
 
 **Exit gate:** exact-HEAD CI must pass the Python/API/PostgreSQL, dashboard E2E and dependency-audit jobs; both Vercel checks must succeed for the same SHA. Test counts and deployment status are recorded only after querying that exact commit. Public/production payment use remains NO-GO.
+
+## Day 18 — Audit, webhook and observability baseline (2 January 2027)
+
+**Status: Planned.** This is a bounded inspection, regression and instrumentation increment. It does not rebuild the existing audit chain or webhook outbox/worker.
+
+### Objective
+
+Establish end-to-end traceability for a synthetic payment operation across its persisted lifecycle event, audit record, webhook event and delivery attempts. Confirm which records are committed atomically, which are created later by the worker, and whether failures leave consistent evidence. Add only the smallest missing regression or correlation improvement demonstrated by the inspection.
+
+### Work sequence
+
+1. **Establish the exact baseline**
+   - Confirm the current `main` HEAD and inspect the audit, webhook event/outbox, delivery, repository, service, route and worker implementations.
+   - Read the relevant migrations and existing audit/webhook tests before changing code.
+   - Record the exact baseline SHA and existing test coverage. Do not infer behavior from model names or old roadmap notes.
+
+2. **Map the evidence path**
+   - Trace one successful synthetic payment mutation from request through transaction/lifecycle event, audit insertion, webhook event/outbox insertion and delivery record.
+   - Trace a rejected or rolled-back mutation and identify which records must not survive the rollback.
+   - Document the transaction boundary: payment-state changes and their required durable evidence must commit or roll back together where the current contract requires it; asynchronous delivery attempts are a later worker concern.
+   - Identify the stable identifiers available at each layer (request/correlation ID, transaction ID, lifecycle-event ID, audit sequence/event ID, webhook event ID and delivery ID). Do not add redundant identifiers where an existing one already provides the link.
+
+3. **Verify audit invariants**
+   - Confirm audit sequence continuity, previous-hash linkage and event-hash verification.
+   - Confirm concurrent audit inserts remain serialized and a rolled-back business mutation does not leave a misleading success audit/outbox record.
+   - Confirm redaction remains applied and no raw request body, credentials, PAN or CVV/CVC can enter logs or audit evidence.
+   - Preserve the documented limitation: the hash chain is tamper-evident against ordinary application operations, not immutable against a database owner or superuser.
+
+4. **Verify webhook evidence invariants**
+   - Confirm a committed event has the expected durable delivery record(s), and a rolled-back mutation does not leave an orphaned event for an operation that never committed.
+   - Confirm delivery state and attempt history remain inspectable after success and failure.
+   - Check duplicate/replayed payment requests against the actual idempotency contract. Add a regression only if evidence shows duplicate outbox creation is possible or the intended one-event-per-committed-mutation invariant is not covered.
+   - Keep delivery semantics **at-least-once**. Do not claim exactly-once delivery or assume consumers are idempotent without evidence.
+
+5. **Add bounded observability**
+   - Define and use structured correlation fields for the request/payment and webhook path where missing.
+   - Logs should carry stable IDs and outcome/stage information, not secrets, raw payloads or sensitive card data.
+   - Avoid introducing a metrics vendor, distributed tracing dependency or broad logging rewrite. A small, testable correlation improvement is the maximum scope for this day.
+
+6. **Regression and documentation**
+   - Add focused unit/API/PostgreSQL integration tests for any verified gap, including rollback and concurrent behavior where relevant.
+   - Update the relevant audit/webhook documentation and `docs/TEST_STRATEGY.md` only where the implementation contract or coverage changes.
+   - Run focused tests locally where practical, then require all existing CI jobs and both Vercel checks to pass on the exact final `main` SHA.
+   - Record the actual commit, CI run, deployment checks, test counts and any unverified hosted behavior. Do not use deployment success as a substitute for hosted workflow acceptance.
+
+### Acceptance criteria
+
+- [ ] A documented evidence-flow map links the payment mutation, lifecycle event, audit record, webhook event and delivery attempt using real implementation fields.
+- [ ] Atomic commit/rollback expectations are explicit and covered by tests for the relevant paths.
+- [ ] Audit hash-chain, redaction and concurrent-insert protections remain passing.
+- [ ] Webhook event/delivery state and attempt history are verifiable; duplicate/replay behavior is covered according to the existing idempotency contract.
+- [ ] Structured logs expose useful correlation IDs and outcomes without sensitive payloads or credentials.
+- [ ] No payment monetary semantics, scheme eligibility/routing, merchant policy, webhook delivery guarantee or database privilege boundary is changed.
+- [ ] Exact-HEAD Python/API/PostgreSQL tests, dashboard E2E, dependency audit and both Vercel checks pass.
+
+### Explicit non-goals
+
+- Implementing stale `in_progress` lease recovery or dead-letter redrive; these are candidates for Days 19–20 after this baseline is understood.
+- Adding a new audit storage system, external WORM anchor, metrics backend or distributed tracing platform.
+- Changing webhook retry/backoff limits or delivery ordering semantics without a separately reviewed contract.
+- Changing card balance, authorization-hold, capture-release or refund-credit semantics.
+- Adding live payment-network integration or using real payment/card data.
+
+### Timebox and stop rule
+
+Target one focused session of approximately 2–3 hours. If the inspection finds no material gap, close Day 18 with the evidence map and regression verification rather than manufacturing a feature. If a defect requires a schema migration, a broad refactor or a product/domain decision, document it and stop for review instead of expanding the day's scope.
+
 ## Vercel deployment recovery (1 January 2027)
 
 **Status: In progress; exact-HEAD release gate remains open.**
