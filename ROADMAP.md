@@ -544,7 +544,7 @@ No runtime payment behavior, API contract, migration, scheme integration or host
 
 ## Day 18 — Audit, webhook and observability baseline (2 January 2027)
 
-**Status: In progress.** Baseline reviewed at `8ccdf8c21beb7100fb78fb7136481c959cf80bab`; the focused regression and correlation-logging changes were merged through [PR #3](https://github.com/Atharvagarud137/PayGuard-AI/pull/3). Exact-HEAD CI and both Vercel checks remain in progress; do not close Day 18 until they finish successfully. This remains a bounded inspection, regression and instrumentation increment.
+**Status: Complete.** Baseline reviewed at `8ccdf8c21beb7100fb78fb7136481c959cf80bab`; the focused regression and correlation-logging changes were merged through [PR #3](https://github.com/Atharvagarud137/PayGuard-AI/pull/3). Final verification passed on `main` HEAD `2a5772f1f73f0f8df6267af51c2519e7c68b9fb3`: GitHub Actions run [#488](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/53172500525) passed all three required jobs, and both Vercel checks succeeded for that exact SHA. This closes the bounded inspection, regression and instrumentation increment.
 
 ### Objective
 
@@ -607,17 +607,29 @@ Verified baseline coverage includes audit sequence/hash verification, privileged
 - Request correlation IDs were persisted in audit and webhook records but were not consistently emitted in operational request logs. Worker logs reported only aggregate counts.
 - A delivery row stores the latest attempt metadata and cumulative `attempt_count`, not an append-only row for every individual attempt. The current model is sufficient for current-state inspection; no separate attempt-history table is added without a concrete audit/retention requirement.
 
-The implementation branch adds the two focused API regressions, request completion logs containing correlation ID, route, method and HTTP outcome, and per-delivery worker logs containing correlation ID, event ID, delivery ID, outcome and attempt count. Logs do not include request bodies, card data, credentials or webhook payloads. These changes are **pending CI validation**; no test pass is claimed yet.
+The merged implementation adds the two focused API regressions, request completion logs containing correlation ID, route, method and HTTP outcome, and per-delivery worker logs containing correlation ID, event ID, delivery ID, outcome and attempt count. Logs do not include request bodies, card data, credentials or webhook payloads. The merged changes are covered by the successful exact-HEAD CI run recorded below.
 
 ### Acceptance criteria
 
-- [ ] A documented evidence-flow map links the payment mutation, lifecycle event, audit record, webhook event and delivery attempt using real implementation fields.
-- [ ] Atomic commit/rollback expectations are explicit and covered by tests for the relevant paths.
-- [ ] Audit hash-chain, redaction and concurrent-insert protections remain passing.
-- [ ] Webhook event/delivery state and attempt history are verifiable; duplicate/replay behavior is covered according to the existing idempotency contract.
-- [ ] Structured logs expose useful correlation IDs and outcomes without sensitive payloads or credentials.
-- [ ] No payment monetary semantics, scheme eligibility/routing, merchant policy, webhook delivery guarantee or database privilege boundary is changed.
-- [ ] Exact-HEAD Python/API/PostgreSQL tests, dashboard E2E, dependency audit and both Vercel checks pass.
+- [x] A documented evidence-flow map links the payment mutation, lifecycle event, audit record, webhook event and delivery state using real implementation fields.
+- [x] Atomic commit/rollback expectations are explicit and covered by the replay and post-audit-flush rollback regressions.
+- [x] Audit hash-chain, redaction and concurrent-insert protections remain passing in exact-HEAD CI.
+- [x] Webhook event/delivery state, latest-attempt metadata and cumulative attempt count are inspectable; duplicate/replay behavior is covered. The schema does not retain an append-only row for every attempt, and that limitation is explicit rather than hidden.
+- [x] Structured logs expose useful correlation IDs and outcomes without sensitive payloads or credentials.
+- [x] No payment monetary semantics, scheme eligibility/routing, merchant policy, webhook delivery guarantee or database privilege boundary was changed.
+- [x] Exact-HEAD Python/API/PostgreSQL tests, dashboard E2E, dependency audit and both Vercel checks pass for `2a5772f1f73f0f8df6267af51c2519e7c68b9fb3`.
+
+### Day 18 verification closeout (1 January 2027)
+
+- Merged implementation: [PR #3](https://github.com/Atharvagarud137/PayGuard-AI/pull/3).
+- Final `main` HEAD: `2a5772f1f73f0f8df6267af51c2519e7c68b9fb3`.
+- GitHub Actions [run #488](https://github.com/Atharvagarud137/PayGuard-AI/actions/runs/53172500525): Python Unit, API and Integration Tests; Dashboard End-to-End Tests; and Dependency Security Audit all completed successfully.
+- Vercel frontend check: [successful deployment](https://vercel.com/atharva-40c2/pay-guard-ai/HYSuUkcY5ntmSNmGkacvd6bsCfCc).
+- Vercel FastAPI check: [successful deployment](https://vercel.com/atharva-40c2/pay-guard-ai-3sx1/85xk5JUrhNcB8kEvY4yzsLrkwL76).
+- The CI run's job metadata confirms the migration setup, Python/API tests, PostgreSQL integration tests, dashboard lint/build, Playwright E2E tests and dependency audits all completed successfully. Exact test counts are not recorded here because the job metadata did not expose them.
+- The webhook delivery model remains at-least-once. The current delivery row records the latest attempt metadata and cumulative `attempt_count`; it is not an append-only per-attempt ledger. Adding that ledger is not required to close this day's agreed scope.
+
+**Exit:** Day 18 is closed. No further Day 18 implementation is pending. Stale `in_progress` delivery recovery and dead-letter redrive remain explicitly deferred follow-up work, not unfinished Day 18 acceptance criteria.
 
 ### Explicit non-goals
 
