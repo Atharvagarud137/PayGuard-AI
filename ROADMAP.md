@@ -660,3 +660,15 @@ A follow-up commit initially made the proxy's Node environment access explicit t
 **Next gate:** verify both Vercel checks and all three required CI jobs against the final `main` HEAD after this roadmap addendum. If the proxy type error persists, inspect the exact Vercel build output before making another code change. Do not overwrite commit statuses manually or treat a deployment on an older SHA as current.
 
 **Follow-up after Day 18 closeout:** the roadmap-only commit `06a561be16b010f869e757f7bbcbaa717ff83efc` records the completed Day 18 evidence and checklist. It changes documentation only; it does not alter application code. At the time of this update, both Vercel checks for this documentation commit were still pending. The successful Day 18 application-code verification remains the exact implementation commit `2a5772f1f73f0f8df6267af51c2519e7c68b9fb3`, with CI #488 and both Vercel checks passing. Do not describe the newer documentation commit's deployment checks as passed until their statuses finish.
+
+## Dashboard traffic analytics (1 January 2027)
+
+**Status: Implementation proposed in [PR #4](https://github.com/Atharvagarud137/PayGuard-AI/pull/4); merge, exact-HEAD CI/deployment verification and Vercel dashboard enablement are pending.**
+
+The dashboard uses React 19 and Vite 8, not Next.js. The proposed integration adds `@vercel/analytics` to `dashboard/package.json` and its npm lockfile, then initializes the Vercel analytics client once from `dashboard/src/main.tsx`. No backend, database, payment flow, API key or server-side secret is changed.
+
+After the PR is merged, enable Web Analytics in the Vercel dashboard for the frontend project and redeploy/promote the resulting production deployment. Data collection starts only after the integration is deployed and visitors load the site; no historical traffic is backfilled. The Vercel Hobby allowance currently includes 50,000 analytics events per month and a one-month reporting window.
+
+**Scope limitation:** the dashboard uses local React state to switch between sections rather than URL routes. The generic React `inject()` integration does not provide route-level reporting for those internal sections. This increment is intended to measure overall site visits and page views, referrers and available visitor/device/browser/location breakdowns, not per-section feature usage. Custom events are not included in the Hobby plan.
+
+**Verification:** PR #4's Vercel preview checks were pending at the time this entry was written; no successful CI or production deployment is claimed for this increment. Recheck the exact PR head before merge.
