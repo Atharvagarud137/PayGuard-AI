@@ -1,3 +1,5 @@
+import { env } from "node:process"
+
 const BACKEND_PREFIX = "/api/backend"
 
 function textResponse(message: string, status: number): Response {
@@ -8,8 +10,8 @@ function textResponse(message: string, status: number): Response {
 }
 
 export default async function proxy(request: Request): Promise<Response> {
-    const backendOrigin = process.env.PAYGUARD_API_ORIGIN?.trim()
-    const apiKey = process.env.PAYGUARD_API_KEY?.trim()
+    const backendOrigin = env.PAYGUARD_API_ORIGIN?.trim()
+    const apiKey = env.PAYGUARD_API_KEY?.trim()
 
     if (!backendOrigin || !apiKey) {
         return textResponse("Backend proxy is not configured", 503)
