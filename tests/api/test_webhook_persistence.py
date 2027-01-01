@@ -138,6 +138,120 @@ def test_authorization_commits_payment_and_outbox_together(
     assert delivery.attempt_count == 0
 
 
+
+def test_authorization_idempotent_replay_creates_one_webhook_event_and_delivery(
+        client,
+        issued_card,
+        db_session,
+):
+    from sqlalchemy import func, select
+
+    from app.database_models import WebhookDeliveryDB
+
+    headers = {"Idempotency-Key": f"day18-{uuid4()}"}
+    payload = {
+        "card_id": issued_card["card_id"],
+        "amount": "125.00",
+        "merchant_id": "synthetic-merchant",
+    }
+
+    first = client.post(
+        "/api/v1/transactions/authorize",
+        json=payload,
+        headers=headers,
+    )
+    replay = client.post(
+        "/api/v1/transactions/authorize",
+        json=payload,
+        headers=headers,
+    )
+
+    assert first.status_code == 200
+    assert replay.status_code == 200
+    assert replay.json() == first.json()
+    transaction_id = first.json()["transaction_id"]
+
+    event_count = db_session.execute(
+        select(func.count()).select_from(WebhookEventDB).where(
+            WebhookEventDB.aggregate_id == transaction_id
+        )
+    ).scalar_one()
+    delivery_count = db_session.execute(
+        select(func.count())
+        .select_from(WebhookDeliveryDB)
+        .join(
+            WebhookEventDB,
+            WebhookEventDB.event_id == WebhookDeliveryDB.event_id,
+        )
+        .where(WebhookEventDB.aggregate_id == transaction_id)
+    ).scalar_one()
+
+    assert event_count == 1
+    assert delivery_count == 1
+
+
+def test_authorization_rolls_back_audit_and_outbox_after_audit_flush_failure(
+        client,
+        issued_card,
+        db_session,
+        monkeypatch,
+):
+    from fastapi import HTTPException
+    from sqlalchemy import func, select, text
+
+    from app import main as main_module
+    from app.database_models import CardDB, TransactionDB, WebhookDeliveryDB
+
+    correlation_id = f"day18-rollback-{uuid4()}"
+    original_balance = db_session.get(CardDB, issued_card["card_id"]).balance
+    existing_event_count = db_session.execute(
+        select(func.count()).select_from(WebhookEventDB)
+    ).scalar_one()
+    existing_delivery_count = db_session.execute(
+        select(func.count()).select_from(WebhookDeliveryDB)
+    ).scalar_one()
+
+    original_record_audit = main_module.record_audit
+
+    def fail_after_audit_flush(*args, **kwargs):
+        original_record_audit(*args, **kwargs)
+        raise HTTPException(
+            status_code=503,
+            detail="Synthetic failure after audit flush",
+        )
+
+    monkeypatch.setattr(main_module, "record_audit", fail_after_audit_flush)
+    response = client.post(
+        "/api/v1/transactions/authorize",
+        json={
+            "card_id": issued_card["card_id"],
+            "amount": "125.00",
+            "merchant_id": "synthetic-merchant",
+        },
+        headers={"X-Correlation-ID": correlation_id},
+    )
+
+    assert response.status_code == 503
+    assert db_session.get(CardDB, issued_card["card_id"]).balance == original_balance
+    assert db_session.execute(
+        select(func.count()).select_from(TransactionDB)
+    ).scalar_one() == 0
+    assert db_session.execute(
+        select(func.count()).select_from(WebhookEventDB)
+    ).scalar_one() == existing_event_count
+    assert db_session.execute(
+        select(func.count()).select_from(WebhookDeliveryDB)
+    ).scalar_one() == existing_delivery_count
+    audit_count = db_session.execute(
+        text(
+            "SELECT COUNT(*) FROM audit_events "
+            "WHERE correlation_id = :correlation_id"
+        ),
+        {"correlation_id": correlation_id},
+    ).scalar_one()
+    assert audit_count == 0
+
+
 def test_authorization_rolls_back_payment_and_outbox_on_outbox_failure(
         client,
         issued_card,

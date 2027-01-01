@@ -544,7 +544,7 @@ No runtime payment behavior, API contract, migration, scheme integration or host
 
 ## Day 18 — Audit, webhook and observability baseline (2 January 2027)
 
-**Status: Planned.** This is a bounded inspection, regression and instrumentation increment. It does not rebuild the existing audit chain or webhook outbox/worker.
+**Status: In progress.** Baseline reviewed at `8ccdf8c21beb7100fb78fb7136481c959cf80bab`; focused regression and correlation-logging changes are under review in [PR #3](https://github.com/Atharvagarud137/PayGuard-AI/pull/3). CI and Vercel checks for the current PR head have not yet been verified. This remains a bounded inspection, regression and instrumentation increment.
 
 ### Objective
 
@@ -585,6 +585,29 @@ Establish end-to-end traceability for a synthetic payment operation across its p
    - Update the relevant audit/webhook documentation and `docs/TEST_STRATEGY.md` only where the implementation contract or coverage changes.
    - Run focused tests locally where practical, then require all existing CI jobs and both Vercel checks to pass on the exact final `main` SHA.
    - Record the actual commit, CI run, deployment checks, test counts and any unverified hosted behavior. Do not use deployment success as a substitute for hosted workflow acceptance.
+
+### Preflight findings and implementation scope (1 January 2027)
+
+The baseline review confirmed the following implementation-level evidence path:
+
+| Stage | Persisted record / identifier | Link to the next stage |
+|---|---|---|
+| Payment mutation | `transactions.id` / API `transaction_id` | `transaction_events.transaction_id` |
+| Lifecycle evidence | `transaction_events.id`, `transaction_id`, `event_type` | Same transaction ID is retained by audit and webhook aggregate records |
+| Audit evidence | `audit_events.id`, `chain_sequence`, `transaction_id`, `correlation_id` | Transaction and request correlation IDs |
+| Webhook event | `webhook_events.event_id`, `aggregate_id`, `correlation_id` | `aggregate_id` is the payment transaction ID |
+| Delivery state | `webhook_deliveries.delivery_id`, `event_id`, `attempt_count`, `status`, `last_attempt_at`, `next_attempt_at`, `last_error` | `event_id` links to the immutable webhook event |
+
+The route uses one request-scoped SQLAlchemy session for payment state, lifecycle events, audit insertion, webhook event/delivery insertion and idempotency response persistence. The route commits after these records are flushed; exceptions before commit roll back the shared transaction. The worker later claims and updates delivery state in separate transactions around HTTP I/O. This is at-least-once delivery: a receiver can accept an event while the acknowledgement is lost, so the same event can be sent again.
+
+Verified baseline coverage includes audit sequence/hash verification, privileged tamper detection, append-only protection and redaction; webhook event/delivery persistence, outbox rollback on failure, delivery transitions, retry scheduling, dead-lettering, ordering and signature tests. The following gaps were selected for focused regression/instrumentation work:
+
+- No dedicated API regression proved that a matching authorization idempotency replay leaves exactly one webhook event and one delivery.
+- Existing outbox-failure coverage rolled back payment and outbox state, but did not inject a failure after audit insertion had flushed and assert that the audit row also rolled back.
+- Request correlation IDs were persisted in audit and webhook records but were not consistently emitted in operational request logs. Worker logs reported only aggregate counts.
+- A delivery row stores the latest attempt metadata and cumulative `attempt_count`, not an append-only row for every individual attempt. The current model is sufficient for current-state inspection; no separate attempt-history table is added without a concrete audit/retention requirement.
+
+The implementation branch adds the two focused API regressions, request completion logs containing correlation ID, route, method and HTTP outcome, and per-delivery worker logs containing correlation ID, event ID, delivery ID, outcome and attempt count. Logs do not include request bodies, card data, credentials or webhook payloads. These changes are **pending CI validation**; no test pass is claimed yet.
 
 ### Acceptance criteria
 
